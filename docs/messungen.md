@@ -66,7 +66,7 @@ folgt" und fehlt auf der letzten Seite.)
 |---|---|---|
 | Screenshot 1080p | 0,53 s | gemessen, oben |
 | OCR | 0,45 s | gemessen, oben |
-| erster Ton, CPU-Stimme (Pocket-TTS) | 0,06 s | Jarvis `docs/TTS_VOICE_CLONING.md`, 29.10.2026 (#54) |
+| erster Ton, CPU-Stimme (Pocket-TTS `german` int8) | 0,05 s | gemessen 13.12.2026 18:02, unten (bis dahin: 0,06 s aus Jarvis #54) |
 | Ton per SSH in den TV (`pacat --device=ptts`) | einige 100 ms | **nicht gemessen** |
 
 Zusammen geschätzt **1,2–1,5 s** bis zum ersten Wort. Der Satz selbst dauert
@@ -137,12 +137,57 @@ Textvergleich, kein exakter.
   gelesen wird.
 - „lch" statt „Ich" in einzelnen Bildern, in anderen richtig.
 
+## 13.12.2026, 18:01 — Stimmen im Vergleich (Issue #4, crackdesk-Seite)
+
+`experimente/stimmen_vergleich.py` spricht dieselben vier Dialogtexte aus
+`testdaten/faelle.yaml` (Oolong, Kampfkünstler, alter Mann, Dr. Briefs; mit Umlauten) mit
+jeder Stimme. Gemessen wird vom fertigen Text bis zum ersten Audiostück bzw. bis zum fertigen
+Satz, nach einem Aufwärmsatz.
+
+Umgebung:
+- crackdesk, Ryzen 9 7950X3D, WSL2
+- venv `~/.venvs/spiel-vorleser-tts`, torch 2.15.0+cpu
+- GPU-Stimmen über HTTP: OmniVoice ist der Jarvis-Dienst `:8181`, Fish S2-Pro der
+  ai-stack-Container `:8180`. Fish wurde dafür gestartet und danach wieder gestoppt.
+
+Pocket, OmniVoice und Fish klonen. Als Vorlage dient ein mit Piper gerenderter
+Thorsten-Satz (CC0), damit alle nach demselben Sprecher klingen.
+
+| Stimme | läuft auf | erster Ton | ganzer Satz (5–7 s Audio) | Faktor |
+|---|---|---|---|---|
+| Piper `de_DE-thorsten-high` | CPU | 0,17–0,49 s | 0,43–0,62 s | 0,07–0,09 |
+| Kokoro-Deutsch (Thorsten-Voice/Kokoro, Epoche 5) | CPU | 0,55–0,81 s | 0,55–0,81 s | 0,11–0,13 |
+| Pocket-TTS `german` int8 | CPU | **0,05–0,06 s** | 0,79–1,11 s | 0,17–0,18 |
+| Pocket-TTS `german_24l` | CPU | 0,34–0,40 s | 4,9–6,6 s | **0,95–0,99** |
+| OmniVoice | GPU | 0,90–1,12 s | wie erster Ton | 0,16–0,24 |
+| Fish S2-Pro | GPU | 2,2–3,0 s | wie erster Ton | 0,43–0,44 |
+
+Was die Zahlen heißen:
+- **Piper und Kokoro** liefern satzweise: Das erste Stück ist der erste Satz.
+  „Erster Ton" ist deshalb so lang wie der Satz.
+- **Pocket streamt wirklich.** Die große Variante `german_24l` ist aber auf der CPU knapp
+  so langsam wie Echtzeit und würde bei Last stocken.
+- **OmniVoice und Fish** antworten erst mit dem fertigen Satz.
+
+**Verständlichkeit, maschinell.** `experimente/stimmen_pruefen.py` lässt Whisper
+large-v3-turbo jede Hörprobe zurücklesen:
+- Wortfehlerrate 0,013–0,026 bei allen sechs, das sind 1–2 von 77 Wörtern. Es ist
+  meist „Haha" als „ha".
+- Alle sieben Umlautwörter kommen bei allen Stimmen an (Kampfkünstler, höre, über, gehört,
+  Östlichen, ausgelöscht, hätte).
+
+Das Ohr entscheidet der Mensch. Die Hörproben liegen in `ausgabe/stimmen/` (gitignored).
+
+**Noch offen** (TV-Seite, nur interaktiv nach Bescheid im Chat):
+- die Zeit bis zum ersten hörbaren Ton am TV über `ptts`
+- die Abbruchzeit einer laufenden Ansage
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
 |---|---|---|
 | Fish Speech S2-Pro, warmer Referenz-Cache | 0,45–0,72× Echtzeit | Jarvis `docs/WYOMING.md`, 29.10.2026 |
 | Fish Speech VRAM | 20–26 GB | Jarvis `configs/conversation.yaml`, 02.09.2026 |
-| Pocket-TTS `german` int8, CPU | erster Ton 0,06 s, Faktor ~0,2, Streaming; Stimmklon „kaum ähnlich" | Jarvis `docs/TTS_VOICE_CLONING.md`, 29.10.2026 |
+| Pocket-TTS `german` int8, CPU | erster Ton 0,06 s, Faktor ~0,2, Streaming; Stimmklon „kaum ähnlich" | Jarvis `docs/TTS_VOICE_CLONING.md`, 29.10.2026; hier am 13.12.2026 nachgemessen (oben) |
 | TV-Sprachausgang `ptts` | senkt den TV-Ton während der Ansage auf 0 %, danach zurück auf 100 % | `D:\repos\lg-c2-webos\README.md`, 19.09.2026, auch mit Ohren bestätigt |
 | TV-CPU | 4× A76 auf 1,4 GHz, 32-bit-Userland, ~10× langsamer als ein PC | `D:\repos\lg-c2-webos\README.md`, 12.09.2026 |
