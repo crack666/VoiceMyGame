@@ -100,13 +100,14 @@ Wartezeit dazu, bis eine fertige Box überhaupt aufgenommen wird.
 |---|---|
 | Warten auf den nächsten Screenshot (Mittel) | 0,5 s |
 | Screenshot | 0,53 s |
-| Texterkennung | 0,45–1,0 s |
+| Texterkennung (PP-OCRv6 small auf dem Ausschnitt, #3) | 0,15–0,18 s |
 | Stimme und Tonweg | 0,1–0,16 s |
 | Stille, mit der Pocket jeden Satz beginnt | 0,27–0,47 s |
 
-Damit liegen wir bei rund **1,9–2,7 s** bis zum ersten Wort. Die ~1,5 s halten nur, wenn
-- die Stille am Satzanfang abgeschnitten wird und
-- die Texterkennung auf dem Ausschnitt schneller wird (#3).
+Damit liegen wir bei rund **1,55–1,85 s** bis zum ersten Wort. Wird die Stille am Satzanfang
+abgeschnitten, sind es **1,3–1,4 s**, und die ~1,5 s halten. (Bis 13.12.2026, 18:38 stand
+hier Texterkennung 0,45–1,0 s und damit 1,9–2,7 s, „die ~1,5 s halten nur, wenn … die
+Texterkennung auf dem Ausschnitt schneller wird (#3)".)
 
 (Bis 13.12.2026 abends stand hier: „Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt
 Issue #4.")
