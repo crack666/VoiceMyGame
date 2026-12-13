@@ -1,0 +1,27 @@
+# Testfaelle: Screenshot -> was vorgelesen werden soll.
+# Quelle aller Bilder: LG C2, luna://com.webos.service.capture/executeOneShot,
+# method DISPLAY, 1920x1080 JPEG, Switch per HDMI.
+# Spiel-Screenshots nur fuer private Tests; das Repo ist privat.
+
+- bild: dragonball/oolong_wind.jpg
+  spiel: Dragon Ball Z Kakarot (Switch)
+  aufgenommen: "2026-12-13 16:20"
+  erwartet:
+    sprecher: Oolong
+    text: "Aber ein unglaublich starker Wind hat mich umgehauen, und als ich wieder zu mir kam, war ich hier."
+    fertig_getippt: true   # das Dreieck unten in der Mitte der Box ist sichtbar
+  hinweis: >
+    Waehrend des Dialogs blendet das Spiel die Kampfanzeige aus. Der Name steht in
+    einem eigenen orangen Reiter oben links an der Box.
+
+- bild: dragonball/kampf_anzeige.jpg
+  spiel: Dragon Ball Z Kakarot (Switch)
+  aufgenommen: "2026-12-13 16:15"
+  erwartet:
+    sprecher: null
+    text: null             # nichts vorlesen: nur Kampfanzeige und Effekte
+  hinweis: >
+    Viel Text, aber kein Dialog: Befehlsmenue (Kampf, Ki-Explosion, Gegenstaende),
+    Namen und Lebenspunkte, Schadenszahl "946 Kritisch!", "KOMBO 18".
+    Enthaelt Umlaute in der Anzeige (Gegenstände, Unterstützung, BETÄUBEN), die die
+    RapidOCR-Standardmodelle verlieren.
