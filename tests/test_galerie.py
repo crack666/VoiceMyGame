@@ -287,3 +287,53 @@ def test_auswahl_im_profil():
     d["bereiche"][0]["auswahl"]["hoehe"] = 3
     with pytest.raises(ValueError, match="hoehe"):
         Profil.aus_dict("x", d)
+
+
+def test_antworten_abschaltbar(tmp_path, ocr_attrappe):
+    """Der Mensch will die Antworten abschalten koennen, falls es nervt (#25)."""
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    shutil.copy(REPO / "profile" / "zelda-totk.yaml", profile / "zelda-totk.yaml")
+    bild = (TESTDATEN / "zelda-totk" / "20261213-231103.jpg").read_bytes()
+    dienst = Dienst(TvAttrappe([bild]), Profilablage(profile), lambda: ocr_attrappe, lambda: StimmeAttrappe(),
+                    takt=0.01)
+    dienst.lade_modelle(warten=True)
+    with TestClient(erzeuge_app(dienst)) as client:
+        client.post("/api/an", json={"id": "zelda-totk"})
+        bereiche = lambda: client.get("/api/zustand").json()["aktiv"]["bereiche"]  # noqa: E731
+        assert bereiche() == [{"name": "Dialogbox", "an": True}, {"name": "Antworten", "an": True}]
+        r = client.post("/api/bereich", json={"id": "zelda-totk", "bereich": "Antworten", "an": False})
+        assert r.json()["abgeschaltet"] == ["Antworten"]
+        assert bereiche()[1] == {"name": "Antworten", "an": False}
+        # bleibt ueber erneutes Einschalten und Speichern des Profils hinweg
+        client.post("/api/an", json={"id": "zelda-totk"})
+        assert dienst.vorleser.abgeschaltet == {"Antworten"}
+        client.put("/api/profile/zelda-totk", json=client.get("/api/profile/zelda-totk").json())
+        assert dienst.vorleser.abgeschaltet == {"Antworten"}
+        assert client.post("/api/bereich", json={"id": "zelda-totk", "bereich": "Gibtsnicht", "an": False}).status_code == 404
+        client.post("/api/bereich", json={"id": "zelda-totk", "bereich": "Antworten", "an": True})
+        assert dienst.vorleser.abgeschaltet == set()
+        assert yaml.safe_load((profile / "schalter.json").read_text(encoding="utf-8")) == {}
+    dienst.vorleser.aus()
+
+
+def test_abgeschaltete_antworten_schweigen():
+    profil = Profilablage(REPO / "profile").lade("zelda-totk")
+    g = Galerie(TESTDATEN)
+    rgb = jpeg_zu_rgb(g.bildpfad("zelda-totk", "20261213-231103.jpg").read_bytes())
+
+    class Ocr:
+        def lies(self, ausschnitt_rgb):
+            return "Normales Bett." if ausschnitt_rgb.shape[0] < 100 else FRAGE
+
+    tv, stimme = TvAttrappe(), StimmeAttrappe()
+    sprecher = Sprecher(tv, lambda: stimme)
+    ocr = Ocr()
+    v = Vorleser(tv, lambda: ocr, sprecher)
+    v.profil, v.abgeschaltet = profil, {"Antworten"}
+    for _ in range(4):
+        v.schritt(rgb)
+        if sprecher.faden:
+            sprecher.faden.join(5)
+        tv.ausgespielt()
+    assert stimme.texte == [FRAGE]

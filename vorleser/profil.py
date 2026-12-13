@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import difflib
+import json
 import re
 import time
 from dataclasses import asdict, dataclass, field
@@ -214,6 +215,34 @@ class Profilablage:
         self.ordner.mkdir(parents=True, exist_ok=True)
         pfad.write_text("\n".join(kopf) + "\n" + text, encoding="utf-8")
         return pfad
+
+    # Schalter je Bereich (Issue #25): eigene Datei, damit das Umschalten die Kommentare im
+    # Profil nicht anfasst. Fehlt ein Eintrag, ist der Bereich an.
+    def _schalterdatei(self) -> Path:
+        return self.ordner / "schalter.json"
+
+    def abgeschaltet(self, pid: str) -> set[str]:
+        self._pfad(pid)
+        try:
+            daten = json.loads(self._schalterdatei().read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return set()
+        return set(daten.get(pid) or [])
+
+    def schalte(self, pid: str, bereich: str, an: bool) -> set[str]:
+        aus = self.abgeschaltet(pid)
+        aus.discard(bereich) if an else aus.add(bereich)
+        try:
+            daten = json.loads(self._schalterdatei().read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            daten = {}
+        if aus:
+            daten[pid] = sorted(aus)
+        else:
+            daten.pop(pid, None)
+        self.ordner.mkdir(parents=True, exist_ok=True)
+        self._schalterdatei().write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        return aus
 
     def _pfad(self, pid: str) -> Path:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", pid):

@@ -73,6 +73,10 @@ gewählten Eintrag mit einer dünnen hellen Linie, die anderen nicht.
 - Ein neuer Pfeilstand bricht die vorige Antwort ab.
 - Die Web-Oberfläche bearbeitet nur den ersten Bereich; `auswahl` steht von Hand im YAML und
   bleibt beim Speichern erhalten.
+- **Abschalten:** Hat das aktive Profil mehr als einen Bereich, zeigt die Oberfläche unter den
+  Spielknöpfen einen Haken je Bereich („Vorlesen: ☑ Dialogbox ☑ Antworten“). Das gilt sofort
+  und bleibt über Neustarts, gespeichert in `profile/schalter.json` (nicht versioniert), nicht
+  im Profil: Speichern über die Oberfläche würde dessen Kommentare verwerfen.
 
 ## Merkmal-Arten
 

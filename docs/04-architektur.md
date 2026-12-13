@@ -78,6 +78,7 @@ Faden.
 | `POST /api/galerie/{id}/pruefen` | Profil (auch ungespeichert) gegen alle Galeriebilder, ohne OCR |
 | `POST /api/probe` | spricht einen Text am TV |
 | `POST /api/an`, `POST /api/aus` | Vorlesen mit einem Profil ein- bzw. ausschalten |
+| `POST /api/bereich` | einen Bereich eines Profils an- oder abschalten (`id`, `bereich`, `an`), sofort und über Neustarts (`profile/schalter.json`) |
 
 ## Prüfen
 

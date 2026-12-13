@@ -33,6 +33,8 @@ docker compose logs -f
 Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
 1. Spiel antippen, damit das Vorlesen einschaltet.
 2. „Aus“ schaltet es wieder ab.
+3. Hat ein Spiel mehrere Bereiche, etwa Zelda mit Dialog und Antworten, lässt sich jeder per
+   Haken unter den Spielknöpfen einzeln abschalten.
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
 eingehängt: Nach einer Änderung genügt `docker compose restart`. Ändert sich

@@ -88,7 +88,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     def zustand():
         v = dienst.vorleser
         return {
-            "aktiv": {"id": v.profil.id, "name": v.profil.name} if v.profil else None,
+            "aktiv": {"id": v.profil.id, "name": v.profil.name,
+                      "bereiche": [{"name": b.name, "an": b.name not in v.abgeschaltet}
+                                   for b in v.profil.bereiche]} if v.profil else None,
             "status": v.status,
             "takt_ms": v.letzte_takt_ms,
             "spricht": bool(dienst.tv.ansage_laeuft),
@@ -139,7 +141,7 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
         if dienst.vorleser.profil and dienst.vorleser.profil.id == p.id:
-            dienst.vorleser.an(p)  # geaenderte Bereiche sofort verwenden
+            dienst.vorleser.an(p, dienst.ablage.abgeschaltet(p.id))  # geaenderte Bereiche sofort verwenden
         return {"id": p.id, **p.als_dict()}
 
     @app.post("/api/merkmal")
@@ -268,8 +270,26 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             p = dienst.ablage.lade(daten["id"])
         except (FileNotFoundError, ValueError, KeyError) as e:
             raise HTTPException(404, "Profil nicht gefunden") from e
-        dienst.vorleser.an(p)
+        dienst.vorleser.an(p, dienst.ablage.abgeschaltet(p.id))
         return {"aktiv": {"id": p.id, "name": p.name}}
+
+    @app.post("/api/bereich")
+    def bereich_schalten(daten: dict = Body(...)):
+        """Einen Bereich eines Profils an- oder abschalten, etwa die Antworten bei Zelda (#25).
+        Gilt sofort, wenn das Profil aktiv ist, und bleibt ueber Neustarts (profile/schalter.json)."""
+        try:
+            p = dienst.ablage.lade(daten["id"])
+            name, an = str(daten["bereich"]), bool(daten["an"])
+        except (FileNotFoundError, ValueError, KeyError) as e:
+            raise HTTPException(404, "Profil nicht gefunden") from e
+        if name not in {b.name for b in p.bereiche}:
+            raise HTTPException(404, f"Bereich {name!r} gibt es im Profil nicht")
+        aus = dienst.ablage.schalte(p.id, name, an)
+        v = dienst.vorleser
+        if v.profil and v.profil.id == p.id:
+            v.bereich_schalten(name, an)
+        v.notiere("bereich", profil=p.name, bereich=name, an=an)
+        return {"id": p.id, "abgeschaltet": sorted(aus)}
 
     @app.post("/api/aus")
     def aus():

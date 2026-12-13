@@ -144,6 +144,7 @@ class Vorleser:
         self.verlauf: deque[dict] = deque(maxlen=50)
         self.letzte_takt_ms: int | None = None
         self._zustaende: dict[str, BereichZustand] = {}
+        self.abgeschaltet: set[str] = set()  # Bereiche, die gerade nicht vorgelesen werden (#25)
         self._eingang: tuple[float, bool, str] | None = None  # (geprueft um, ok, app)
         self._halt = threading.Event()
         self._faden: threading.Thread | None = None
@@ -151,10 +152,11 @@ class Vorleser:
 
     # --- Schalten ---
 
-    def an(self, profil: Profil):
+    def an(self, profil: Profil, abgeschaltet=()):
         self.aus(notieren=False)
         with self._lock:
             self.profil = profil
+            self.abgeschaltet = set(abgeschaltet)
             self._zustaende = {b.name: BereichZustand() for b in profil.bereiche}
             self._eingang = None
             self._halt = threading.Event()
@@ -163,6 +165,15 @@ class Vorleser:
                                            name="vorleser")
         self.notiere("an", profil=profil.name)
         self._faden.start()
+
+    def bereich_schalten(self, name: str, an: bool):
+        """Einen Bereich des aktiven Profils ab- oder wieder einschalten, sofort wirksam."""
+        if an:
+            self.abgeschaltet.discard(name)
+            return
+        self.abgeschaltet.add(name)
+        self.sprecher.abbrechen(bereich=name)
+        self._zustaende[name] = BereichZustand()
 
     def aus(self, notieren: bool = True):
         with self._lock:
@@ -189,6 +200,8 @@ class Vorleser:
         # Antwortlisten zuletzt: Sie warten, bis die Frage gelesen ist (#25).
         offen = False  # eine andere Box ist neu, aber noch nicht gelesen (wartet auf stabil_bilder)
         for b in sorted(profil.bereiche, key=lambda x: x.auswahl is not None):
+            if b.name in self.abgeschaltet:
+                continue
             z = self._zustaende.setdefault(b.name, BereichZustand())
             if not box_da(rgb, b, profil):
                 if z.da and self.sprecher.abbrechen(bereich=b.name):

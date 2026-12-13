@@ -15,3 +15,6 @@ __pycache__/
 # Kuratierte Testfaelle liegen in testdaten/ und sind versioniert.
 aufnahmen/
 ausgabe/
+
+# Schalter je Bereich aus der Web-Oberflaeche: Zustand, kein Profil
+profile/schalter.json
