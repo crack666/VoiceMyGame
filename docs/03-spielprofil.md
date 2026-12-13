@@ -48,6 +48,32 @@ stimmen:                                 # optional (Issue #18); fehlt es, spric
 
 Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox.
 
+## Antwortliste: nur der gewählte Eintrag
+
+Ein Bereich mit `auswahl:` liest nicht sein ganzes Textrechteck, sondern nur den Eintrag, der
+gerade gewählt ist, und jedes Mal neu, wenn der Pfeil wandert (Issue #25). Zelda rahmt den
+gewählten Eintrag mit einer dünnen hellen Linie, die anderen nicht.
+
+```yaml
+- name: Antworten
+  text: [1475, 600, 315, 420]     # x-Spanne der Einträge; y und Höhe = Suchbereich
+  merkmale: []                    # nur Ausschlüsse nötig, die Auswahl erkennt sich am Rahmen
+  auswahl:
+    spalte: [1700, 600, 80, 420]  # Streifen über den Rahmen, ohne Text darin
+    hoehe: 64                     # Abstand Ober- zu Unterrand des gewählten Eintrags
+    hell: 140                     # Standard: Mindesthelligkeit einer Rahmenzeile (Median im Streifen)
+    innen: 90                     # Standard: so hell darf es innen direkt am Rahmen höchstens sein
+    spiel: 4                      # Standard: erlaubte Abweichung von hoehe
+```
+
+- Gesucht werden zwei helle Zeilen im Abstand `hoehe`, innen daneben dunkel. Gelesen wird
+  dazwischen, in der x-Spanne von `text`.
+- Eine Antwort wartet, bis die Ansage eines anderen Bereichs zu Ende ist und keine andere Box
+  mehr auf `stabil_bilder` wartet. So kommt erst die Frage, dann die Antwort.
+- Ein neuer Pfeilstand bricht die vorige Antwort ab.
+- Die Web-Oberfläche bearbeitet nur den ersten Bereich; `auswahl` steht von Hand im YAML und
+  bleibt beim Speichern erhalten.
+
 ## Merkmal-Arten
 
 | Art | Felder | Zählt | Wofür |
@@ -94,7 +120,9 @@ Szenen. Darum sammelt die Web-Oberfläche je Spiel eine Galerie (Issue #23):
   Merkmal oder Ausschluss aufziehen.
 
 Abgelegt wird unter `testdaten/<profil-id>/`: die Bilder unverändert, dazu `galerie.yaml` mit
-`bild`, `erwartet` (Name des Bereichs oder `null`), `aufgenommen`, `notiz`. Die Galerie ist damit
+`bild`, `erwartet` (Name des Bereichs oder `null`; eine Liste, wenn mehrere zugleich zu sehen sind,
+etwa `[Dialogbox, Antworten]`), `aufgenommen`, `notiz`. Die Knöpfe der Oberfläche kennen nur den
+ersten Bereich; Listen stehen von Hand in der Datei. Die Galerie ist damit
 zugleich Testfall: `tests/test_galerie.py` prüft jedes Profil gegen seine Galerie. Neue Bilder
 also committen.
 

@@ -41,12 +41,24 @@ class Merkmal:
 
 
 @dataclass
+class Auswahl:
+    """Antwortliste, deren gewaehlter Eintrag hell umrahmt ist (Zelda, Issue #25). Gesucht werden
+    zwei helle Zeilen im Abstand hoehe; gelesen wird nur dazwischen, in der x-Spanne von text."""
+    spalte: list[int]       # Suchstreifen [x, y, breite, hoehe] ueber den Rahmen, ohne Text darin
+    hoehe: int              # Abstand Ober- zu Unterrand des gewaehlten Eintrags
+    hell: float = 140       # Mindesthelligkeit (Median der Zeile im Streifen) einer Rahmenlinie
+    innen: float = 90       # hoechstens so hell ist der Eintrag direkt innen am Rahmen
+    spiel: int = 4          # erlaubte Abweichung vom Abstand hoehe
+
+
+@dataclass
 class Bereich:
     name: str
     text: list[int]
     merkmale: list[Merkmal]
     sprecher: list[int] | None = None
     stabil_bilder: int = 1
+    auswahl: Auswahl | None = None
 
 
 @dataclass
@@ -70,12 +82,18 @@ class Profil:
         bereiche = []
         for b in d.get("bereiche") or []:
             merkmale = [Merkmal(**m) for m in b.get("merkmale") or []]
-            if not any(not m.ausschluss for m in merkmale):
+            auswahl = Auswahl(**b["auswahl"]) if b.get("auswahl") else None
+            if auswahl is not None:
+                auswahl.spalte = _rechteck(auswahl.spalte)
+                if auswahl.hoehe < 8 or auswahl.spiel < 0:
+                    raise ValueError(f"Bereich {b.get('name')!r}: auswahl.hoehe mindestens 8")
+            # Eine Auswahl erkennt sich selbst am Rahmen, dort genuegen Ausschluesse.
+            if auswahl is None and not any(not m.ausschluss for m in merkmale):
                 raise ValueError(f"Bereich {b.get('name')!r}: mindestens ein Merkmal noetig, "
                                  "das kein Ausschluss ist")
             bereiche.append(Bereich(name=b["name"], text=_rechteck(b["text"]), merkmale=merkmale,
                                     sprecher=_rechteck(b["sprecher"]) if b.get("sprecher") else None,
-                                    stabil_bilder=int(b.get("stabil_bilder", 1))))
+                                    stabil_bilder=int(b.get("stabil_bilder", 1)), auswahl=auswahl))
         if not bereiche:
             raise ValueError("Profil ohne Bereich")
         for b in bereiche:
@@ -117,6 +135,8 @@ class Profil:
                 b.pop("sprecher")
             if b["stabil_bilder"] == 1:
                 b.pop("stabil_bilder")
+            if b["auswahl"] is None:
+                b.pop("auswahl")
         if d["stimmen"] is None:
             d.pop("stimmen")
         return d
@@ -258,7 +278,50 @@ def merkmale_pruefen(bild: np.ndarray, bereich: Bereich, profil: Profil) -> list
 
 
 def box_da(bild: np.ndarray, bereich: Bereich, profil: Profil) -> bool:
-    return all(m["ok"] for m in merkmale_pruefen(bild, bereich, profil))
+    if not all(m["ok"] for m in merkmale_pruefen(bild, bereich, profil)):
+        return False
+    return bereich.auswahl is None or auswahl_finden(bild, bereich, profil) is not None
+
+
+def _linien(werte: np.ndarray, schwelle: float) -> list[tuple[int, float]]:
+    """Zusammenhaengende Zeilen ueber der Schwelle als (Mitte, hellster Wert)."""
+    linien, start = [], None
+    for i, v in enumerate(list(werte) + [-1.0]):
+        if v >= schwelle and start is None:
+            start = i
+        elif v < schwelle and start is not None:
+            linien.append(((start + i - 1) // 2, float(werte[start:i].max())))
+            start = None
+    return linien
+
+
+def auswahl_finden(bild: np.ndarray, bereich: Bereich, profil: Profil) -> list[int] | None:
+    """Textrechteck (Profilkoordinaten) des gewaehlten Eintrags, oder None, wenn keiner hell
+    umrahmt ist. Zwei helle Zeilen im Abstand hoehe +- spiel, innen daneben dunkel."""
+    a = bereich.auswahl
+    if a is None:
+        return None
+    x, y, w, h = skaliert(a.spalte, profil, bild)
+    teil = bild[y:y + h, x:x + w]
+    if teil.size == 0:
+        return None
+    zeilen = np.median(teil.astype(np.float32).mean(axis=2), axis=1)
+    fy = bild.shape[0] / profil.aufloesung[1]
+    hoehe, spiel, rand = a.hoehe * fy, max(1.0, a.spiel * fy), max(2, round(4 * fy))
+    linien = _linien(zeilen, a.hell)
+    beste = None
+    for i, (oben, hell_o) in enumerate(linien):
+        for unten, hell_u in linien[i + 1:]:
+            if abs(unten - oben - hoehe) > spiel:
+                continue
+            innen = np.concatenate([zeilen[oben + rand:oben + 2 * rand], zeilen[unten - 2 * rand:unten - rand]])
+            if innen.size and innen.max() <= a.innen and (beste is None or hell_o + hell_u > beste[2]):
+                beste = (oben, unten, hell_o + hell_u)
+    if beste is None:
+        return None
+    oben, unten = (round((y + v) / fy) for v in beste[:2])
+    tx, _, tw, _ = bereich.text
+    return [tx, oben + 3, tw, max(1, unten - oben - 6)]
 
 
 def merkmal_vorschlag(bild: np.ndarray, rechteck: list[int], profil: Profil) -> dict:

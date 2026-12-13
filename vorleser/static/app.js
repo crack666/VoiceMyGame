@@ -350,7 +350,7 @@ function zeichneGalerie() {
     });
     const unter = document.createElement("figcaption");
     const art = document.createElement("button");
-    art.textContent = e.erwartet ? "Box" : "keine Box";
+    art.textContent = !e.erwartet ? "keine Box" : (Array.isArray(e.erwartet) ? e.erwartet.join(" + ") : "Box");
     art.title = "Umschalten";
     art.onclick = () => mitMeldung(art, async () => {
       Object.assign(e, await api(`/api/galerie/${pid}/${e.bild}`, { erwartet: e.erwartet ? null : bereich().name }, "PUT"));

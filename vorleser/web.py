@@ -14,8 +14,8 @@ from fastapi.staticfiles import StaticFiles
 
 from .ablauf import Sprecher, Vorleser, jpeg_zu_rgb
 from .galerie import Galerie, galerie_pruefen
-from .profil import (Profil, Profilablage, ausschnitt, box_da, kante_vorschlag, merkmal_vorschlag,
-                     merkmale_pruefen, slug)
+from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, kante_vorschlag,
+                     merkmal_vorschlag, merkmale_pruefen, slug)
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -161,7 +161,8 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         bereiche = []
         for b in profil.bereiche:
             t0 = time.perf_counter()
-            text = dienst.ocr.lies(ausschnitt(rgb, b.text, profil))
+            rechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
+            text = dienst.ocr.lies(ausschnitt(rgb, rechteck, profil)) if rechteck else ""
             bereiche.append({"name": b.name, "merkmale": merkmale_pruefen(rgb, b, profil),
                              "box_da": box_da(rgb, b, profil), "text": text,
                              "ocr_ms": round((time.perf_counter() - t0) * 1000)})

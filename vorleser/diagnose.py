@@ -24,7 +24,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from .ablauf import jpeg_zu_rgb
-from .profil import Profilablage, ausschnitt, merkmal_suchen, merkmale_pruefen, skaliert
+from .profil import Profilablage, auswahl_finden, ausschnitt, merkmal_suchen, merkmale_pruefen, skaliert
 
 REPO = Path(__file__).resolve().parent.parent
 GRUEN, ROT, BLAU, GELB, LILA = (40, 200, 90), (230, 40, 40), (47, 95, 208), (255, 220, 0), (142, 68, 173)
@@ -80,14 +80,19 @@ def main(argv: list[str] | None = None) -> int:
 
     markiert = Image.fromarray(bild)
     zeichnung = ImageDraw.Draw(markiert)
-    alle_da = True
+    alle_da = False  # Exit 0, sobald irgendein Bereich eine Box hat
     texte = []
     for b in profil.bereiche:
         ergebnisse = merkmale_pruefen(bild, b, profil)
-        da = all(m["ok"] for m in ergebnisse)
-        alle_da &= da
+        rechteck = auswahl_finden(bild, b, profil) if b.auswahl else b.text
+        da = all(m["ok"] for m in ergebnisse) and rechteck is not None
+        alle_da |= da
         print(f"\nBereich {b.name}: Box {'ERKANNT' if da else 'NICHT erkannt'}")
-        kasten(zeichnung, profil, bild, b.text, BLAU)
+        if b.auswahl:
+            kasten(zeichnung, profil, bild, b.auswahl.spalte, GELB, 2)
+            print(f"  Auswahl: {'gewaehlter Eintrag y ' + str(rechteck[1]) + '-' + str(rechteck[1] + rechteck[3]) if rechteck else 'kein hell umrahmter Eintrag'}")
+        if rechteck is not None:
+            kasten(zeichnung, profil, bild, rechteck, BLAU)
         if b.sprecher:
             kasten(zeichnung, profil, bild, b.sprecher, LILA, 2)
         for m, e in zip(b.merkmale, ergebnisse):
@@ -118,9 +123,9 @@ def main(argv: list[str] | None = None) -> int:
                 y_bild = int(round(y * bild.shape[0] / profil.aufloesung[1]))
                 x0, _, w, _ = skaliert(m.rechteck, profil, bild)
                 zeichnung.line([x0, y_bild, x0 + w, y_bild], fill=GELB, width=1)
-        if ocr is not None:
+        if ocr is not None and rechteck is not None:
             t0 = time.perf_counter()
-            text = ocr.lies(ausschnitt(bild, b.text, profil))
+            text = ocr.lies(ausschnitt(bild, rechteck, profil))
             texte.append(text)
             print(f"  Text ({(time.perf_counter() - t0) * 1000:.0f} ms): {text or '(nichts erkannt)'}")
             if text and not da:
