@@ -38,3 +38,18 @@ bereiche:
     ausschluss: true
   sprecher: [572, 776, 85, 40]
   stabil_bilder: 2
+# Antwortliste rechts neben der Box. Der gewaehlte Eintrag hat einen duennen hellen Rahmen
+# (150-185), die anderen nicht; gelesen wird nur er, sobald der Pfeil wandert (Issue #25).
+# Der Suchstreifen x 1700-1780 liegt rechts vom Text und links vom B-Knopf.
+- name: Antworten
+  text: [1475, 600, 315, 420]   # endet vor dem B-Knopf (x 1795) im Abbrechen-Eintrag
+  merkmale:
+  - name: Menueleiste
+    rechteck: [0, 1020, 800, 50]
+    farbe: [216, 216, 197]
+    toleranz: 40
+    mindestanteil: 0.5
+    ausschluss: true
+  auswahl:
+    spalte: [1700, 600, 80, 420]
+    hoehe: 64

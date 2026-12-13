@@ -476,6 +476,24 @@ viermal, jedes Mal länger („Aber, aber...“ bis zum ganzen Satz).
   `sprecher` auch.
 - Galerie `testdaten/zelda-totk/`: 12 Bilder aus Mitschnitt und Screenshot, 7 mit Box.
 
+## 13.12.2026, 23:08–23:13 — Zelda: gewählte Antwort (Issue #25)
+
+Screenshot 23:08 bei Terri: Der gewählte Eintrag („Verkaufen!“) hat einen dünnen hellen Rahmen,
+Helligkeit 150–185 in den Zeilen 786/787 und 850/851, also 64 px Abstand. Innen daneben 30–36,
+die Lücken zwischen den Einträgen (Boden) 90–108. Die anderen Einträge haben keinen hellen Rand.
+
+**Mitschnitt** `aufnahmen/20261213-230958` (114 Bilder, 1 s Takt), der Mensch bewegte den Pfeil:
+- Gefunden in jedem Bild mit Liste: 3 Einträge (y 711/789/867) und 4 Einträge (633/711/789/867).
+- OCR las jeden gewählten Eintrag richtig. Im Abbrechen-Eintrag kam der B-Knopf als „B“ mit; das
+  Textrechteck endet seitdem bei x 1790.
+- Keine Liste gefunden in den 283 Bildern von 22:51 und den 300 Dragon-Ball-Bildern.
+- Durch die echte Schleife gespielt: zuerst las die Antwort vor der Frage. Die Frage wartete
+  auf ihr zweites Bild, die Antwort nicht; danach fehlte die Antwort. Seit die Antwort auf
+  offene Boxen wartet: Frage, dann jeder Pfeilstand einmal (10 Ansagen, alle in der richtigen
+  Reihenfolge).
+- Zwei Boxen, die nur je ein Bild lang standen („So spät am Tag…“, „Willkommen in unserem
+  Stall…“), blieben ungelesen. Das ist der Preis von `stabil_bilder: 2`.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

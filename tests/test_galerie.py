@@ -4,6 +4,7 @@ import hashlib
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 from conftest import REPO, StimmeAttrappe, jpeg
@@ -215,3 +216,74 @@ def test_kante_vorschlag_am_dialog():
     assert v["dunkel"] == "oben" and v["verhaeltnis"] < 0.5 and v["anteil_jetzt"] > 0.9
     schwarz = rgb * 0
     assert kante_vorschlag(schwarz, [600, 788, 720, 22], profil)["anteil_jetzt"] == 0  # Schwarz ist keine Kante
+
+
+# --- Antwortliste: nur der gewaehlte Eintrag (Zelda, Issue #25) ---
+
+FRAGE = "Ein normales Bett kostet 20 Rubine. Ein Mahlon-Bett 50 Rubine."
+ANTWORTEN = {"20261213-230958.jpg": "Verkaufen!", "20261213-231047.jpg": "Kaufen!",
+             "20261213-231052.jpg": "Lass mal gut sein.", "20261213-231103.jpg": "Normales Bett.",
+             "20261213-231138.jpg": "Lieber doch nicht."}
+
+
+@pytest.mark.parametrize("bild,oben", [("20261213-230958.jpg", 789), ("20261213-231047.jpg", 711),
+                                       ("20261213-231052.jpg", 867), ("20261213-231103.jpg", 633),
+                                       ("20261213-231138.jpg", 867)])
+def test_gewaehlter_eintrag_wird_gefunden(bild, oben):
+    from vorleser.profil import auswahl_finden
+    profil = Profilablage(REPO / "profile").lade("zelda-totk")
+    rgb = jpeg_zu_rgb((TESTDATEN / "zelda-totk" / bild).read_bytes())
+    r = auswahl_finden(rgb, profil.bereiche[1], profil)
+    assert r is not None and abs(r[1] - oben) <= 2 and 50 <= r[3] <= 62
+
+
+def test_antwort_wartet_auf_die_frage():
+    """Die Frage zuerst und ungekuerzt, dann der gewaehlte Eintrag, dann jeder neue einmal."""
+    from vorleser.profil import auswahl_finden
+    profil = Profilablage(REPO / "profile").lade("zelda-totk")
+    dialog, antworten = profil.bereiche
+    g = Galerie(TESTDATEN)
+    namen = ["20261213-231101.jpg", "20261213-231103.jpg", "20261213-231103.jpg", "20261213-231103.jpg",
+             "20261213-231103.jpg", "20261213-231138.jpg", "20261213-231138.jpg"]
+    bilder = {n: jpeg_zu_rgb(g.bildpfad("zelda-totk", n).read_bytes()) for n in set(namen)}
+    h = lambda rgb: hashlib.sha1(np.ascontiguousarray(rgb).tobytes()).hexdigest()  # noqa: E731
+    texte = {}
+    for n, rgb in bilder.items():
+        texte[h(ausschnitt(rgb, dialog.text, profil))] = FRAGE if n != "20261213-231101.jpg" else "Willkommen"
+        r = auswahl_finden(rgb, antworten, profil)
+        if r:
+            texte[h(ausschnitt(rgb, r, profil))] = ANTWORTEN[n]
+
+    class Ocr:
+        def lies(self, rgb):
+            return texte.get(h(rgb), "")
+
+    tv, stimme = TvAttrappe(), StimmeAttrappe()
+    sprecher = Sprecher(tv, lambda: stimme)
+    ocr = Ocr()
+    v = Vorleser(tv, lambda: ocr, sprecher)
+    v.profil = profil
+    gesagt = []
+    for i, n in enumerate(namen):
+        v.schritt(bilder[n])
+        if sprecher.faden:
+            sprecher.faden.join(5)
+        gesagt.append(list(stimme.texte))
+        if i == 3:
+            tv.ausgespielt()  # die Frage ist erst nach dem vierten Bild zu Ende
+    assert gesagt[2] == [FRAGE]          # Frage steht zwei Bilder: gelesen; Antwort wartet
+    assert gesagt[3] == [FRAGE]          # Frage laeuft noch: Antwort wartet weiter
+    assert gesagt[4] == [FRAGE, "Normales Bett."]  # Frage zu Ende: jetzt der gewaehlte Eintrag
+    assert stimme.texte == [FRAGE, "Normales Bett.", "Lieber doch nicht."]
+    assert not any(a["abgebrochen"] for a in tv.ansagen[:1])  # die Frage wurde nicht abgeschnitten
+
+
+def test_auswahl_im_profil():
+    d = {"bereiche": [{"name": "A", "text": [0, 0, 10, 100], "merkmale": [],
+                       "auswahl": {"spalte": [0, 0, 5, 100], "hoehe": 20}}]}
+    p = Profil.aus_dict("x", d)
+    assert p.bereiche[0].auswahl.hoehe == 20
+    assert Profil.aus_dict("x", p.als_dict()).bereiche[0].auswahl == p.bereiche[0].auswahl
+    d["bereiche"][0]["auswahl"]["hoehe"] = 3
+    with pytest.raises(ValueError, match="hoehe"):
+        Profil.aus_dict("x", d)
