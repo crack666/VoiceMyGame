@@ -41,16 +41,34 @@ weiter, hört die Stimme auf und liest die nächste Box.
    fertig ist.
 5. **Weiterklicken bricht ab:** Wechselt die Box, verstummt die alte Ansage sofort.
 6. **Nichts doppelt:** Dieselbe Box wird nur einmal gelesen, auch wenn sie lange steht.
-7. **Nur beim Spielen:** Aufgenommen wird ausschließlich, solange der Switch-Eingang
-   vorne ist. Bei Fernsehen, Netflix oder Menüs des TVs liest nichts mit.
+7. **Nur auf Wunsch:** Aufgenommen wird ausschließlich, solange der Vorlesemodus von Hand
+   eingeschaltet ist (Vorgabe 13.12.2026, unten). Zusätzlich als Sicherung: nur solange
+   ein HDMI-Eingang vorne ist; die Switch steckt an HDMI 4 (`com.webos.app.hdmi4`,
+   gemessen 13.12.2026). Bei Fernsehen oder Netflix liest nichts mit.
+8. **Bereiche je Spiel:** Für jedes Spiel steht in einem Spielprofil, wo Dialogtext und
+   Sprechername liegen. Ausgewertet werden nur diese Bereiche.
 
 ## Soll
 
 - Sprechername erkennen und je Figur eine eigene Stimme (Oolong klingt anders als Gohan).
 - Spielton während der Ansage absenken; dafür hat LG den Ausgang `ptts` (gemessen
   19.09.2026).
-- Möglichst ohne Einrichtung je Spiel. Wo das nicht reicht: einmalige, kleine
-  Einrichtung pro Spiel durch den Elternteil.
+- Ein Spielprofil anzulegen ist für den Elternteil einfach (etwa: auf einem Screenshot
+  den Bereich aufziehen).
+
+## Vorgaben des Menschen (im Chat, 13.12.2026)
+
+- **Vorlesemodus von Hand ein- und ausschalten.** Ersetzt den Vorschlag „automatisch,
+  sobald der Switch-Eingang vorne ist". Womit geschaltet wird (Jarvis-Sprachbefehl,
+  Knopf in Home Assistant, Handy), ist noch offen.
+- **Bereiche pro Spiel definieren**, weil der Text je Spiel anders liegt. Ersetzt den
+  Vorschlag „möglichst ohne Einrichtung je Spiel".
+- **Ablauf bei eingeschaltetem Modus:** im Sekundentakt mitschneiden, die Bereiche des
+  Spiels auswerten, bei einer Änderung Text erkennen, sprechen, am TV ausgeben.
+
+Folge für Muss 1: Bei 1 s Takt kommt im Mittel 0,5 s Wartezeit dazu, bis eine fertige
+Box überhaupt aufgenommen wird. Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt
+Issue #4.
 
 ## Rahmen
 
@@ -90,5 +108,6 @@ weiter, hört die Stimme auf und liest die nächste Box.
    Vorschlag: nicht mitlesen, eigene Stimme je Figur, sobald es die gibt.
 3. **Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?** Vorschlag: v1 nur
    Dialoge und Hinweisboxen, Menüs später.
-4. **Ein- und Ausschalten:** automatisch, sobald der Switch-Eingang vorne ist, plus
-   Schalter per Jarvis („Hey Jarvis, Vorlesen aus")? Vorschlag: ja, beides.
+4. ~~Ein- und Ausschalten automatisch oder von Hand?~~ Entschieden 13.12.2026: von
+   Hand. Offen bleibt **womit**: Vorschlag Jarvis („Hey Jarvis, Vorlesen an") plus ein
+   Schalter in Home Assistant fürs Handy.

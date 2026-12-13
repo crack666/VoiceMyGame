@@ -87,4 +87,14 @@ ausfällt, sobald am PC gespielt wird, hilft dem Kind nicht.
 
 ## Gewählt
 
-*offen — wählt der Mensch*
+**Teilentscheidung des Menschen im Chat, 13.12.2026:** Vorlesemodus von Hand schalten,
+**Bereiche je Spiel** in einem Spielprofil, im Sekundentakt mitschneiden, nur bei
+Änderung im Bereich auswerten und sprechen. Damit ist die spielunabhängige Heuristik aus
+A und B nicht mehr Muss: Der Grundweg ist **A mit Spielprofil**.
+
+Noch offen und vom Menschen zu wählen:
+
+- **Stimme:** CPU-Stimme (immer verfügbar) oder Fish (schöner, nur bei freier GPU) oder
+  beides wie in C.
+- **Profil anlegen:** von Hand per Bereich auf einem Screenshot, oder ein Bildmodell
+  schlägt den Bereich einmalig vor (Teil von C).
