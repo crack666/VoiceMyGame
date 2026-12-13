@@ -59,6 +59,7 @@ const VERLAUF_TEXT = {
   aus: (e) => `Vorlesen aus (${e.profil})`,
   pausiert: (e) => `pausiert: ${e.grund}`,
   leer: () => "Box ohne erkennbaren Text",
+  bereich: (e) => `${e.bereich} ${e.an ? "wird wieder" : "wird nicht mehr"} vorgelesen (${e.profil})`,
 };
 
 async function zustand() {
@@ -84,8 +85,37 @@ async function zustand() {
     }
     document.querySelectorAll("#profilknoepfe button").forEach((b) =>
       b.classList.toggle("aktiv", !!z.aktiv && z.aktiv.id === b.dataset.id));
+    zeichneBereichschalter(z.aktiv);
   } catch (e) {
     kachel("vorlesen", "Dienst nicht erreichbar", "warn");
+  }
+}
+
+// Schalter je Bereich des aktiven Profils (#25), etwa die Antworten bei Zelda. Nur bei mehr als
+// einem Bereich; neu gezeichnet nur, wenn sich etwas geaendert hat, sonst springt der Haken beim Tippen.
+function zeichneBereichschalter(aktiv) {
+  const box = $("#bereichschalter");
+  const bereiche = aktiv && aktiv.bereiche && aktiv.bereiche.length > 1 ? aktiv.bereiche : [];
+  const stand = JSON.stringify([aktiv && aktiv.id, bereiche]);
+  if (box.dataset.stand === stand) return;
+  box.dataset.stand = stand;
+  box.innerHTML = "";
+  if (!bereiche.length) return;
+  const titel = document.createElement("span");
+  titel.textContent = "Vorlesen:";
+  box.append(titel);
+  for (const b of bereiche) {
+    const label = document.createElement("label");
+    const haken = document.createElement("input");
+    haken.type = "checkbox";
+    haken.checked = b.an;
+    haken.onchange = () => mitMeldung(haken, async () => {
+      await api("/api/bereich", { id: aktiv.id, bereich: b.name, an: haken.checked });
+      melde(`${b.name}: ${haken.checked ? "wird vorgelesen" : "wird nicht mehr vorgelesen"}`);
+      await zustand();
+    });
+    label.append(haken, " " + b.name);
+    box.append(label);
   }
 }
 
@@ -350,7 +380,7 @@ function zeichneGalerie() {
     });
     const unter = document.createElement("figcaption");
     const art = document.createElement("button");
-    art.textContent = e.erwartet ? "Box" : "keine Box";
+    art.textContent = !e.erwartet ? "keine Box" : (Array.isArray(e.erwartet) ? e.erwartet.join(" + ") : "Box");
     art.title = "Umschalten";
     art.onclick = () => mitMeldung(art, async () => {
       Object.assign(e, await api(`/api/galerie/${pid}/${e.bild}`, { erwartet: e.erwartet ? null : bereich().name }, "PUT"));

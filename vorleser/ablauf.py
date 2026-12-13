@@ -13,8 +13,8 @@ import numpy as np
 from PIL import Image
 
 from .ocr import vergleichstext
-from .profil import (FINGERABDRUCK_SCHWELLE, Profil, abweichung, ausschnitt, box_da,
-                     fingerabdruck, stimme_fuer)
+from .profil import (FINGERABDRUCK_SCHWELLE, Profil, abweichung, auswahl_finden, ausschnitt,
+                     box_da, fingerabdruck, stimme_fuer)
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -49,6 +49,14 @@ class Sprecher:
         if warten:
             faden.join()
         return faden
+
+    def beschaeftigt(self, ausser: str | None = None) -> bool:
+        """Ist eine Ansage eines anderen Bereichs noch hoerbar (wird erzeugt oder spielt am TV)?"""
+        with self._lock:
+            a = self.aktiv
+            if a is None or (ausser is not None and a["bereich"] == ausser):
+                return False
+            return not a["erzeugt"] or bool(self.tv.ansage_laeuft)
 
     def abbrechen(self, bereich: str | None = None) -> bool:
         """True, wenn dabei wirklich etwas verstummt ist."""
@@ -136,6 +144,7 @@ class Vorleser:
         self.verlauf: deque[dict] = deque(maxlen=50)
         self.letzte_takt_ms: int | None = None
         self._zustaende: dict[str, BereichZustand] = {}
+        self.abgeschaltet: set[str] = set()  # Bereiche, die gerade nicht vorgelesen werden (#25)
         self._eingang: tuple[float, bool, str] | None = None  # (geprueft um, ok, app)
         self._halt = threading.Event()
         self._faden: threading.Thread | None = None
@@ -143,10 +152,11 @@ class Vorleser:
 
     # --- Schalten ---
 
-    def an(self, profil: Profil):
+    def an(self, profil: Profil, abgeschaltet=()):
         self.aus(notieren=False)
         with self._lock:
             self.profil = profil
+            self.abgeschaltet = set(abgeschaltet)
             self._zustaende = {b.name: BereichZustand() for b in profil.bereiche}
             self._eingang = None
             self._halt = threading.Event()
@@ -155,6 +165,15 @@ class Vorleser:
                                            name="vorleser")
         self.notiere("an", profil=profil.name)
         self._faden.start()
+
+    def bereich_schalten(self, name: str, an: bool):
+        """Einen Bereich des aktiven Profils ab- oder wieder einschalten, sofort wirksam."""
+        if an:
+            self.abgeschaltet.discard(name)
+            return
+        self.abgeschaltet.add(name)
+        self.sprecher.abbrechen(bereich=name)
+        self._zustaende[name] = BereichZustand()
 
     def aus(self, notieren: bool = True):
         with self._lock:
@@ -178,7 +197,11 @@ class Vorleser:
         profil = self.profil
         if profil is None:
             return
-        for b in profil.bereiche:
+        # Antwortlisten zuletzt: Sie warten, bis die Frage gelesen ist (#25).
+        offen = False  # eine andere Box ist neu, aber noch nicht gelesen (wartet auf stabil_bilder)
+        for b in sorted(profil.bereiche, key=lambda x: x.auswahl is not None):
+            if b.name in self.abgeschaltet:
+                continue
             z = self._zustaende.setdefault(b.name, BereichZustand())
             if not box_da(rgb, b, profil):
                 if z.da and self.sprecher.abbrechen(bereich=b.name):
@@ -187,7 +210,9 @@ class Vorleser:
                 self._zustaende[b.name] = BereichZustand()
                 continue
             z.da = True
-            fp = fingerabdruck(rgb, b.text, profil)
+            # Bei einer Antwortliste wird nur der gewaehlte Eintrag gelesen (#25).
+            textrechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
+            fp = fingerabdruck(rgb, textrechteck, profil)
             if abweichung(fp, z.gelesen_fp) <= FINGERABDRUCK_SCHWELLE:
                 z.kandidat_fp, z.kandidat_n = None, 0
                 continue
@@ -196,7 +221,10 @@ class Vorleser:
             else:
                 z.kandidat_fp, z.kandidat_n = fp, 1
             if z.kandidat_n < b.stabil_bilder:
+                offen = offen or not b.auswahl
                 continue
+            if b.auswahl and (offen or self.sprecher.beschaeftigt(ausser=b.name)):
+                continue  # die Frage erst ausreden lassen; im naechsten Takt wieder (#25)
             z.gelesen_fp, z.kandidat_fp, z.kandidat_n = fp, None, 0
             ocr = self._ocr()
             if ocr is None:
@@ -204,7 +232,7 @@ class Vorleser:
                 self.status = "wartet auf die Texterkennung"
                 continue
             t0 = time.perf_counter()
-            text = ocr.lies(ausschnitt(rgb, b.text, profil))
+            text = ocr.lies(ausschnitt(rgb, textrechteck, profil))
             if not vergleichstext(text):
                 self.notiere("leer", bereich=b.name, ocr_ms=round((time.perf_counter() - t0) * 1000))
                 continue

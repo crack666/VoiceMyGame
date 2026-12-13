@@ -1,5 +1,6 @@
 # Galerie fuer das Spielprofil, gepflegt ueber die Web-Oberflaeche (Issue #23).
-# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box.
+# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box;
+# eine Liste, wenn mehrere zugleich zu sehen sind (Dialog plus Antworten).
 - bild: 20261213-225102.jpg
   erwartet: null
   aufgenommen: '2026-12-13 22:51:02'
@@ -48,3 +49,36 @@
   erwartet: Dialogbox
   aufgenommen: '2026-12-13 23:00:43'
   notiz: dunkler Modus der Dialogbox, rote Woerter im Text
+- bild: 20261213-230958.jpg
+  erwartet: &id001
+  - Dialogbox
+  - Antworten
+  aufgenommen: '2026-12-13 23:09:58'
+  notiz: Antwortliste 3 Eintraege, gewaehlt Verkaufen! (Mitte) (Mitschnitt 20261213-230958/0000)
+- bild: 20261213-231047.jpg
+  erwartet: *id001
+  aufgenommen: '2026-12-13 23:10:47'
+  notiz: Antwortliste, gewaehlt Kaufen! (oben) (Mitschnitt 20261213-230958/0047)
+- bild: 20261213-231052.jpg
+  erwartet: *id001
+  aufgenommen: '2026-12-13 23:10:52'
+  notiz: Antwortliste, gewaehlt Lass mal gut sein. (unten, mit B-Knopf) (Mitschnitt
+    20261213-230958/0051)
+- bild: 20261213-231057.jpg
+  erwartet: null
+  aufgenommen: '2026-12-13 23:10:57'
+  notiz: Stall, Hinweis Sprechen, keine Box (Mitschnitt 20261213-230958/0056)
+- bild: 20261213-231101.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 23:11:01'
+  notiz: Dialog ohne Antwortliste, nur ein Bild lang zu sehen (Mitschnitt 20261213-230958/0060)
+- bild: 20261213-231103.jpg
+  erwartet: *id001
+  aufgenommen: '2026-12-13 23:11:03'
+  notiz: Antwortliste 4 Eintraege, gewaehlt Normales Bett. (oben), Frage rot hervorgehoben
+    (Mitschnitt 20261213-230958/0062)
+- bild: 20261213-231138.jpg
+  erwartet: *id001
+  aufgenommen: '2026-12-13 23:11:38'
+  notiz: Antwortliste 4 Eintraege, gewaehlt Lieber doch nicht. (unten) (Mitschnitt
+    20261213-230958/0095)

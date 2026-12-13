@@ -27,7 +27,8 @@ from .profil import Profil, box_da, merkmale_pruefen
 BILDNAME = re.compile(r"[0-9]{8}-[0-9]{6}(-[0-9]+)?\.jpg")
 PROFIL_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 KOPF = ("# Galerie fuer das Spielprofil, gepflegt ueber die Web-Oberflaeche (Issue #23).\n"
-        "# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box.\n")
+        "# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box;\n"
+        "# eine Liste, wenn mehrere zugleich zu sehen sind (Dialog plus Antworten).\n")
 
 
 class Galerie:
@@ -104,8 +105,8 @@ class Galerie:
 
 
 def galerie_pruefen(profil: Profil, eintraege: list[dict], lade: Callable[[str], np.ndarray]) -> list[dict]:
-    """Ordnet jedes Galeriebild mit dem Profil ein. richtig = genau der erwartete Bereich hat eine
-    Box, alle anderen keine (bei erwartet null also keiner)."""
+    """Ordnet jedes Galeriebild mit dem Profil ein. richtig = genau die erwarteten Bereiche haben
+    eine Box, alle anderen keine (bei erwartet null also keiner). erwartet: Name oder Liste."""
     ergebnis = []
     for e in eintraege:
         rgb = lade(e["bild"])
@@ -114,8 +115,9 @@ def galerie_pruefen(profil: Profil, eintraege: list[dict], lade: Callable[[str],
             bereiche.append({"name": b.name, "box_da": box_da(rgb, b, profil),
                              "merkmale": merkmale_pruefen(rgb, b, profil)})
         erwartet = e.get("erwartet")
-        richtig = all(x["box_da"] == (x["name"] == erwartet) for x in bereiche)
-        if erwartet and erwartet not in (x["name"] for x in bereiche):
+        namen = set(erwartet if isinstance(erwartet, list) else [erwartet] if erwartet else [])
+        richtig = all(x["box_da"] == (x["name"] in namen) for x in bereiche)
+        if namen - {x["name"] for x in bereiche}:
             richtig = False  # Bereich umbenannt oder geloescht: lieber auffallen als still passen
         ergebnis.append({"bild": e["bild"], "erwartet": erwartet, "richtig": richtig, "bereiche": bereiche})
     return ergebnis
