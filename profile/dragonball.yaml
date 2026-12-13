@@ -13,17 +13,23 @@ bereiche:
     # HUD und halb eingeblendeten Boxen fehlt sie: Mit Toleranz 40 liegen die Boxen bei
     # 74-100 % Orange, alle anderen Testbilder bei 0-1 %. (Mit Toleranz 60 kam ein
     # braeunlicher Boden in zwei_blasen.jpg auf 61 %.)
+    # Die Box sitzt je nach Szene ein paar Pixel hoeher oder tiefer: Rahmen oben bei
+    # y 797-809, unten bei y 980-989 (13.12.2026, 19:35, Box „Yajirobi" am TV). Darum
+    # decken die Streifen diesen Bereich ab, und es reicht ein kleinerer Anteil: Boxen
+    # liegen bei 31-100 %, alles andere (Testbilder und Mitschnitt) bei hoechstens 5 %.
+    # Bis dahin stand hier [1000, 803, 400, 5] und [600, 985, 800, 4] mit Mindestanteil
+    # 0.5; damit fiel die Yajirobi-Box durch.
     merkmale:
       - name: Rahmen oben
-        rechteck: [1000, 803, 400, 5]
+        rechteck: [1000, 794, 400, 20]
         farbe: [183, 98, 48]
         toleranz: 40
-        mindestanteil: 0.5
+        mindestanteil: 0.2
       - name: Rahmen unten
-        rechteck: [600, 985, 800, 4]
+        rechteck: [600, 976, 800, 16]
         farbe: [183, 98, 48]
         toleranz: 40
-        mindestanteil: 0.5
+        mindestanteil: 0.2
     # Der Name der Figur. Wird nie vorgelesen (Entscheidung 13.12.2026); hoechstens
     # spaeter fuer eine Stimme je Figur.
     sprecher: [390, 750, 610, 65]

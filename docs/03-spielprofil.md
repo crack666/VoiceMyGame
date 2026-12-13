@@ -50,6 +50,10 @@ Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener H
 1. „Screenshot holen“ zeigt das aktuelle Bild vom TV, während eine Dialogbox steht.
 2. Den Textbereich aufziehen, ohne den Namen.
 3. Ein Merkmal aufziehen, einen schmalen Streifen über etwas Deckendem wie dem Rahmen.
+   - Den Streifen ein paar Pixel über und unter die Linie ziehen. Dragon Ball verschiebt
+     die Box je nach Szene um bis zu 9 px (`messungen.md` § 19:47).
+   - Den Mindestanteil so setzen, dass die Linie allein ihn sicher erreicht, etwa
+     Liniendicke durch Streifenhöhe mal 0,6.
    - Die Oberfläche übernimmt die mittlere Farbe des Streifens.
    - Sie schlägt Toleranz und Mindestanteil vor.
 4. Prüfen:
