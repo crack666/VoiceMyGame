@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spiel-Vorleser</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Spiel-Vorleser</h1>
+  <div class="kacheln">
+    <div class="kachel" id="k-vorlesen"><span>Vorlesen</span><b id="z-vorlesen">…</b></div>
+    <div class="kachel" id="k-tv"><span>Fernseher</span><b id="z-tv">…</b></div>
+    <div class="kachel" id="k-modelle"><span>Erkennung/Stimme</span><b id="z-modelle">…</b></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Vorlesen</h2>
+    <p class="hinweis">Tippe auf ein Spiel, um das Vorlesen damit einzuschalten.</p>
+    <div id="profilknoepfe" class="knopfreihe"></div>
+    <div class="knopfreihe">
+      <button id="aus" class="warn">Aus</button>
+      <button id="still">Stimme stoppen</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Profil einrichten</h2>
+    <div class="zeile">
+      <select id="profilwahl"></select>
+      <input id="profilname" placeholder="Name des Spiels">
+    </div>
+    <div class="knopfreihe">
+      <button id="screenshot" class="haupt">Screenshot holen</button>
+    </div>
+    <div class="werkzeuge" role="radiogroup">
+      <span>Aufziehen:</span>
+      <label><input type="radio" name="werkzeug" value="text" checked> <i class="farbe text"></i>Textbereich</label>
+      <label><input type="radio" name="werkzeug" value="merkmal"> <i class="farbe merkmal"></i>Merkmal</label>
+      <label><input type="radio" name="werkzeug" value="sprecher"> <i class="farbe sprecher"></i>Name</label>
+    </div>
+    <div class="leinwand">
+      <canvas id="bild" width="1920" height="1080"></canvas>
+      <p id="leer" class="hinweis">Noch kein Screenshot. Am besten einen holen, während eine Dialogbox zu sehen ist.</p>
+    </div>
+    <p class="hinweis">Textbereich: nur die Textzeilen, ohne den Namen. Merkmal: ein schmaler
+      Streifen über etwas, das nur bei der Dialogbox fest dasteht, etwa der Rahmen.</p>
+    <table id="merkmale">
+      <thead><tr><th>Merkmal</th><th>Farbe</th><th>Toleranz</th><th>Mindestanteil</th><th>Jetzt</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="knopfreihe">
+      <button id="pruefen">Text erkennen</button>
+      <button id="probe">Probe vorlesen</button>
+      <button id="speichern" class="haupt">Speichern</button>
+    </div>
+    <div id="ergebnis" class="ergebnis"></div>
+  </section>
+
+  <section>
+    <h2>Verlauf</h2>
+    <ol id="verlauf"></ol>
+  </section>
+</main>
+<div id="meldung" role="status"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

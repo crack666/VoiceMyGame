@@ -1,0 +1,33 @@
+# Start aus WSL (dort liegen SSH-Schluessel und HF-Cache):
+#   cd /mnt/d/ai/spiel-vorleser && docker compose up -d --build
+# Web-Oberflaeche: http://<crackdesk>:8770/  Docker Desktop veroeffentlicht den Port im LAN,
+# ohne Firewall-Regel (docs/04-architektur.md).
+# Ohne Ton am TV pruefen: VORLESER_TON=aus docker compose up -d
+name: spiel-vorleser
+services:
+  vorleser:
+    build: .
+    image: spiel-vorleser:latest
+    container_name: spiel-vorleser
+    restart: unless-stopped
+    ports:
+      - "8770:8770"
+    environment:
+      VORLESER_TON: ${VORLESER_TON:-an}
+      VORLESER_TV: ${VORLESER_TV:-root@192.168.178.59}
+      # Uhrzeit im Verlauf in Ortszeit; POSIX-Form, weil das Slim-Image kein tzdata hat
+      TZ: CET-1CEST,M3.5.0,M10.5.0/3
+    volumes:
+      # Code eingehaengt: Aenderung = docker compose restart, kein Neubau
+      - ./vorleser:/app/vorleser:ro
+      - ./profile:/app/profile
+      - ./stimmen:/app/stimmen:ro
+      # Der TV kennt nur diesen Schluessel; known_hosts streng (kein accept-new)
+      - ${HOME}/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
+      - ${HOME}/.ssh/known_hosts:/root/.ssh/known_hosts:ro
+      # Pocket-TTS (gesperrtes HF-Repo) aus dem Cache, ohne Token im Container
+      - ${HOME}/.cache/huggingface/hub/models--kyutai--pocket-tts:/hf/hub/models--kyutai--pocket-tts:ro
+      - ${HOME}/.cache/huggingface/hub/models--kyutai--pocket-tts-without-voice-cloning:/hf/hub/models--kyutai--pocket-tts-without-voice-cloning:ro
+      # Die Modell-Blobs dort zeigen per Symlink in den gemeinsamen Blob-Speicher des Caches
+      # (../../blobs/e8/...); ohne ihn findet Pocket model.safetensors nicht (13.12.2026).
+      - ${HOME}/.cache/huggingface/hub/blobs:/hf/hub/blobs:ro
