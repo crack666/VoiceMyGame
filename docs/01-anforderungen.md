@@ -67,6 +67,9 @@ weiter, hört die Stimme auf und liest die nächste Box.
   Spiels auswerten, bei einer Änderung Text erkennen, sprechen, am TV ausgeben.
 - **Sprechername nicht vorlesen.** Er ergibt sich aus dem Kontext („Frau mit Angst vor
   Bevölkerungsschwund", „Lebhafter Schwätzer" sind Namen, kein Dialogtext).
+- **Nur Dialogboxen.** Sprechblasen im Spiel sind zu vernachlässigen.
+- **Stimme:** die, die am schnellsten antwortet und gut verständlich ist. Fish ist möglich,
+  CPU-Stimmen werden verglichen (Issue #4).
 
 Folge für Muss 1: Bei 1 s Takt kommt im Mittel 0,5 s Wartezeit dazu, bis eine fertige
 Box überhaupt aufgenommen wird. Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt
@@ -113,10 +116,9 @@ Issue #4.
 2. ~~Sprechername mitlesen?~~ Entschieden 13.12.2026: **nein**. Der Name gehört nicht
    zum Dialogtext, man sieht ja, mit wem man spricht. Im Spielprofil steht er als eigener
    Bereich, damit er nie im Text landet; höchstens später für die Stimmwahl.
-5. **Sprechblasen und Untertitel auch vorlesen?** Sie stehen an wechselnden Orten bzw.
-   ohne Box und verschwinden nach 1–3 s, oft bevor eine Ansage fertig wäre. Vorschlag:
-   v1 nur Dialogboxen; Untertitel als zweiter fester Bereich, sobald die Boxen laufen;
-   Sprechblasen später (bräuchten Suche im ganzen Bild).
+5. ~~Sprechblasen und Untertitel auch vorlesen?~~ Entschieden 13.12.2026: **erst einmal
+   nur die Dialogboxen.** Sprechblasen sind zu vernachlässigen. Untertitel ohne Box
+   bleiben außen vor, bis die Boxen laufen.
 3. **Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?** Vorschlag: v1 nur
    Dialoge und Hinweisboxen, Menüs später.
 4. ~~Ein- und Ausschalten automatisch oder von Hand?~~ Entschieden 13.12.2026: von
