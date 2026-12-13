@@ -1,0 +1,85 @@
+# Phase 3: Spec-Lock — Architektur der ersten Version
+
+Stand 13.12.2026. Gewählt ist Weg A mit Spielprofil und Web-Oberfläche
+([02-tradeoffs.md](02-tradeoffs.md) § Gewählt). Alle Werte, auf die sich die Entscheidungen
+stützen, stehen mit Datum in [messungen.md](messungen.md). Arbeitspaket: Issue #11.
+
+## Überblick
+
+```
+LG C2 (root)                              crackdesk, Docker-Container „spiel-vorleser"
+┌──────────────────────┐   ein SSH-Kanal  ┌──────────────────────────────────────────┐
+│ tv_helfer.py         │◄────────────────►│ tv.py        Kanal, Neuaufbau bei Abbruch │
+│  Screenshot (luna)   │                  │ vorleser.py  Takt, Merkmal, Änderung,     │
+│  Vordergrund-App     │                  │              Abbruch, Verlauf             │
+│  pacat → ptts        │                  │ ocr.py       PP-OCRv6 small (RapidOCR)    │
+└──────────────────────┘                  │ stimme.py    Pocket-TTS klein, int8       │
+                                          │ web.py       FastAPI, Port 8770           │
+              Handy / PC im Heimnetz ────►│ static/      eine Seite, ohne Build       │
+                                          └──────────────────────────────────────────┘
+```
+
+## Entscheidungen
+
+| Frage | Entscheidung | Warum |
+|---|---|---|
+| Wo läuft der Dienst? | **Docker-Container auf crackdesk**, `docker compose` aus dem Repo, Neustart `unless-stopped` | Docker Desktop veröffentlicht Ports an den LAN-Schnittstellen vorbei an der Windows-Firewall (TheVault `Patterns/Ollama-Context-Budget.md`, gemessen 31.08.2026). Ein Prozess in WSL wäre ohne `netsh portproxy` plus Firewall-Regel (beides Admin) vom Handy aus nicht erreichbar, und ein nativer Windows-Prozess bräuchte die Firewall-Regel. |
+| GPU? | **Nein**, alles CPU | Weg A. Kein GPU-Tor, das Vorlesen fällt nie aus, weil am PC gespielt wird. |
+| Texterkennung | **PP-OCRv6 small** über RapidOCR, `Det.limit_type: max` | 0/157 Wortfehler, 0,15 s (#3). Windows-OCR fällt im Linux-Container weg. Die Modelle werden beim Bau ins Image geladen. |
+| Stimme | **Pocket-TTS `german` int8**, Stimmvorlage Thorsten (Piper) | Entscheidung des Menschen. Das gesperrte HF-Modell kommt schreibgeschützt aus dem HF-Cache in WSL, im Container gilt `HF_HUB_OFFLINE=1`. Der Container braucht keinen Token. |
+| Stille am Satzanfang | wird abgeschnitten (Schwelle 0,02) | spart 0,27–0,47 s, ohne sie halten die ~1,5 s nicht (Muss 1) |
+| Weg zum TV | **ein stehender SSH-Kanal** zu `tv_helfer.py`. Screenshots holt crackdesk auf Anfrage, Ansagen gehen gerahmt als PCM | Kanal warm 0,12 s bis zum Ton, Abbruch 0,05 s (#4). Kein neuer SSH-Aufbau je Bild. |
+| SSH-Schlüssel | `~/.ssh/id_ed25519` aus WSL, schreibgeschützt eingehängt; `known_hosts` streng | Der TV kennt nur diesen Schlüssel. Ein eigener Schlüssel wäre eine Änderung am TV, die nicht nötig ist. |
+| Box da? | alle Merkmale des Bereichs erfüllt | 20/20 Testfälle (#7) |
+| Neue Box? | Fingerabdruck des Textbereichs (64×16 Graustufen) weicht um mehr als 4 Grauwerte im Mittel ab | Die OCR schwankt zwischen fünf Fassungen derselben Box, die Pixel nicht (Mitschnitt #2). |
+| Nichts doppelt | Der erkannte Text wird normalisiert mit dem zuletzt gelesenen verglichen. | Muss 6. Fängt auch Fingerabdruck-Ausreißer ab. |
+| Abbruch | wenn die Box verschwindet oder eine neue Box kommt; **keine Warteschlange** | Muss 5. Eine Warteschlange liefe dem Bild hinterher, das Kind sähe Box 4 und hörte Box 2. Wer weiterklickt, will weiter. Boxen, die schneller als im Takt weggeklickt werden, bleiben ungelesen. Abgebrochen wird erst, wenn die Erkennung neuen Text bestätigt (0,15 s): Der Hintergrund scheint durch die halb durchsichtige Box und bewegt den Fingerabdruck auch ohne neuen Text (Mitschnitt, 13.12.2026). |
+| Halbsätze | Wartet `stabil_bilder` Bilder (Profilfeld, Standard 1) mit gleichem Fingerabdruck | Dragon Ball blendet ganze Boxen ein, die Merkmale fehlen dabei (#7). Für Schreibmaschinen-Text kann ein Profil 2 setzen. |
+| Nur auf Wunsch | Nach dem Start ist das Vorlesen **aus**; es läuft nur, solange die Vordergrund-App mit `com.webos.app.hdmi` beginnt (alle 10 s geprüft) | Muss 7 |
+| Verlauf | die letzten 50 Ereignisse im Speicher | reicht für „was wurde eben gelesen" (Muss 9) |
+| Profile | YAML unter `profile/`, eingehängt mit Schreibrecht | Die Web-Oberfläche speichert dorthin, Git versioniert sie. |
+| Zugang | ohne Anmeldung, nur im Heimnetz | wie die anderen Hausdienste. Wer im WLAN ist, kann eine Ansage am TV auslösen, mehr nicht. |
+
+## Ablauf je Takt (Vorlesen an)
+
+1. Screenshot vom TV holen (0,53 s).
+2. Für jeden Bereich des Profils die Merkmale prüfen (< 1 ms).
+   - Fehlen sie, läuft aber eine Ansage dieses Bereichs, wird sie abgebrochen.
+3. Ist die Box da, wird der Fingerabdruck des Textbereichs gebildet.
+   - Gleicht er dem zuletzt gelesenen, passiert nichts.
+   - Ist er neu und `stabil_bilder`-mal gleich, wird gelesen.
+4. Lesen:
+   - laufende Ansage abbrechen
+   - Text erkennen (0,15 s)
+   - Ist der Text leer oder gleich dem zuletzt gelesenen, wird nicht gesprochen.
+   - Sonst sprechen: Pocket streamt, crackdesk schneidet die Anfangsstille ab und schickt PCM in den Kanal.
+
+Das nächste Bild wird geholt, während die Ansage läuft. Die Stimme rechnet in einem eigenen
+Faden.
+
+## Schnittstelle der Web-Oberfläche
+
+| Methode und Pfad | Was |
+|---|---|
+| `GET /` | die Seite |
+| `GET /api/zustand` | aktives Profil, TV erreichbar, Vordergrund-App, Verlauf |
+| `POST /api/screenshot` | holt ein Bild vom TV; `GET /api/screenshot.jpg` liefert es |
+| `GET /api/profile`, `GET/PUT /api/profile/{id}` | Profile lesen und speichern |
+| `POST /api/merkmal` | mittlere Farbe eines Rechtecks im letzten Bild, Vorschlag für Toleranz und Mindestanteil |
+| `POST /api/pruefen` | Profil (auch ungespeichert) gegen das letzte Bild: Merkmale, Box da, erkannter Text, Dauer |
+| `POST /api/probe` | spricht einen Text am TV |
+| `POST /api/an`, `POST /api/aus` | Vorlesen mit einem Profil ein- bzw. ausschalten |
+
+## Prüfen
+
+- `pytest` mit Attrappen für TV (Bilder aus `testdaten/`, Ton wird nur gezählt) und Stimme.
+  Kein Test spielt etwas auf `ptts`.
+- Am echten TV: Screenshot und Texterkennung sind unsichtbar und dürfen jederzeit laufen.
+  Ansagen nur nach Bescheid im Chat (`CLAUDE.md`).
+
+## Nicht in der ersten Version
+
+- Sprecher erkennen und eigene Stimmen je Figur (Soll).
+- Profil von selbst vorschlagen (Soll).
+- Schalten per Jarvis oder Home Assistant (Soll). Die Schnittstelle `POST /api/an` ist dafür
+  schon da.
