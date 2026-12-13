@@ -13,6 +13,8 @@
 - `luna-send` über SSH nur mit `ssh -tt` (sonst rc 0 ohne Antwort), siehe
   `docs/messungen.md`.
 - Messwerte nur mit Datum, in `docs/messungen.md`.
+- **Box stumm?** Zuerst `python -m vorleser.diagnose`, nicht von Hand nachrechnen. Den
+  Vorschlag gegen alle Testfälle prüfen (`pytest`), das Bild als Testfall aufnehmen.
 - **Bei unklaren Screenshots den Menschen fragen**, statt zu raten. Das gilt etwa, wenn
   unklar ist, welche Textart ein Bild zeigt, oder was vorgelesen werden soll. (Ansage des
   Menschen vom 13.12.2026.)

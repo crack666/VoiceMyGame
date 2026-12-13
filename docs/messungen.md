@@ -402,6 +402,18 @@ Menschen).
 **Lehre für Profile:** Den Merkmalstreifen nicht genau auf die Linie legen, sondern ein paar
 Pixel darüber und darunter mitnehmen, und den Mindestanteil entsprechend senken.
 
+## 13.12.2026, 19:52 — Diagnose-Werkzeug am TV (Issue #16)
+
+- **Echter Lauf** über den Dienst: Screenshot 1920×1080 geholt. In dem Moment stand keine Box.
+  Beide Merkmale lagen bei 0 %, auch 30 px darüber und darunter fand sich kein Orange.
+  Die Texterkennung brauchte 314 ms (Windows-venv, Modell frisch geladen). Exit 1.
+- **Fall aus #14 nachgestellt:** Yajirobi-Bild mit dem alten unteren Merkmal
+  `[600, 985, 800, 4]`, Mindestanteil 0,5.
+  - Das Merkmal fand 3,3 %, die Farbe lag in den Zeilen y 980–984.
+  - Vorschlag: `[600, 976, 800, 13]`, Mindestanteil 0,23 (hier 39 %).
+  - Mit diesem Vorschlag trennt das Profil weiter alle 21 Testfälle richtig (Test
+    `test_vorschlag_haelt_auf_allen_testbildern`).
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
