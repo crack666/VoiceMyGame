@@ -14,6 +14,19 @@
     Waehrend des Dialogs blendet das Spiel die Kampfanzeige aus. Der Name steht in
     einem eigenen orangen Reiter oben links an der Box.
 
+- bild: dragonball/umlaute_kampfkuenstler.jpg
+  spiel: Dragon Ball Z Kakarot (Switch)
+  aufgenommen: "2026-12-13 16:26"
+  erwartet:
+    sprecher: "Mann, der den Kampfsport satt hat"
+    text: "Bist du auch ein Kampfkünstler oder so? Ich höre manchmal, wie sich Leute über irgendein Training unterhalten."
+    fertig_getippt: true
+  hinweis: >
+    Drei Umlaute (Kampfkünstler, höre, über) und ein grosses I am Satzanfang.
+    RapidOCR-Standard liest "Kampfkunstler", "hore", "uber" und "lch" (13.12.2026).
+    Der Sprecher ist eine Beschreibung statt eines Namens: nicht vorlesen, nur fuer
+    die Stimmwahl.
+
 - bild: dragonball/kampf_anzeige.jpg
   spiel: Dragon Ball Z Kakarot (Switch)
   aufgenommen: "2026-12-13 16:15"

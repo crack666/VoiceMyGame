@@ -41,8 +41,20 @@ die Erkennung intern auf eine feste Größe skaliert.
 
 Auf `kampf_anzeige.jpg` (Kampf, kein Dialog) liest dieselbe OCR 13 Zeilen in 459 ms,
 darunter **„Gegenstande", „Unterstutzung", „BETAUBEN"**: die Standardmodelle
-verlieren die Umlaute. Für deutsche Dialoge muss ein anderes Erkennungsmodell oder ein
-Bildmodell her (offen).
+verlieren die Umlaute.
+
+Im Dialog bestätigt (`umlaute_kampfkuenstler.jpg`, 16:26, 1080p, 481 ms):
+
+| erwartet | gelesen |
+|---|---|
+| Kampfkünstler | Kampfkunstler |
+| Ich höre | lch hore |
+| über | uber |
+| satt hat (Sprecherzeile) | satt-hat |
+
+Jedes Umlautwort ist falsch, dazu die Verwechslung I/l am Satzanfang. Für deutsche
+Dialoge braucht es ein anderes Erkennungsmodell, ein Bildmodell oder eine
+Wörterbuch-Korrektur danach (offen, Issue A-3).
 
 ### Geschätzte Kette für den Oolong-Satz
 
