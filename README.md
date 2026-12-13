@@ -76,7 +76,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 | `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
 | `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche; `diagnose.py` gleicht ein Bild mit dem Profil ab |
 | `tests/` | pytest mit Attrappen für TV und Stimme |
-| `stimmen/` | Stimmvorlage für Pocket-TTS. Gerendert mit Piper `de_DE-thorsten-high` (Thorsten-Voice) |
+| `stimmen/` | Stimmvorlagen für Pocket-TTS, je Datei eine Stimme. `mann.wav` ist mit Piper `de_DE-thorsten-high` gerendert (Thorsten-Voice, CC0). `frau`, `kind` und `alt` sind mit OmniVoice entworfen (`experimente/stimmen_entwerfen.py`). Welche Figur welche Stimme bekommt, steht im Profil |
 | `experimente/` | Spikes der Spec-Phase |
 | `docs/` | Spec und Messungen |
 

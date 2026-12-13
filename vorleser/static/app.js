@@ -49,7 +49,7 @@ function kachel(id, text, art) {
 }
 
 const VERLAUF_TEXT = {
-  vorgelesen: (e) => `vorgelesen: „${e.text}“ (Erkennung ${e.ocr_ms} ms)`,
+  vorgelesen: (e) => `${e.sprecher ? e.sprecher + ": " : "vorgelesen: "}„${e.text}“ (${e.stimme ? "Stimme " + e.stimme + ", " : ""}Erkennung ${e.ocr_ms} ms)`,
   abgebrochen: (e) => `abgebrochen (${e.grund})`,
   probe: (e) => `Probe: „${e.text}“`,
   an: (e) => `Vorlesen an: ${e.profil}`,
@@ -232,7 +232,9 @@ async function screenshotHolen() {
 
 function entwurfFuerServer() {
   entwurf.name = $("#profilname").value.trim();
-  return { name: entwurf.name || "Entwurf", aufloesung: entwurf.aufloesung, bereiche: entwurf.bereiche };
+  // stimmen gibt es in der Oberflaeche (noch) nicht zu bearbeiten, sie muessen beim Speichern erhalten bleiben.
+  return { name: entwurf.name || "Entwurf", aufloesung: entwurf.aufloesung, bereiche: entwurf.bereiche,
+           stimmen: entwurf.stimmen };
 }
 
 async function pruefen() {

@@ -95,6 +95,7 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             "modelle": {"ocr": dienst.ocr is not None, "stimme": dienst.stimme is not None,
                         "fehler": dienst.ladefehler},
             "stimmfehler": dienst.sprecher.letzter_fehler,
+            "stimmen": list(getattr(dienst.stimme, "namen", []) or []),
             "bild": {"zeit": dienst.bild[2], "breite": int(dienst.bild[1].shape[1]),
                      "hoehe": int(dienst.bild[1].shape[0])} if dienst.bild else None,
             "verlauf": list(v.verlauf),
@@ -170,8 +171,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             raise HTTPException(422, "Kein Text")
         if dienst.stimme is None:
             raise HTTPException(503, dienst.ladefehler.get("stimme", "Stimme laedt noch"))
-        dienst.sprecher.sprich(text[:1000])
-        dienst.vorleser.notiere("probe", text=text[:1000])
+        stimme = (daten.get("stimme") or "").strip() or None
+        dienst.sprecher.sprich(text[:1000], stimme=stimme)
+        dienst.vorleser.notiere("probe", text=text[:1000], stimme=stimme)
         return {"ok": True}
 
     @app.post("/api/still")

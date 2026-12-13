@@ -43,8 +43,12 @@ class OcrAttrappe:
     def __init__(self, profil, bilder: dict[str, np.ndarray]):
         self.texte = {}
         soll = {f["bild"]: f.get("text") or "" for f in faelle()}
+        namen = {f["bild"]: f.get("sprecher") or "" for f in faelle()}
+        b = profil.bereiche[0]
         for name, rgb in bilder.items():
-            self.texte[self._schluessel(ausschnitt(rgb, profil.bereiche[0].text, profil))] = soll[name]
+            self.texte[self._schluessel(ausschnitt(rgb, b.text, profil))] = soll[name]
+            if b.sprecher:
+                self.texte[self._schluessel(ausschnitt(rgb, b.sprecher, profil))] = namen[name]
         self.aufrufe = 0
 
     @staticmethod
@@ -61,9 +65,12 @@ class StimmeAttrappe:
 
     def __init__(self):
         self.texte: list[str] = []
+        self.stimmen: list[str | None] = []
+        self.namen = ["mann", "frau", "kind", "alt"]
 
-    def sprich(self, text: str):
+    def sprich(self, text: str, stimme: str | None = None):
         self.texte.append(text)
+        self.stimmen.append(stimme)
         for _ in range(3):
             yield np.zeros(2400, dtype="<i2").tobytes()
 

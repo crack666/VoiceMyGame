@@ -30,6 +30,36 @@ bereiche:
         farbe: [183, 98, 48]
         toleranz: 40
         mindestanteil: 0.2
-    # Der Name der Figur. Wird nie vorgelesen (Entscheidung 13.12.2026); hoechstens
-    # spaeter fuer eine Stimme je Figur.
+    # Der Name der Figur. Wird nie vorgelesen (Entscheidung 13.12.2026), waehlt aber die
+    # Stimme (Issue #18). Die Erkennung liest ihn auf allen 10 Testboxen richtig, 30-60 ms.
     sprecher: [390, 750, 610, 65]
+# Stimme je Figur (Issue #18). Stimmen sind die Dateien stimmen/<name>.wav: mann (Thorsten),
+# frau, kind, alt (entworfen mit OmniVoice, experimente/stimmen_entwerfen.py).
+# Reihenfolge der Suche: Figur (kleine Lesefehler egal), dann Muster auf den Namen, dann
+# Standard. Boxen ohne Namen sprechen mit der Standardstimme.
+stimmen:
+  standard: mann
+  figuren:
+    Bulma: frau
+    Chichi: frau
+    Lunch: frau
+    Videl: frau
+    C-18: frau
+    Mrs. Briefs: frau
+    Son-Gohan: kind
+    Son-Goten: kind
+    Chao-Zu: kind
+    Pual: kind
+    Dende: kind
+    Muten-Roshi: alt
+    Meister Kaio: alt
+    Dr. Briefs: alt
+    Alter Kaioshin: alt
+  # Namenlose Figuren heissen etwa „Frau mit Angst vor Bevoelkerungsschwund" oder
+  # „Freundlicher alter Mann". Das erste passende Muster gewinnt.
+  muster:
+    # Weibliche Berufe ueber die Endung (Haendlerin, Aerztin, Koechin); nicht einfach „in",
+    # sonst wird Kuririn zur Frau.
+    "frau|mädchen|madchen|mutter|\\boma\\b|großmutter|dame|tante|schwester|tochter|erin$|ztin$|chin$": frau
+    "junge|kind|bub|knirps|sohn|kleine[rs]?\\b": kind
+    "\\balt|opa|großvater|greis|meister|ältest": alt

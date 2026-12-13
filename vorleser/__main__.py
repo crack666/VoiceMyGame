@@ -7,7 +7,8 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_TON          an | aus; aus = Ansagen nur zaehlen, nichts am TV abspielen (an)
     VORLESER_PORT         Port der Web-Oberflaeche (8770)
     VORLESER_PROFILE      Ordner der Spielprofile (<repo>/profile)
-    VORLESER_STIMMVORLAGE Stimmvorlage fuer Pocket-TTS (<repo>/stimmen/vorlage_thorsten.wav)
+    VORLESER_STIMMEN      Ordner der Stimmvorlagen, je Datei <name>.wav eine Stimme (<repo>/stimmen)
+    VORLESER_STANDARDSTIMME  Stimme, wenn das Profil keine festlegt (mann)
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
     VORLESER_EINGANG      Vorlesen nur, wenn die Vordergrund-App so beginnt; leer = immer
                           (com.webos.app.hdmi)
@@ -29,7 +30,8 @@ REPO = Path(__file__).resolve().parent.parent
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    vorlage = Path(os.environ.get("VORLESER_STIMMVORLAGE", REPO / "stimmen" / "vorlage_thorsten.wav"))
+    stimmen = Path(os.environ.get("VORLESER_STIMMEN", REPO / "stimmen"))
+    standardstimme = os.environ.get("VORLESER_STANDARDSTIMME", "mann")
 
     def ocr_fabrik():
         from .ocr import Texterkennung
@@ -37,7 +39,7 @@ def main():
 
     def stimme_fabrik():
         from .stimme import PocketStimme
-        return PocketStimme(vorlage)
+        return PocketStimme(stimmen, standardstimme)
 
     tv = TvKanal(os.environ.get("VORLESER_TV", "root@192.168.178.59"),
                  stumm=os.environ.get("VORLESER_TON", "an").lower() in ("aus", "0", "nein"))
