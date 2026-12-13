@@ -24,6 +24,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 | Pfad | Was |
 |---|---|
 | `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Spielbilder nur für private Tests. |
+| `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
 | `experimente/` | Spikes der Spec-Phase, kein Anwendungscode |
 | `docs/` | Spec und Messungen |
 

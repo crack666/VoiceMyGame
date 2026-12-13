@@ -9,4 +9,7 @@
 - `luna-send` über SSH nur mit `ssh -tt` (sonst rc 0 ohne Antwort), siehe
   `docs/messungen.md`.
 - Messwerte nur mit Datum, in `docs/messungen.md`.
+- **Bei unklaren Screenshots den Menschen fragen**, statt zu raten. Das gilt etwa, wenn
+  unklar ist, welche Textart ein Bild zeigt, oder was vorgelesen werden soll. (Ansage des
+  Menschen vom 13.12.2026.)
 - GPU-Arbeit (Bildmodell, Fish) nur über `D:\ai\CrackAgent\gpu-tor.ps1`.

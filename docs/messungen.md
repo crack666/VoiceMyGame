@@ -243,6 +243,49 @@ Was die Zahlen zeigen:
 - Mit dem Tonweg von 0,04–0,11 s ergibt das **2,2–3,1 s** bis zum Ton am TV.
 - Nicht gemessen, weil der Mensch Pocket gewählt hat und Fish damit wegfällt.
 
+## 13.12.2026, 18:31 — Spielprofil Dragon Ball gegen die Testfälle (Issue #7)
+
+Werkzeug: `experimente/profil_pruefen.py` mit `profile/dragonball.yaml`. Gerechnet auf
+crackdesk-CPU mit RapidOCR-Standardmodellen (venv `D:\repos\LAN\film\.venv`). Je Testbild
+prüft das Skript zuerst die Merkmale. Nur wenn sie passen, liest es den Textbereich.
+
+**Vermessung.**
+- Die Textzeilen aller neun Dialogboxen liegen bei x 427–1488, y 840–956. Daraus wird der
+  Textbereich `[410, 830, 1090, 135]`.
+- Der Namensreiter liegt darüber bei y 757–810, außerhalb.
+- Die orange Rahmenlinie steht bei allen Boxen fest: oben y 802–809, unten y 984–989.
+  Das gilt auch für die dreizeilige Box.
+
+| | Dialogboxen (9) | alle anderen (11) |
+|---|---|---|
+| Anteil Orange in den Merkmalstreifen (Toleranz 40) | 0,74–1,00 | 0,00–0,01 |
+| als Box erkannt | 9 | 0 |
+
+Die anderen elf Bilder sind Sprechblasen, Untertitel, HUD, die Kampfanzeige und die halb
+ein- oder ausgeblendete Box. Mit Toleranz 60 kam ein bräunlicher Boden in `zwei_blasen` auf
+0,61. Deshalb steht im Profil Toleranz 40 bei Mindestanteil 0,5.
+
+**Zeit.**
+- Die Merkmalprüfung kostet 0,2–0,5 ms je Bild.
+- Die Texterkennung auf dem Ausschnitt dauert 0,60–0,99 s, das erste Bild mit Aufwärmen
+  1,3 s.
+- Auf dem ganzen Bild waren es 0,42–0,66 s (oben, 13.12. vormittags). Der Ausschnitt ist also
+  langsamer, nicht schneller. Vermutlich vergrößert RapidOCR jedes Bild auf mindestens
+  736 px kurze Seite, aus 135 px Höhe wird dann ein sehr breites Bild. Nicht geprüft; das
+  gehört zu #3.
+
+**Text.**
+- Ohne Namen in allen neun Fällen.
+- Wortfehlerrate 0–0,27 wörtlich. Mit gefalteten Umlauten (ä→a usw.) bleibt 0–0,09.
+- Was übrig bleibt, ist „lch“ statt „Ich“ zweimal und ein überzähliges „s“ in
+  `alter_mann_seite1`.
+- Die Fehler liegen also an der Texterkennung (#3), nicht am Profil.
+- Fehlende Leerzeichen nach Kommas („kam,war“) stören das Vorlesen nicht.
+
+**Nicht mehr nötig: auf ein zweites, stillstehendes Bild warten.** Die halb eingeblendete
+Box (`box_blendet_ein`) besteht das Merkmal nicht (0,01). Damit kann der Vorleser lesen,
+sobald das Merkmal passt und sich der Textbereich geändert hat.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
