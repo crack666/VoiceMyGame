@@ -38,6 +38,9 @@ Variante 3 Läufe nach einem Aufwärmlauf:
 
 Folgerung: **in 1080p aufnehmen**. Ein Ausschnitt spart bei RapidOCR keine Zeit, weil
 die Erkennung intern auf eine feste Größe skaliert.
+*Nachtrag 13.12.2026, 18:38:* Das gilt nur für die Standard-Skalierung. Mit
+`Det.limit_type: max` liest der Ausschnitt in 0,15 s (Abschnitt „Texterkennung:
+Kandidaten").
 
 Auf `kampf_anzeige.jpg` (Kampf, kein Dialog) liest dieselbe OCR 13 Zeilen in 459 ms,
 darunter **„Gegenstande", „Unterstutzung", „BETAUBEN"**: die Standardmodelle
@@ -270,9 +273,10 @@ ein- oder ausgeblendete Box. Mit Toleranz 60 kam ein bräunlicher Boden in `zwei
 - Die Texterkennung auf dem Ausschnitt dauert 0,60–0,99 s, das erste Bild mit Aufwärmen
   1,3 s.
 - Auf dem ganzen Bild waren es 0,42–0,66 s (oben, 13.12. vormittags). Der Ausschnitt ist also
-  langsamer, nicht schneller. Vermutlich vergrößert RapidOCR jedes Bild auf mindestens
-  736 px kurze Seite, aus 135 px Höhe wird dann ein sehr breites Bild. Nicht geprüft; das
-  gehört zu #3.
+  langsamer, nicht schneller. RapidOCR vergrößert jedes Bild auf mindestens 736 px kurze
+  Seite, aus 135 px Höhe wird dann ein sehr breites Bild. Am 13.12.2026, 18:38 bestätigt
+  (#3, Abschnitt „Texterkennung: Kandidaten"). Bis dahin stand hier „Vermutlich …
+  Nicht geprüft".
 
 **Text.**
 - Ohne Namen in allen neun Fällen.
@@ -285,6 +289,71 @@ ein- oder ausgeblendete Box. Mit Toleranz 60 kam ein bräunlicher Boden in `zwei
 **Nicht mehr nötig: auf ein zweites, stillstehendes Bild warten.** Die halb eingeblendete
 Box (`box_blendet_ein`) besteht das Merkmal nicht (0,01). Damit kann der Vorleser lesen,
 sobald das Merkmal passt und sich der Textbereich geändert hat.
+
+## 13.12.2026, 18:38 — Texterkennung: Kandidaten im Textbereich (Issue #3)
+
+Werkzeug: `experimente/ocr_kandidaten.py` (Windows-venv `.venv`, siehe Skriptkopf).
+- Gerechnet wurde auf der crackdesk-CPU.
+- Gelesen wird nur der Textbereich aus `profile/dragonball.yaml` (1090×135 px) der neun
+  Dialogboxen. Die elf anderen Testbilder fallen schon am Merkmal heraus (#7).
+- Zusammen haben die neun Texte 157 Wörter, darunter 10 mit Umlaut.
+- Zeiten gelten je Box, nach einem Aufwärmlauf.
+
+| Kandidat | Wortfehler | Umlautwörter falsch | Box wortgenau | Zeit Median (max) |
+|---|---|---|---|---|
+| RapidOCR PP-OCRv4 ch (bisheriges Standardmodell) | 15/157 | 10/10 | 4/9 | 0,47 s (0,67) |
+| … plus Wörterbuch-Korrektur | 9/157 | 6/10 | 4/9 | dto. |
+| PP-OCRv6 tiny | 2/157 | 0/10 | 8/9 | 0,08 s (0,11) |
+| **PP-OCRv6 small** | **0/157** | **0/10** | **9/9** | **0,15 s (0,18)** |
+| PP-OCRv6 small, Standard-Skalierung | 2/157 | 0/10 | 8/9 | 0,36 s (0,41) |
+| PP-OCRv6 medium | 0/157 | 0/10 | 9/9 | 0,28 s (0,39) |
+| PP-OCRv5 latin | 0/157 | 0/10 | 9/9 | 0,17 s (0,21) |
+| **Windows.Media.Ocr de-DE** | 2/157 | 0/10 | 8/9 | **0,009 s (0,010)** |
+
+Versionen: RapidOCR 3.10.1 mit onnxruntime 1.32.0; Windows-OCR über `winrt-runtime` 4.2.1.
+Die Wörterbuch-Korrektur ersetzt Wörter ohne Umlaut durch eine Umlautvariante, wenn diese
+laut `wordfreq` (Deutsch) deutlich häufiger ist, dazu „lch" → „Ich". Bei PP-OCRv6,
+PP-OCRv5 und Windows ändert sie nichts.
+
+Befunde:
+- **Die Umlaute sind gelöst, sobald das Modell sie kennt.** Das alte PP-OCRv4 ch hat
+  keine Umlaute im Zeichensatz. PP-OCRv6 (mehrsprachig, Deutsch laut Modellkarte),
+  PP-OCRv5 latin und Windows lesen alle zehn Umlautwörter richtig.
+- **Ein Wörterbuch hilft nur halb.** Es rettet 4 von 10 Umlauten. „hatte" für „hätte"
+  und „Einkaufe" für „Einkäufe" sind selbst gültige Wörter und bleiben falsch.
+- **Nicht hochskalieren.** RapidOCR vergrößert im Standard jedes Bild auf mindestens
+  736 px kurze Seite (`Det.limit_type: min`). Mit `limit_type: max` und
+  `limit_side_len: 1100` bleibt der Ausschnitt in Originalgröße. Das macht ihn 2,4-mal
+  schneller und dabei genauer (0 statt 2 Wortfehler). Das erklärt auch die langsame
+  Erkennung auf dem Ausschnitt in #7.
+- **Satzzeichen und Leerzeichen**, wichtig für die Betonung beim Vorlesen:
+  - PP-OCRv6 small lässt einmal ein Komma weg („manchmal wie") und macht aus „gut ..." ein
+    „gut .".
+  - Windows trifft alle Satzzeichen, schreibt aber einmal „mirzu" statt „mir zu".
+  - Die Wortfehler oben zählen nur Wörter.
+- **Die übrigen elf Testbilder** (Sprechblasen, Untertitel, Menüs, Spielszenen) enthalten
+  nichts, was vorgelesen werden soll. Sie fallen am Merkmal des Profils heraus (20/20,
+  Abschnitt 18:31) und kommen nicht bei der Texterkennung an.
+- **Nicht gemessen:**
+  - Tesseract: Es ist nicht installiert, und zwei Kandidaten lesen schon fehlerfrei bzw.
+    fast fehlerfrei.
+  - Ein Bildmodell (Qwen-VL-Klasse, GPU): Für den gewählten Weg A braucht es keins.
+  - Die spielunabhängige Regel „neu erschienen und stillstehend = Dialog": Seit dem
+    Spielprofil entscheidet das Erkennungsmerkmal (`docs/02-tradeoffs.md` § Gewählt).
+
+**Empfehlung je Szenario:**
+- **A (gewählt):**
+  - **PP-OCRv6 small über RapidOCR mit `limit_type: max`.** Es liest wortgenau, braucht
+    0,15 s und läuft unter Windows, WSL und Docker gleich.
+  - **Windows.Media.Ocr** ist die Alternative, falls der Vorleser ohnehin nativ unter
+    Windows läuft. Sie ist 15-mal schneller, braucht keine Modelldateien und setzt die
+    Satzzeichen besser, schreibt aber gelegentlich Wörter zusammen.
+  - Der Unterschied von 0,14 s ist klein gegen 0,53 s für den Screenshot. Welche der
+    beiden, hängt davon ab, wo der Dienst läuft (Spec-Lock).
+- **B:** Hier war das Bildmodell vor allem wegen der Umlaute im Gespräch. Dieser Grund
+  fällt weg, und es wäre langsamer und fiele bei zugem GPU-Tor aus.
+- **C:** Die CPU-Erkennung aus A trägt allein. Ein Bildmodell bliebe nur für den
+  Profil-Vorschlag (Soll), dort wäre es dann zu messen.
 
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 

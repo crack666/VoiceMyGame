@@ -106,4 +106,6 @@ Bis dahin stand hier offen: „von Hand per Bereich auf einem Screenshot, oder e
 Bildmodell schlägt den Bereich einmalig vor (Teil von C)“.
 
 Damit ist der Weg **A mit Spielprofil und Web-Oberfläche**. Ein Bildmodell wird nicht
-gebraucht, solange die Texterkennung die Umlaute schafft (#3).
+gebraucht. Die Texterkennung liest auf dem Ausschnitt alle neun Dialogboxen samt Umlauten
+wortgenau, mit PP-OCRv6 small in 0,15 s auf der CPU (gemessen 13.12.2026, `messungen.md`,
+#3). (Bis dahin stand hier: „solange die Texterkennung die Umlaute schafft (#3)".)
