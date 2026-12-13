@@ -98,7 +98,12 @@ OmniVoice und Fish für ihn kaum verschieden, also zählt das Tempo. Fish wird d
 C nicht gebraucht. Bis dahin stand hier als offene Frage: „CPU-Stimme oder Fish oder
 beides wie in C".
 
-Noch offen und vom Menschen zu wählen:
+**Profil anlegen, Entscheidung des Menschen im Chat, 13.12.2026:** von Hand in einer
+Web-Oberfläche. Man holt einen Screenshot, zieht Textbereich und Erkennungsmerkmal auf,
+prüft und wählt das Profil von Hand. Format: `docs/03-spielprofil.md`, erstes Profil
+`profile/dragonball.yaml`. Ein Vorschlag des Profils anhand seines Merkmals ist Soll.
+Bis dahin stand hier offen: „von Hand per Bereich auf einem Screenshot, oder ein
+Bildmodell schlägt den Bereich einmalig vor (Teil von C)“.
 
-- **Profil anlegen:** von Hand per Bereich auf einem Screenshot, oder ein Bildmodell
-  schlägt den Bereich einmalig vor (Teil von C).
+Damit ist der Weg **A mit Spielprofil und Web-Oberfläche**. Ein Bildmodell wird nicht
+gebraucht, solange die Texterkennung die Umlaute schafft (#3).

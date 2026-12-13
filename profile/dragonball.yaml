@@ -1,0 +1,29 @@
+# Spielprofil Dragon Ball (Switch, HDMI 4). Format: docs/03-spielprofil.md
+# Vermessen am 13.12.2026 an den 20 Testfaellen in testdaten/ (Referenz: oolong_wind.jpg).
+# Pruefung: experimente/profil_pruefen.py, Ergebnis in docs/messungen.md.
+name: Dragon Ball
+aufloesung: [1920, 1080]
+bereiche:
+  - name: Dialogbox
+    # Die Textzeilen der Box, ohne den Namensreiter darueber. Ein- bis dreizeilig:
+    # gemessen liegen die Zeilen bei x 427-1488, y 840-956.
+    text: [410, 830, 1090, 135]
+    # Nur gelesen, wenn alle Merkmale passen. Die orange Rahmenlinie oben und unten ist
+    # deckend und steht fest, auch bei dreizeiligen Boxen. In Sprechblasen, Untertiteln,
+    # HUD und halb eingeblendeten Boxen fehlt sie: Mit Toleranz 40 liegen die Boxen bei
+    # 74-100 % Orange, alle anderen Testbilder bei 0-1 %. (Mit Toleranz 60 kam ein
+    # braeunlicher Boden in zwei_blasen.jpg auf 61 %.)
+    merkmale:
+      - name: Rahmen oben
+        rechteck: [1000, 803, 400, 5]
+        farbe: [183, 98, 48]
+        toleranz: 40
+        mindestanteil: 0.5
+      - name: Rahmen unten
+        rechteck: [600, 985, 800, 4]
+        farbe: [183, 98, 48]
+        toleranz: 40
+        mindestanteil: 0.5
+    # Der Name der Figur. Wird nie vorgelesen (Entscheidung 13.12.2026); hoechstens
+    # spaeter fuer eine Stimme je Figur.
+    sprecher: [390, 750, 610, 65]

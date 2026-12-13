@@ -46,15 +46,30 @@ weiter, hört die Stimme auf und liest die nächste Box.
    ein HDMI-Eingang vorne ist; die Switch steckt an HDMI 4 (`com.webos.app.hdmi4`,
    gemessen 13.12.2026). Bei Fernsehen oder Netflix liest nichts mit.
 8. **Bereiche je Spiel:** Für jedes Spiel steht in einem Spielprofil, wo Dialogtext und
-   Sprechername liegen. Ausgewertet werden nur diese Bereiche.
+   Sprechername liegen und woran man erkennt, dass die Dialogbox wirklich da ist.
+   Ausgewertet werden nur diese Bereiche. Format: `docs/03-spielprofil.md`.
+9. **Web-Oberfläche** (Vorgabe 13.12.2026). Läuft auf crackdesk, ist nur im Heimnetz
+   erreichbar und am Handy bedienbar.
+   - „Screenshot holen“ zeigt das aktuelle Bild vom TV.
+   - Darauf legt man ein Spielprofil an: den Textbereich und ein Erkennungsmerkmal als
+     Rahmen aufziehen.
+   - „Text erkennen“ und „Probe vorlesen“ prüfen das Profil sofort.
+   - Ein Tipp auf ein Profil schaltet das Vorlesen mit diesem Profil ein, „Aus“ schaltet
+     es ab. Das Profil wird von Hand gewechselt.
+   - Ein Verlauf zeigt die zuletzt erkannten und vorgelesenen Texte.
 
 ## Soll
 
 - Sprechername erkennen und je Figur eine eigene Stimme (Oolong klingt anders als Gohan).
 - Spielton während der Ansage absenken; dafür hat LG den Ausgang `ptts` (gemessen
   19.09.2026).
-- Ein Spielprofil anzulegen ist für den Elternteil einfach (etwa: auf einem Screenshot
-  den Bereich aufziehen).
+- Profil von selbst vorschlagen: Taucht eine Box auf, deren Merkmal zu einem anderen
+  Profil passt, schlägt die Web-Oberfläche den Wechsel vor. Der TV kennt nur „HDMI 4“,
+  die Switch meldet das Spiel nicht.
+- Später zusätzlich schalten per Jarvis („Hey Jarvis, Vorlesen an“) oder Home Assistant.
+  (Bis 13.12.2026 stand hier als Soll nur: „Ein Spielprofil anzulegen ist für den
+  Elternteil einfach (etwa: auf einem Screenshot den Bereich aufziehen)“; das ist jetzt
+  Muss 9.)
 
 ## Vorgaben des Menschen (im Chat, 13.12.2026)
 
@@ -67,15 +82,34 @@ weiter, hört die Stimme auf und liest die nächste Box.
   Spiels auswerten, bei einer Änderung Text erkennen, sprechen, am TV ausgeben.
 - **Sprechername nicht vorlesen.** Er ergibt sich aus dem Kontext („Frau mit Angst vor
   Bevölkerungsschwund", „Lebhafter Schwätzer" sind Namen, kein Dialogtext).
-- **Nur Dialogboxen.** Sprechblasen im Spiel sind zu vernachlässigen.
+- **Nur Dialogboxen.** Sprechblasen im Spiel sind zu vernachlässigen, Untertitel ohne Box
+  braucht es auch nicht.
+- **Web-Oberfläche** zum Anlegen und Wählen der Spielprofile, Profil von Hand wechseln
+  (Muss 9). Den Vorschlag dazu (Prüfknöpfe, Profil wählen = Vorlesen an, Verlauf,
+  automatische Erkennung erst später) hat der Mensch angenommen.
+- **Erstes Profil: Dragon Ball** mit den orangen Dialogboxen (`profile/dragonball.yaml`).
 - **Stimme:** die, die am schnellsten antwortet und gut verständlich ist. Nach dem Hörtest
   vom 13.12.2026 (sechs Stimmen, `docs/messungen.md`): **Pocket-TTS klein (`german`,
   int8) auf der CPU.** Der Mensch hörte kaum Unterschiede zu OmniVoice und Fish, also
   zählt das Tempo.
 
-Folge für Muss 1: Bei 1 s Takt kommt im Mittel 0,5 s Wartezeit dazu, bis eine fertige
-Box überhaupt aufgenommen wird. Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt
-Issue #4.
+Folge für Muss 1 (gemessen 13.12.2026, `messungen.md`): Bei 1 s Takt kommt im Mittel 0,5 s
+Wartezeit dazu, bis eine fertige Box überhaupt aufgenommen wird.
+
+| Glied | Dauer |
+|---|---|
+| Warten auf den nächsten Screenshot (Mittel) | 0,5 s |
+| Screenshot | 0,53 s |
+| Texterkennung | 0,45–1,0 s |
+| Stimme und Tonweg | 0,1–0,16 s |
+| Stille, mit der Pocket jeden Satz beginnt | 0,27–0,47 s |
+
+Damit liegen wir bei rund **1,9–2,7 s** bis zum ersten Wort. Die ~1,5 s halten nur, wenn
+- die Stille am Satzanfang abgeschnitten wird und
+- die Texterkennung auf dem Ausschnitt schneller wird (#3).
+
+(Bis 13.12.2026 abends stand hier: „Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt
+Issue #4.")
 
 ## Rahmen
 
@@ -104,6 +138,8 @@ Issue #4.
   blendet als Ganzes ein. Bis 13.12.2026 nachmittags stand hier, ein Dreieck unten in der
   Box zeige „fertig" an. Das Dreieck heißt aber „weitere Seite folgt" und fehlt auf der
   letzten Seite. Regel daher: lesen, wenn der Textbereich ein Bild lang stillsteht.
+  Mit dem Merkmal aus dem Spielprofil entfällt das Warten auf ein zweites Bild: Eine halb
+  eingeblendete Box besteht das Merkmal nicht (Fall `box_blendet_ein`, 13.12.2026).
 - Neben der Dialogbox kennt Dragon Ball **Sprechblasen** an wechselnden Orten und
   **Untertitel** ohne Box, beide nur 1–3 s sichtbar (Mitschnitt 13.12.2026).
 - Zwischensequenzen mit fremdsprachiger Sprachausgabe und deutschen Untertiteln: Die
@@ -113,16 +149,18 @@ Issue #4.
 
 ## Offene Fragen an den Menschen
 
-1. **Welche Spiele zuerst?** Vorschlag: Dragon Ball Z Kakarot, weil es gerade läuft und
-   die ersten Testfälle daraus stammen.
+1. ~~Welche Spiele zuerst?~~ Entschieden 13.12.2026: **Dragon Ball** als erstes
+   Spielprofil. Weitere Spiele legt der Mensch später selbst über die Web-Oberfläche an.
 2. ~~Sprechername mitlesen?~~ Entschieden 13.12.2026: **nein**. Der Name gehört nicht
    zum Dialogtext, man sieht ja, mit wem man spricht. Im Spielprofil steht er als eigener
    Bereich, damit er nie im Text landet; höchstens später für die Stimmwahl.
 5. ~~Sprechblasen und Untertitel auch vorlesen?~~ Entschieden 13.12.2026: **erst einmal
-   nur die Dialogboxen.** Sprechblasen sind zu vernachlässigen. Untertitel ohne Box
-   bleiben außen vor, bis die Boxen laufen.
+   nur die Dialogboxen.** Sprechblasen sind zu vernachlässigen, Untertitel braucht es auch
+   nicht. (Bis zum Abend stand hier zu den Untertiteln: „bleiben außen vor, bis die Boxen
+   laufen".)
 3. **Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?** Vorschlag: v1 nur
    Dialoge und Hinweisboxen, Menüs später.
 4. ~~Ein- und Ausschalten automatisch oder von Hand?~~ Entschieden 13.12.2026: von
-   Hand. Offen bleibt **womit**: Vorschlag Jarvis („Hey Jarvis, Vorlesen an") plus ein
-   Schalter in Home Assistant fürs Handy.
+   Hand, **über die Web-Oberfläche** am Handy: Profil antippen = an, „Aus“ = aus. (Bis
+   dahin stand hier als offener Vorschlag: Jarvis plus ein Schalter in Home Assistant;
+   das ist jetzt Soll.)
