@@ -1,0 +1,17 @@
+# Umgebungen und Caches
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets: .env allein greift nicht bei .env.bak-... oder .env.local
+.env
+.env.*
+!.env.example
+
+# Sicherungskopien
+*.bak*
+
+# Mitschnitte vom TV und gerenderte Ansagen: nur lokal.
+# Kuratierte Testfaelle liegen in testdaten/ und sind versioniert.
+aufnahmen/
+ausgabe/
