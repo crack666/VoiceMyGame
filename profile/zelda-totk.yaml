@@ -1,0 +1,40 @@
+# Zelda: Tears of the Kingdom. Angelegt am 13.12.2026 22:46 ueber die Web-Oberflaeche,
+# geschaerft am selben Abend an der Galerie testdaten/zelda-totk/ (Issue #22).
+#
+# Die Dialogbox ist halb durchsichtig: Ihre Farbe haengt vom Hintergrund ab, und das Grau
+# trifft auch die Felder im Inventar und dunkles Gras. Fest ist nur, dass sie den Hintergrund
+# abdunkelt, im hellen Modus auf etwa 0,6, im dunklen auf etwa 0,3. Darum zwei Kanten an
+# Ober- und Unterrand (y 800 und 986). Gemessen am Mitschnitt 20261213-225103: Dialog 86-98 %
+# der Spalten, Inventar 43/50 %, offene Welt hoechstens 28 % (docs/messungen.md).
+# Bis dahin stand hier ein Farbmerkmal [539, 801, 823, 13], Farbe [59, 70, 64], Mindestanteil 0.48:
+# Inventar 49-51 %, Dialoge 39-57 %, offene Welt bis 94 %.
+#
+# Die beige Leiste mit den Knopfhinweisen haben die Menues, nie der Dialog: Ausschluss.
+# Der Text wird getippt (1-2 s): stabil_bilder 2 liest erst, wenn er ein Bild lang steht.
+# Gespeichert ueber die Web-Oberflaeche am 13.12.2026 22:46.
+name: Zelda TotK
+aufloesung: [1920, 1080]
+bereiche:
+- name: Dialogbox
+  text: [565, 816, 798, 156]
+  merkmale:
+  - name: Oberkante
+    rechteck: [600, 788, 720, 22]
+    mindestanteil: 0.6
+    art: kante
+    dunkel: unten
+    faktor: 0.8
+  - name: Unterkante
+    rechteck: [600, 976, 720, 22]
+    mindestanteil: 0.6
+    art: kante
+    dunkel: oben
+    faktor: 0.8
+  - name: Menueleiste
+    rechteck: [0, 1020, 800, 50]
+    farbe: [216, 216, 197]
+    toleranz: 40
+    mindestanteil: 0.5
+    ausschluss: true
+  sprecher: [572, 776, 85, 40]
+  stabil_bilder: 2
