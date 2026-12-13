@@ -13,8 +13,9 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .ablauf import Sprecher, Vorleser, jpeg_zu_rgb
-from .profil import (Profil, Profilablage, ausschnitt, box_da, merkmal_vorschlag, merkmale_pruefen,
-                     slug)
+from .galerie import Galerie, galerie_pruefen
+from .profil import (Profil, Profilablage, ausschnitt, box_da, kante_vorschlag, merkmal_vorschlag,
+                     merkmale_pruefen, slug)
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -26,9 +27,10 @@ class Dienst:
 
     def __init__(self, tv, ablage: Profilablage, ocr_fabrik: Callable[[], object],
                  stimme_fabrik: Callable[[], object], takt: float = 1.0,
-                 eingang_praefix: str = "com.webos.app.hdmi"):
+                 eingang_praefix: str = "com.webos.app.hdmi", galerie: Galerie | None = None):
         self.tv = tv
         self.ablage = ablage
+        self.galerie = galerie
         self._ocr_fabrik, self._stimme_fabrik = ocr_fabrik, stimme_fabrik
         self.ocr = None
         self.stimme = None
@@ -144,8 +146,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     def merkmal(daten: dict = Body(...)):
         _, rgb, _ = brauche_bild()
         profil = Profil(id="entwurf", name="", aufloesung=list(daten.get("aufloesung") or rgb.shape[1::-1]))
+        vorschlag = kante_vorschlag if daten.get("art") == "kante" else merkmal_vorschlag
         try:
-            return merkmal_vorschlag(rgb, [int(round(v)) for v in daten["rechteck"]], profil)
+            return vorschlag(rgb, [int(round(v)) for v in daten["rechteck"]], profil)
         except (ValueError, KeyError) as e:
             raise HTTPException(422, str(e)) from e
 
@@ -163,6 +166,84 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
                              "box_da": box_da(rgb, b, profil), "text": text,
                              "ocr_ms": round((time.perf_counter() - t0) * 1000)})
         return {"bereiche": bereiche}
+
+    # --- Galerie je Spiel (Issue #23) ---
+
+    def brauche_galerie() -> Galerie:
+        if dienst.galerie is None:
+            raise HTTPException(503, "Keine Galerie eingerichtet (VORLESER_GALERIE)")
+        return dienst.galerie
+
+    def galerie_fehler(e: Exception) -> HTTPException:
+        return HTTPException(404 if isinstance(e, FileNotFoundError) else 422, str(e))
+
+    @app.get("/api/galerie/{pid}")
+    def galerie_liste(pid: str):
+        try:
+            return {"id": pid, "eintraege": brauche_galerie().liste(pid)}
+        except ValueError as e:
+            raise galerie_fehler(e) from e
+
+    @app.post("/api/galerie/{pid}")
+    def galerie_speichern(pid: str, daten: dict = Body(...)):
+        """Legt den aktuellen Screenshot in die Galerie. Fuer ein ungespeichertes Profil nimmt die
+        Oberflaeche die ID, die es beim Speichern bekommt (slug des Namens)."""
+        g = brauche_galerie()
+        jpeg_daten, _, _ = brauche_bild()
+        try:
+            eintrag = g.speichere(pid, jpeg_daten, daten.get("erwartet"), (daten.get("notiz") or "").strip())
+        except ValueError as e:
+            raise galerie_fehler(e) from e
+        return {"id": pid, "eintrag": eintrag}
+
+    @app.put("/api/galerie/{pid}/{bild}")
+    def galerie_aendern(pid: str, bild: str, daten: dict = Body(...)):
+        try:
+            return brauche_galerie().aendere(pid, bild, daten.get("erwartet"))
+        except (ValueError, FileNotFoundError) as e:
+            raise galerie_fehler(e) from e
+
+    @app.delete("/api/galerie/{pid}/{bild}")
+    def galerie_loeschen(pid: str, bild: str):
+        try:
+            brauche_galerie().loesche(pid, bild)
+        except (ValueError, FileNotFoundError) as e:
+            raise galerie_fehler(e) from e
+        return {"geloescht": bild}
+
+    @app.get("/api/galerie/{pid}/{bild}")
+    def galerie_bild(pid: str, bild: str, klein: bool = False):
+        g = brauche_galerie()
+        try:
+            daten = g.vorschau(pid, bild) if klein else g.bildpfad(pid, bild).read_bytes()
+        except (ValueError, FileNotFoundError) as e:
+            raise galerie_fehler(e) from e
+        return Response(daten, media_type="image/jpeg", headers={"Cache-Control": "max-age=3600"})
+
+    @app.post("/api/galerie/{pid}/{bild}/laden")
+    def galerie_laden(pid: str, bild: str):
+        """Macht ein Galeriebild zum aktuellen Screenshot, um darauf Merkmale aufzuziehen."""
+        try:
+            daten = brauche_galerie().bildpfad(pid, bild).read_bytes()
+        except (ValueError, FileNotFoundError) as e:
+            raise galerie_fehler(e) from e
+        with dienst._bild_lock:
+            dienst.bild = (daten, jpeg_zu_rgb(daten), time.time())
+            rgb = dienst.bild[1]
+        return {"breite": int(rgb.shape[1]), "hoehe": int(rgb.shape[0])}
+
+    @app.post("/api/galerie/{pid}/pruefen")
+    def galerie_pruefen_api(pid: str, daten: dict = Body(...)):
+        """Ordnet alle Galeriebilder mit dem mitgeschickten (ungespeicherten) Profil ein, ohne OCR."""
+        g = brauche_galerie()
+        profil = _profil_aus(daten.get("profil") or {})
+        try:
+            eintraege = g.liste(pid)
+            ergebnis = galerie_pruefen(profil, eintraege,
+                                       lambda b: jpeg_zu_rgb(g.bildpfad(pid, b).read_bytes()))
+        except (ValueError, FileNotFoundError) as e:
+            raise galerie_fehler(e) from e
+        return {"id": pid, "bilder": ergebnis, "falsch": sum(not x["richtig"] for x in ergebnis)}
 
     @app.post("/api/probe")
     def probe(daten: dict = Body(...)):

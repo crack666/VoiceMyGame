@@ -35,11 +35,14 @@
     </div>
     <div class="knopfreihe">
       <button id="screenshot" class="haupt">Screenshot holen</button>
+      <button id="galerie-box" title="Bild in die Galerie: hier soll vorgelesen werden">In Galerie: Box</button>
+      <button id="galerie-keine" title="Bild in die Galerie: hier soll nichts vorgelesen werden, etwa ein Menü">In Galerie: keine Box</button>
     </div>
     <div class="werkzeuge" role="radiogroup">
       <span>Aufziehen:</span>
       <label><input type="radio" name="werkzeug" value="text" checked> <i class="farbe text"></i>Textbereich</label>
       <label><input type="radio" name="werkzeug" value="merkmal"> <i class="farbe merkmal"></i>Merkmal</label>
+      <label><input type="radio" name="werkzeug" value="kante"> <i class="farbe kante"></i>Kante</label>
       <label><input type="radio" name="werkzeug" value="sprecher"> <i class="farbe sprecher"></i>Name</label>
     </div>
     <div class="leinwand">
@@ -47,17 +50,31 @@
       <p id="leer" class="hinweis">Noch kein Screenshot. Am besten einen holen, während eine Dialogbox zu sehen ist.</p>
     </div>
     <p class="hinweis">Textbereich: nur die Textzeilen, ohne den Namen. Merkmal: ein schmaler
-      Streifen über etwas, das nur bei der Dialogbox fest dasteht, etwa der Rahmen.</p>
+      Streifen über etwas, das nur bei der Dialogbox fest dasteht, etwa der Rahmen.
+      Kante: für halb durchsichtige Boxen, quer über den oberen oder unteren Rand der Box ziehen,
+      mit etwas Spiel nach innen und außen.
+      Ausschluss: ein Merkmal über etwas, das nur im Menü dasteht, etwa die Leiste mit den
+      Knopfhinweisen. Ist es da, wird nicht vorgelesen.</p>
     <table id="merkmale">
-      <thead><tr><th>Merkmal</th><th>Farbe</th><th>Toleranz</th><th>Mindestanteil</th><th>Jetzt</th><th></th></tr></thead>
+      <thead><tr><th>Merkmal</th><th>Farbe</th><th>Toleranz / Faktor</th><th>Mindestanteil</th><th>Ausschluss</th><th>Jetzt</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
+    <label class="schalter"><input type="checkbox" id="getippt"> Text wird Buchstabe für Buchstabe
+      getippt: erst vorlesen, wenn er ein Bild lang still steht (etwa 1 s später)</label>
     <div class="knopfreihe">
       <button id="pruefen">Text erkennen</button>
       <button id="probe">Probe vorlesen</button>
       <button id="speichern" class="haupt">Speichern</button>
     </div>
     <div id="ergebnis" class="ergebnis"></div>
+
+    <h3>Galerie <span id="galerie-zahl"></span></h3>
+    <p class="hinweis">Bilder zum Schärfen des Profils: Dialogboxen, die vorgelesen werden sollen,
+      und Menüs, die nicht. „Galerie prüfen“ zeigt, welche das Profil falsch einordnet. Tippen
+      auf ein Bild legt es auf die Leinwand, dort lassen sich Merkmale daran aufziehen.</p>
+    <div class="knopfreihe"><button id="galerie-pruefen">Galerie prüfen</button></div>
+    <div id="galerie-ergebnis" class="ergebnis"></div>
+    <div id="galerie" class="galerie"></div>
   </section>
 
   <section>

@@ -31,14 +31,17 @@ LG C2 (root)                              crackdesk, Docker-Container „spiel-v
 | Stille am Satzanfang | wird abgeschnitten (Schwelle 0,02) | spart 0,27–0,47 s, ohne sie halten die ~1,5 s nicht (Muss 1) |
 | Weg zum TV | **ein stehender SSH-Kanal** zu `tv_helfer.py`. Screenshots holt crackdesk auf Anfrage, Ansagen gehen gerahmt als PCM | Kanal warm 0,12 s bis zum Ton, Abbruch 0,05 s (#4). Kein neuer SSH-Aufbau je Bild. |
 | SSH-Schlüssel | `~/.ssh/id_ed25519` aus WSL, schreibgeschützt eingehängt; `known_hosts` streng | Der TV kennt nur diesen Schlüssel. Ein eigener Schlüssel wäre eine Änderung am TV, die nicht nötig ist. |
-| Box da? | alle Merkmale des Bereichs erfüllt | 20/20 Testfälle (#7) |
+| Box da? | alle Merkmale des Bereichs erfüllt, kein Ausschluss-Merkmal da | 20/20 Testfälle (#7). Ausschluss seit #22: Zelda-Menüs haben dieselben grauen Felder wie die Box, aber auch eine Leiste, die der Dialog nie hat. |
+| Halb durchsichtige Box | Merkmal-Art `kante`: Anteil der Spalten, in denen die Box den Hintergrund auf höchstens `faktor` abdunkelt | Die Farbe einer durchsichtigen Box hängt vom Hintergrund ab. In Zelda traf das Grau Inventar (49–51 %) und Gras (bis 94 %) besser als manche Dialoge (39 %). Das Abdunkeln an Ober- und Unterrand ist fest: Dialog 86–98 % der Spalten, Inventar 43/50 %, offene Welt bis 28 % (#22, `messungen.md`). |
+| Profil schärfen | Galerie je Spiel in `testdaten/<profil>/`, angelegt in der Web-Oberfläche, geprüft von `pytest` | Wunsch des Menschen (#23). Ein Profil aus einem Screenshot kennt keine Menüs. Liegen die Bilder bei den Testdaten, fällt eine spätere Änderung am Profil, die ein Menü wieder durchlässt, im Test auf. |
 | Neue Box? | Fingerabdruck des Textbereichs (64×16 Graustufen) weicht um mehr als 4 Grauwerte im Mittel ab | Die OCR schwankt zwischen fünf Fassungen derselben Box, die Pixel nicht (Mitschnitt #2). |
 | Nichts doppelt | Der erkannte Text wird normalisiert mit dem zuletzt gelesenen verglichen. | Muss 6. Fängt auch Fingerabdruck-Ausreißer ab. |
 | Abbruch | wenn die Box verschwindet oder eine neue Box kommt; **keine Warteschlange** | Muss 5. Eine Warteschlange liefe dem Bild hinterher, das Kind sähe Box 4 und hörte Box 2. Wer weiterklickt, will weiter. Boxen, die schneller als im Takt weggeklickt werden, bleiben ungelesen. Abgebrochen wird erst, wenn die Erkennung neuen Text bestätigt (0,15 s): Der Hintergrund scheint durch die halb durchsichtige Box und bewegt den Fingerabdruck auch ohne neuen Text (Mitschnitt, 13.12.2026). |
-| Halbsätze | Wartet `stabil_bilder` Bilder (Profilfeld, Standard 1) mit gleichem Fingerabdruck | Dragon Ball blendet ganze Boxen ein, die Merkmale fehlen dabei (#7). Für Schreibmaschinen-Text kann ein Profil 2 setzen. |
+| Halbsätze | Wartet `stabil_bilder` Bilder (Profilfeld, Standard 1) mit gleichem Fingerabdruck | Dragon Ball blendet ganze Boxen ein, die Merkmale fehlen dabei (#7). Zelda tippt den Text in 1–2 s und setzt 2: Während des Tippens springt der Fingerabdruck um 10–24 je Bild, danach bleibt er unter 2,5 (Ausreißer 8). Ohne das kamen bis zu vier Ansagen je Box (#22). |
 | Nur auf Wunsch | Nach dem Start ist das Vorlesen **aus**; es läuft nur, solange die Vordergrund-App mit `com.webos.app.hdmi` beginnt (alle 10 s geprüft) | Muss 7 |
 | Verlauf | die letzten 50 Ereignisse im Speicher | reicht für „was wurde eben gelesen" (Muss 9) |
 | Profile | YAML unter `profile/`, eingehängt mit Schreibrecht | Die Web-Oberfläche speichert dorthin, Git versioniert sie. |
+| Galerie | `testdaten/` eingehängt mit Schreibrecht | Die Web-Oberfläche legt Galeriebilder dorthin, Git versioniert sie. Nach dem Ziehen dieses Stands `docker compose up -d` statt `restart`, weil der Mount neu ist. |
 | Zugang | ohne Anmeldung, nur im Heimnetz | wie die anderen Hausdienste. Wer im WLAN ist, kann eine Ansage am TV auslösen, mehr nicht. |
 
 ## Ablauf je Takt (Vorlesen an)
@@ -66,8 +69,12 @@ Faden.
 | `GET /api/zustand` | aktives Profil, TV erreichbar, Vordergrund-App, Verlauf |
 | `POST /api/screenshot` | holt ein Bild vom TV; `GET /api/screenshot.jpg` liefert es |
 | `GET /api/profile`, `GET/PUT /api/profile/{id}` | Profile lesen und speichern |
-| `POST /api/merkmal` | mittlere Farbe eines Rechtecks im letzten Bild, Vorschlag für Toleranz und Mindestanteil |
+| `POST /api/merkmal` | mittlere Farbe eines Rechtecks im letzten Bild, Vorschlag für Toleranz und Mindestanteil; mit `art: kante` stattdessen dunkle Hälfte und Faktor |
 | `POST /api/pruefen` | Profil (auch ungespeichert) gegen das letzte Bild: Merkmale, Box da, erkannter Text, Dauer |
+| `GET/POST /api/galerie/{id}` | Galerie eines Profils lesen; den letzten Screenshot mit `erwartet` (Bereich oder `null`) ablegen |
+| `GET/PUT/DELETE /api/galerie/{id}/{bild}` | ein Galeriebild (`?klein=1`: Vorschau), `erwartet` ändern, löschen |
+| `POST /api/galerie/{id}/{bild}/laden` | macht das Galeriebild zum letzten Screenshot, zum Aufziehen von Merkmalen |
+| `POST /api/galerie/{id}/pruefen` | Profil (auch ungespeichert) gegen alle Galeriebilder, ohne OCR |
 | `POST /api/probe` | spricht einen Text am TV |
 | `POST /api/an`, `POST /api/aus` | Vorlesen mit einem Profil ein- bzw. ausschalten |
 

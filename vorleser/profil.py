@@ -16,13 +16,28 @@ FINGERABDRUCK_SCHWELLE = 4.0
 FINGERABDRUCK_GROESSE = (64, 16)
 
 
+ARTEN = ("farbe", "kante")
+# Unter dieser Helligkeit (0-255) zaehlt eine Spalte nicht als Kante: Schwarz geteilt durch Schwarz
+# ist kein Abdunkeln, sonst gaelte ein schwarzer Ladebildschirm als Box.
+KANTE_MIN_HELL = 20
+
+
 @dataclass
 class Merkmal:
+    """art farbe: Anteil der Pixel nahe einer Farbe. art kante: Anteil der Spalten, in denen die
+    dunkle Haelfte des Rechtecks hoechstens faktor mal so hell ist wie die andere. Die Kante
+    findet halb durchsichtige Boxen, deren Farbe vom Hintergrund abhaengt (Zelda TotK, #22)."""
     name: str
     rechteck: list[int]
-    farbe: list[int]
+    farbe: list[int] | None = None
     toleranz: float = 40
     mindestanteil: float = 0.5
+    # Ausschluss-Merkmal: Ist es da, gilt die Box als NICHT da. Fuer Menues, deren Felder
+    # dieselbe Farbe haben wie die Dialogbox (Zelda TotK, Issue #22).
+    ausschluss: bool = False
+    art: str = "farbe"
+    dunkel: str = "unten"   # nur kante: welche Haelfte des Rechtecks innen in der Box liegt
+    faktor: float = 0.8     # nur kante
 
 
 @dataclass
@@ -55,8 +70,9 @@ class Profil:
         bereiche = []
         for b in d.get("bereiche") or []:
             merkmale = [Merkmal(**m) for m in b.get("merkmale") or []]
-            if not merkmale:
-                raise ValueError(f"Bereich {b.get('name')!r}: mindestens ein Merkmal noetig")
+            if not any(not m.ausschluss for m in merkmale):
+                raise ValueError(f"Bereich {b.get('name')!r}: mindestens ein Merkmal noetig, "
+                                 "das kein Ausschluss ist")
             bereiche.append(Bereich(name=b["name"], text=_rechteck(b["text"]), merkmale=merkmale,
                                     sprecher=_rechteck(b["sprecher"]) if b.get("sprecher") else None,
                                     stabil_bilder=int(b.get("stabil_bilder", 1))))
@@ -65,8 +81,14 @@ class Profil:
         for b in bereiche:
             for m in b.merkmale:
                 m.rechteck = _rechteck(m.rechteck)
-                if len(m.farbe) != 3:
+                if m.art not in ARTEN:
+                    raise ValueError(f"Merkmal {m.name!r}: art {m.art!r} unbekannt, erlaubt {ARTEN}")
+                if m.art == "farbe" and (not m.farbe or len(m.farbe) != 3):
                     raise ValueError(f"Merkmal {m.name!r}: farbe braucht drei Werte (RGB)")
+                if m.art == "kante" and (m.dunkel not in ("oben", "unten") or not 0 < m.faktor < 1.5
+                                         or m.rechteck[3] < 2):
+                    raise ValueError(f"Merkmal {m.name!r}: Kante braucht dunkel oben|unten, "
+                                     "faktor zwischen 0 und 1.5 und mindestens 2 px Hoehe")
         stimmen = None
         if d.get("stimmen"):
             s = d["stimmen"]
@@ -85,6 +107,12 @@ class Profil:
         d = asdict(self)
         d.pop("id")
         for b in d["bereiche"]:
+            for m in b["merkmale"]:
+                if not m["ausschluss"]:
+                    m.pop("ausschluss")
+                weg = ("art", "dunkel", "faktor") if m["art"] == "farbe" else ("farbe", "toleranz")
+                for k in weg:
+                    m.pop(k)
             if b["sprecher"] is None:
                 b.pop("sprecher")
             if b["stabil_bilder"] == 1:
@@ -199,11 +227,33 @@ def farbanteil(bild: np.ndarray, rechteck: list[int], profil: Profil, farbe, tol
     return float((abstand2 <= toleranz * toleranz).mean())
 
 
+def kantenanteil(bild: np.ndarray, rechteck: list[int], profil: Profil, dunkel: str = "unten",
+                 faktor: float = 0.8) -> float:
+    """Anteil der Spalten im Rechteck, in denen die dunkle Haelfte hoechstens faktor mal so hell
+    ist wie die helle. Rechteck quer ueber die Kante der Box legen, Haelften oben und unten."""
+    teil = ausschnitt(bild, rechteck, profil)
+    if teil.shape[0] < 2 or teil.shape[1] == 0:
+        return 0.0
+    grau = teil.astype(np.float32).mean(axis=2)
+    mitte = grau.shape[0] // 2
+    oben, unten = grau[:mitte].mean(axis=0), grau[mitte:].mean(axis=0)
+    innen, aussen = (unten, oben) if dunkel == "unten" else (oben, unten)
+    return float(((aussen >= KANTE_MIN_HELL) & (innen <= faktor * aussen)).mean())
+
+
+def merkmal_anteil(bild: np.ndarray, m: Merkmal, profil: Profil) -> float:
+    if m.art == "kante":
+        return kantenanteil(bild, m.rechteck, profil, m.dunkel, m.faktor)
+    return farbanteil(bild, m.rechteck, profil, m.farbe, m.toleranz)
+
+
 def merkmale_pruefen(bild: np.ndarray, bereich: Bereich, profil: Profil) -> list[dict]:
     ergebnis = []
     for m in bereich.merkmale:
-        anteil = farbanteil(bild, m.rechteck, profil, m.farbe, m.toleranz)
-        ergebnis.append({"name": m.name, "anteil": round(anteil, 3), "ok": anteil >= m.mindestanteil})
+        anteil = merkmal_anteil(bild, m, profil)
+        da = anteil >= m.mindestanteil
+        ergebnis.append({"name": m.name, "anteil": round(anteil, 3), "ausschluss": m.ausschluss,
+                         "ok": not da if m.ausschluss else da})
     return ergebnis
 
 
@@ -222,8 +272,25 @@ def merkmal_vorschlag(bild: np.ndarray, rechteck: list[int], profil: Profil) -> 
     farbe = [int(v) for v in np.median(teil.reshape(-1, 3), axis=0)]
     toleranz = 40
     anteil = farbanteil(bild, rechteck, profil, farbe, toleranz)
-    return {"farbe": farbe, "toleranz": toleranz, "mindestanteil": round(max(0.3, 0.6 * anteil), 2),
-            "anteil_jetzt": round(anteil, 3)}
+    return {"art": "farbe", "farbe": farbe, "toleranz": toleranz,
+            "mindestanteil": round(max(0.3, 0.6 * anteil), 2), "anteil_jetzt": round(anteil, 3)}
+
+
+def kante_vorschlag(bild: np.ndarray, rechteck: list[int], profil: Profil) -> dict:
+    """Fuer ein quer ueber eine Boxkante gezogenes Rechteck: welche Haelfte dunkler ist, und ein
+    faktor in der Mitte zwischen dem gemessenen Verhaeltnis und 1 (Zelda: 0,6 -> 0,8)."""
+    teil = ausschnitt(bild, rechteck, profil)
+    if teil.shape[0] < 2 or teil.shape[1] == 0:
+        raise ValueError("Rechteck zu klein: quer ueber die Kante ziehen, oben und unten etwas Rand")
+    grau = teil.astype(np.float32).mean(axis=2)
+    mitte = grau.shape[0] // 2
+    oben, unten = float(np.median(grau[:mitte])), float(np.median(grau[mitte:]))
+    dunkel = "unten" if unten <= oben else "oben"
+    verhaeltnis = min(oben, unten) / max(oben, unten, 1.0)
+    faktor = round(min(0.9, (verhaeltnis + 1) / 2), 2)
+    anteil = kantenanteil(bild, rechteck, profil, dunkel, faktor)
+    return {"art": "kante", "dunkel": dunkel, "faktor": faktor, "verhaeltnis": round(verhaeltnis, 2),
+            "mindestanteil": round(max(0.3, 0.6 * anteil), 2), "anteil_jetzt": round(anteil, 3)}
 
 
 def merkmal_suchen(bild: np.ndarray, merkmal: Merkmal, profil: Profil, spielraum: int = 30,

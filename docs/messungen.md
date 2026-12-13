@@ -448,6 +448,34 @@ Pixel darüber und darunter mitnehmen, und den Mindestanteil entsprechend senken
 
 **Im Container** (20:04): Vier Stimmen laden in 6,9 s, mit einer Stimme waren es 5,5 s.
 
+## 13.12.2026, 22:46–23:01 — Zelda TotK: Menü, Kante, getippter Text (Issue #22)
+
+Erstes Profil aus der Web-Oberfläche (22:46), ein Farbmerkmal auf dem Oberrand der Box:
+`[539, 801, 823, 13]`, Farbe `[59, 70, 64]`, Mindestanteil 0,48. Im Verlauf bis 22:47 wurden
+Inventartexte vorgelesen („12 1“, „9“, Beschreibung von Hyrule-Gras). Eine getippte Box kam
+viermal, jedes Mal länger („Aber, aber...“ bis zum ganzen Satz).
+
+**Mitschnitt** `aufnahmen/20261213-225103` (283 Bilder, 1 s Takt, 22:51–22:56): Inventar
+0–73, offene Welt und Hinweise 74–91, Dialog mit Nobo 92–282 (heller Modus der Box).
+
+| Merkmal | Inventar | offene Welt | Dialog |
+|---|---|---|---|
+| Farbmerkmal von 22:46 (Anteil) | 0,51 | 0,56–0,94 | 0,39–0,57 |
+| Kante oben `[600,788,720,22]`, unten dunkler, Faktor 0,8 | 0,42 | ≤ 0,28 | 0,86–0,90 |
+| Kante unten `[600,976,720,22]`, oben dunkler | 0,51 | ≤ 0,23 | 0,86–0,98 |
+| Beige Leiste `[0,1020,800,50]`, Farbe `[216,216,197]` | 0,77 | 0 | 0 |
+
+- Die Box dunkelt den Hintergrund auf 0,60 ab (Median je Spalte). Dunkler Modus (Screenshot
+  23:00): 0,29–0,32, Kanten 0,94/0,96.
+- Neues Profil (zwei Kanten ab 0,6 plus Ausschluss Leiste ab 0,5): Box in genau den Bildern
+  92–282, in keinem anderen.
+- **Getippter Text:** Fingerabdruck-Abweichung zum Vorbild während des Tippens 10–24, danach
+  0,3–2,5 (Ausreißer 5,6–8,4 in 4 von 190 Bildern). Mit `stabil_bilder: 2` liest der Vorleser
+  das zweite Bild mit fertigem Text, also etwa 1 s nach dem letzten Buchstaben.
+- OCR liest rote Hervorhebungen im dunklen Modus richtig, den Namen („Nobo“) im Feld
+  `sprecher` auch.
+- Galerie `testdaten/zelda-totk/`: 12 Bilder aus Mitschnitt und Screenshot, 7 mit Box.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

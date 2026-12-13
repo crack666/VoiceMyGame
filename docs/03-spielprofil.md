@@ -6,7 +6,9 @@ erkennt, dass gerade wirklich eine Dialogbox steht. Die Web-Oberfläche legt Pro
 YAML-Datei unter `profile/`, eine je Spiel.
 
 Erstes Profil: [`profile/dragonball.yaml`](../profile/dragonball.yaml), vermessen und geprüft
-am 13.12.2026 (`messungen.md` § Spielprofil Dragon Ball).
+am 13.12.2026 (`messungen.md` § Spielprofil Dragon Ball). Zweites:
+[`profile/zelda-totk.yaml`](../profile/zelda-totk.yaml) mit halb durchsichtiger Box, Kanten und
+Ausschluss (`messungen.md` § Zelda, Issue #22).
 
 ## Format
 
@@ -39,12 +41,62 @@ stimmen:                                 # optional (Issue #18); fehlt es, spric
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `text` | ja | Nur die Textzeilen. Der Namensreiter liegt außerhalb, so landet der Name nie im Vorlesetext. |
-| `merkmale` | ja, mindestens eins | Etwas Deckendes, das nur bei echter Box an fester Stelle steht, etwa eine Rahmenlinie. Ein Farbmerkmal kostet unter 1 ms je Bild. |
+| `merkmale` | ja, mindestens eins ohne `ausschluss` | Etwas, das nur bei echter Box an fester Stelle steht, etwa eine Rahmenlinie. Ein Merkmal kostet unter 1 ms je Bild. Arten und Ausschluss: § „Merkmal-Arten“. |
 | `sprecher` | nein | Ort des Namens. Er wird nie vorgelesen, aber mitgelesen (30–60 ms) und wählt die Stimme. Der Verlauf zeigt ihn. |
 | `stimmen` | nein | Stimme je Figur. Eine Stimme ist eine Datei `stimmen/<name>.wav`: `mann`, `frau`, `kind`, `alt`. Gesucht wird erst die Figur, ähnlich geschrieben reicht (85 %). Danach kommt das erste passende Muster, sonst `standard`. Die Web-Oberfläche bearbeitet `stimmen` nicht, behält es aber beim Speichern. |
-| `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4). Kostet je Bild 1 s. |
+| `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4), etwa Zelda: Dann kommt nur der fertige Text, etwa 1 s später. In der Web-Oberfläche der Schalter „Text wird getippt“. |
 
 Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox.
+
+## Merkmal-Arten
+
+| Art | Felder | Zählt | Wofür |
+|---|---|---|---|
+| `farbe` (Standard, `art` fehlt) | `farbe`, `toleranz` | Pixel, deren Farbe höchstens `toleranz` entfernt liegt | deckende Rahmen und Flächen (Dragon Ball) |
+| `kante` | `dunkel: oben\|unten`, `faktor` | Spalten, in denen die dunkle Hälfte des Rechtecks höchstens `faktor` mal so hell ist wie die andere | halb durchsichtige Boxen, deren Farbe vom Hintergrund abhängt (Zelda) |
+
+Beide brauchen `rechteck` und `mindestanteil`.
+
+- **Kante:** das Rechteck quer über den Rand der Box legen, halb innen, halb außen. `dunkel`
+  sagt, welche Hälfte in der Box liegt: `unten` an der Oberkante, `oben` an der Unterkante.
+  Zelda dunkelt auf etwa 0,6 ab, im dunklen Modus auf 0,3; `faktor: 0.8` trägt beides.
+  Spalten, deren helle Hälfte unter Helligkeit 20 liegt, zählen nie: Schwarz durch Schwarz ist
+  kein Abdunkeln, sonst gälte ein Ladebildschirm als Box.
+- **Ausschluss** (`ausschluss: true`, jede Art): Ist das Merkmal da, gilt die Box als *nicht*
+  da. Für Menüs, die der Box ähneln, aber etwas Eigenes haben, in Zelda die beige Leiste mit
+  den Knopfhinweisen.
+
+```yaml
+merkmale:
+  - name: Oberkante
+    rechteck: [600, 788, 720, 22]
+    mindestanteil: 0.6
+    art: kante
+    dunkel: unten
+    faktor: 0.8
+  - name: Menueleiste
+    rechteck: [0, 1020, 800, 50]
+    farbe: [216, 216, 197]
+    toleranz: 40
+    mindestanteil: 0.5
+    ausschluss: true
+```
+
+## Galerie: Bilder zum Schärfen
+
+Ein Profil, das an einem einzigen Screenshot entsteht, weiß nichts über Menüs und andere
+Szenen. Darum sammelt die Web-Oberfläche je Spiel eine Galerie (Issue #23):
+
+- „In Galerie: Box“ bzw. „In Galerie: keine Box“ legt den aktuellen Screenshot ab.
+- „Galerie prüfen“ ordnet alle Bilder mit dem Profil im Editor ein, auch ungespeichert, und
+  rahmt falsch eingeordnete rot.
+- Tippen auf ein Bild legt es auf die Leinwand; dort lässt sich an genau diesem Bild ein
+  Merkmal oder Ausschluss aufziehen.
+
+Abgelegt wird unter `testdaten/<profil-id>/`: die Bilder unverändert, dazu `galerie.yaml` mit
+`bild`, `erwartet` (Name des Bereichs oder `null`), `aufgenommen`, `notiz`. Die Galerie ist damit
+zugleich Testfall: `tests/test_galerie.py` prüft jedes Profil gegen seine Galerie. Neue Bilder
+also committen.
 
 ## Warum Merkmale nötig sind
 
@@ -59,7 +111,8 @@ Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener H
 
 1. „Screenshot holen“ zeigt das aktuelle Bild vom TV, während eine Dialogbox steht.
 2. Den Textbereich aufziehen, ohne den Namen.
-3. Ein Merkmal aufziehen, einen schmalen Streifen über etwas Deckendem wie dem Rahmen.
+3. Ein Merkmal aufziehen, einen schmalen Streifen über etwas Deckendem wie dem Rahmen. Ist die
+   Box halb durchsichtig, stattdessen zwei Kanten (§ „Merkmal-Arten“).
    - Den Streifen ein paar Pixel über und unter die Linie ziehen. Dragon Ball verschiebt
      die Box je nach Szene um bis zu 9 px (`messungen.md` § 19:47).
    - Den Mindestanteil so setzen, dass die Linie allein ihn sicher erreicht, etwa
@@ -70,7 +123,10 @@ Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener H
    - „Text erkennen“ zeigt, was im Textbereich gelesen wird.
    - „Probe vorlesen“ spricht es am TV.
    - Das Merkmal muss auf einem zweiten Screenshot ohne Box durchfallen.
-5. Speichern. Ein Tipp auf das Profil schaltet das Vorlesen damit ein.
+5. Galerie anlegen: ein paar Bilder mit Box, dazu Menüs, Karte und offene Welt ohne Box.
+   „Galerie prüfen“; liegt ein Menü daneben, einen Ausschluss auf etwas ziehen, das nur das
+   Menü hat.
+6. Speichern. Ein Tipp auf das Profil schaltet das Vorlesen damit ein.
 
 **Wenn später eine Box stumm bleibt:** `python -m vorleser.diagnose` (README § „Wenn eine Box
 stumm bleibt“). Es zeigt, welches Merkmal durchfällt und wo die Farbe stattdessen liegt, und

@@ -92,6 +92,14 @@ def main(argv: list[str] | None = None) -> int:
             kasten(zeichnung, profil, bild, b.sprecher, LILA, 2)
         for m, e in zip(b.merkmale, ergebnisse):
             kasten(zeichnung, profil, bild, m.rechteck, GRUEN if e["ok"] else ROT)
+            if m.ausschluss:
+                print(f"  {m.name:16s} {e['anteil'] * 100:5.1f} %  (Ausschluss ab {m.mindestanteil * 100:.0f} %)  "
+                      f"{'ok, nicht da' if e['ok'] else 'IST DA: Menue o. ae., nicht vorlesen'}")
+                continue
+            if m.art == "kante":
+                print(f"  {m.name:16s} {e['anteil'] * 100:5.1f} %  der Spalten (mind. {m.mindestanteil * 100:.0f} %)  "
+                      f"{'ok' if e['ok'] else 'FAELLT DURCH'}   Kante {m.dunkel} dunkler, Faktor {m.faktor}")
+                continue
             print(f"  {m.name:16s} {e['anteil'] * 100:5.1f} %  (mind. {m.mindestanteil * 100:.0f} %)  "
                   f"{'ok' if e['ok'] else 'FAELLT DURCH'}   sucht y {m.rechteck[1]}-{m.rechteck[1] + m.rechteck[3] - 1}")
             if e["ok"]:

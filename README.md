@@ -35,7 +35,20 @@ Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
 2. „Aus“ schaltet es wieder ab.
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
-eingehängt: Nach einer Änderung genügt `docker compose restart`.
+eingehängt: Nach einer Änderung genügt `docker compose restart`. Ändert sich
+`docker-compose.yml` (zuletzt #22: `testdaten/` eingehängt), braucht es `docker compose up -d`.
+
+## Ein neues Spiel einrichten
+
+In der Web-Oberfläche unter „Profil einrichten“ (Einzelheiten: `docs/03-spielprofil.md`):
+1. Screenshot holen, während eine Dialogbox steht, Textbereich und Merkmal aufziehen.
+2. Ist die Box halb durchsichtig, zwei „Kanten“ an Ober- und Unterrand statt eines Farbmerkmals.
+3. Ein paar Bilder mit „In Galerie: Box“ bzw. „keine Box“ ablegen, vor allem Menüs.
+4. „Galerie prüfen“. Liest das Profil ein Menü als Box, einen Ausschluss auf etwas ziehen, das
+   nur das Menü hat.
+5. Tippt das Spiel den Text Buchstabe für Buchstabe, den Schalter „Text wird getippt“ setzen.
+6. Speichern. Profil und Galerie (`testdaten/<profil>/`) danach committen: Die Galerie ist
+   zugleich Testfall.
 
 ## Prüfen
 
@@ -59,8 +72,9 @@ Steht die Box am TV, wird aber nicht vorgelesen:
 
 - Das Werkzeug holt einen Screenshot über den laufenden Dienst und gleicht ihn mit dem Profil
   ab (`--profil <id>`, Standard `dragonball`). Mit `--bild <datei>` prüft es ein vorhandenes Bild.
-- Je Merkmal zeigt es den gefundenen Anteil der Farbe. Fällt ein Merkmal durch, sucht es die
-  Farbe 30 px darüber und darunter und schlägt ein Rechteck vor, das alte und neue Lage abdeckt.
+- Je Merkmal zeigt es den gefundenen Anteil der Farbe bzw. der Kante. Fällt ein Farbmerkmal
+  durch, sucht es die Farbe 30 px darüber und darunter und schlägt ein Rechteck vor, das alte
+  und neue Lage abdeckt. Ausschluss-Merkmale stehen als solche da.
 - Dazu erkennt es den Text und speichert Rohbild und markiertes Bild unter `ausgabe/diagnose/`.
 - Am Ende steht ein fertiger Eintrag für `testdaten/faelle.yaml`.
 - Der Screenshot ist am TV unsichtbar, vorgelesen wird nichts.
@@ -72,7 +86,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 
 | Pfad | Was |
 |---|---|
-| `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Spielbilder nur für private Tests. |
+| `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Dazu je Spiel die Galerie aus der Web-Oberfläche, `testdaten/<profil>/galerie.yaml`. Spielbilder nur für private Tests. |
 | `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
 | `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche; `diagnose.py` gleicht ein Bild mit dem Profil ab |
 | `tests/` | pytest mit Attrappen für TV und Stimme |

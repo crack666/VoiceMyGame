@@ -1,0 +1,50 @@
+# Galerie fuer das Spielprofil, gepflegt ueber die Web-Oberflaeche (Issue #23).
+# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box.
+- bild: 20261213-225102.jpg
+  erwartet: null
+  aufgenommen: '2026-12-13 22:51:02'
+  notiz: 'Inventar, Materialien: graue Felder wie die Box (Mitschnitt 20261213-225103/0000)'
+- bild: 20261213-225220.jpg
+  erwartet: null
+  aufgenommen: '2026-12-13 22:52:20'
+  notiz: Auswahl der Feen-Antwort, keine Dialogbox (Mitschnitt 20261213-225103/0074)
+- bild: 20261213-225227.jpg
+  erwartet: null
+  aufgenommen: '2026-12-13 22:52:27'
+  notiz: Offene Welt mit Auswahl-Hinweis (Mitschnitt 20261213-225103/0081)
+- bild: 20261213-225230.jpg
+  erwartet: null
+  aufgenommen: '2026-12-13 22:52:30'
+  notiz: Offene Welt, Ortsname Stall des Waldes (Mitschnitt 20261213-225103/0084)
+- bild: 20261213-225238.jpg
+  erwartet: null
+  aufgenommen: '2026-12-13 22:52:38'
+  notiz: Hinweis A Sprechen, noch kein Dialog (Mitschnitt 20261213-225103/0091)
+- bild: 20261213-225239.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 22:52:39'
+  notiz: heller Modus, Text wird noch getippt (Mitschnitt 20261213-225103/0092)
+- bild: 20261213-225240.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 22:52:40'
+  notiz: heller Modus, Text fertig (Mitschnitt 20261213-225103/0093)
+- bild: 20261213-225241.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 22:52:41'
+  notiz: heller Modus, gleicher Text ein Bild spaeter (Mitschnitt 20261213-225103/0094)
+- bild: 20261213-225304.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 22:53:04'
+  notiz: heller Modus, naechste Seite wird getippt (Mitschnitt 20261213-225103/0115)
+- bild: 20261213-225305.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 22:53:05'
+  notiz: heller Modus, Text fertig (Mitschnitt 20261213-225103/0116)
+- bild: 20261213-225306.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 22:53:06'
+  notiz: heller Modus, gleicher Text ein Bild spaeter (Mitschnitt 20261213-225103/0117)
+- bild: 20261213-230043.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-13 23:00:43'
+  notiz: dunkler Modus der Dialogbox, rote Woerter im Text

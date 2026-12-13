@@ -32,7 +32,8 @@ select, input { font: inherit; padding: 8px; min-height: 44px; border-radius: 8p
 .werkzeuge label { display: flex; align-items: center; gap: 4px; min-height: 36px; }
 .farbe { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
 .farbe.text { background: var(--f-text); } .farbe.merkmal { background: var(--f-merkmal); }
-.farbe.sprecher { background: var(--f-sprecher); }
+.farbe.sprecher { background: var(--f-sprecher); } .farbe.kante { background: #0e9f9a; }
+.schalter { display: flex; align-items: center; gap: 8px; margin: 8px 0; min-height: 36px; }
 .leinwand { position: relative; }
 canvas { width: 100%; height: auto; display: block; border-radius: 6px; background: #222; touch-action: none; }
 #leer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -50,3 +51,12 @@ td input.name { width: 140px; }
 #meldung { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #333; color: #fff;
   padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
 #meldung.zeigen { opacity: 1; }
+h3 { margin: 16px 0 4px; font-size: 16px; }
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.galerie figure { margin: 0; border: 3px solid var(--linie); border-radius: 8px; overflow: hidden; background: var(--grund); }
+.galerie figure.richtig { border-color: var(--gut); }
+.galerie figure.falsch { border-color: var(--warn); }
+.galerie img { width: 100%; display: block; cursor: pointer; aspect-ratio: 16 / 9; object-fit: cover; }
+.galerie figcaption { display: flex; align-items: center; gap: 6px; padding: 4px; font-size: 13px; }
+.galerie figcaption button { min-height: 32px; padding: 4px 8px; font-size: 13px; }
+.galerie figcaption button:last-child { margin-left: auto; }
