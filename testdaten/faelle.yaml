@@ -1,40 +1,157 @@
 # Testfaelle: Screenshot -> was vorgelesen werden soll.
 # Quelle aller Bilder: LG C2, luna://com.webos.service.capture/executeOneShot,
-# method DISPLAY, 1920x1080 JPEG, Switch per HDMI.
-# Spiel-Screenshots nur fuer private Tests; das Repo ist privat.
+# method DISPLAY, 1920x1080 JPEG, Switch an HDMI 4. Spielbilder nur fuer private Tests.
+#
+# Felder:
+#   art:      dialogbox | sprechblase | untertitel | uebergang | keine
+#   sprecher: Name im Reiter bzw. ueber dem Untertitel. WIRD NICHT VORGELESEN
+#             (Entscheidung des Menschen 13.12.2026); hoechstens fuer die Stimmwahl.
+#   text:     genau das, was vorgelesen werden soll; null = nichts vorlesen
+#   weitere_seite: Dreieck unten in der Box sichtbar = es folgt noch eine Seite.
+#             Fehlt auf der letzten Seite. Ist KEIN Zeichen fuer "fertig getippt".
+#   mitschnitt: Herkunft im lokalen Mitschnitt (aufnahmen/, nicht im Repo)
+
+# --- Dialogboxen (fester Ort, oranger Rahmen, Name im Reiter) ---
 
 - bild: dragonball/oolong_wind.jpg
-  spiel: Dragon Ball Z Kakarot (Switch)
   aufgenommen: "2026-12-13 16:20"
-  erwartet:
-    sprecher: Oolong
-    text: "Aber ein unglaublich starker Wind hat mich umgehauen, und als ich wieder zu mir kam, war ich hier."
-    fertig_getippt: true   # das Dreieck unten in der Mitte der Box ist sichtbar
-  hinweis: >
-    Waehrend des Dialogs blendet das Spiel die Kampfanzeige aus. Der Name steht in
-    einem eigenen orangen Reiter oben links an der Box.
+  art: dialogbox
+  sprecher: Oolong
+  text: "Aber ein unglaublich starker Wind hat mich umgehauen, und als ich wieder zu mir kam, war ich hier."
+  weitere_seite: true
 
 - bild: dragonball/umlaute_kampfkuenstler.jpg
-  spiel: Dragon Ball Z Kakarot (Switch)
   aufgenommen: "2026-12-13 16:26"
-  erwartet:
-    sprecher: "Mann, der den Kampfsport satt hat"
-    text: "Bist du auch ein Kampfkünstler oder so? Ich höre manchmal, wie sich Leute über irgendein Training unterhalten."
-    fertig_getippt: true
+  art: dialogbox
+  sprecher: "Mann, der den Kampfsport satt hat"
+  text: "Bist du auch ein Kampfkünstler oder so? Ich höre manchmal, wie sich Leute über irgendein Training unterhalten."
+  weitere_seite: true
+  hinweis: RapidOCR-Standard liest "Kampfkunstler", "hore", "uber" und "lch".
+
+- bild: dragonball/alter_mann_seite1.jpg
+  mitschnitt: 20261213-163154/0093
+  art: dialogbox
+  sprecher: Freundlicher alter Mann
+  text: "Ja, ich hab gehört, was hinter der Östlichen Schlucht passiert ist. Ein schweres Erdbeben hat eine ganze Stadt ausgelöscht, oder?"
+  hinweis: Drei Zeilen; die Box ist hoeher als bei zwei Zeilen. Nur ein Bild lang sichtbar.
+
+- bild: dragonball/alter_mann_letzte_seite.jpg
+  mitschnitt: 20261213-163154/0094
+  art: dialogbox
+  sprecher: Freundlicher alter Mann
+  text: "Ja, Neuigkeiten verbreiten sich hier nicht allzu schnell - einer der Nachteile, wenn man in dieser Gegend wohnt."
+  weitere_seite: false
+
+- bild: dragonball/schwaetzer.jpg
+  mitschnitt: 20261213-163154/0105
+  art: dialogbox
+  sprecher: Lebhafter Schwätzer
+  text: "Ich hörte, dass in einer entlegenen Stadt was Furchtbares passiert ist. Hoffentlich geht es den Leuten gut ..."
+  weitere_seite: true
+
+- bild: dragonball/frau_luft.jpg
+  mitschnitt: 20261213-163154/0127
+  art: dialogbox
+  sprecher: Frau mit Angst vor Bevölkerungsschwund
+  text: "Es gibt hier nicht viel, aber deswegen haben wir immerhin frische, saubere Luft."
+  weitere_seite: true
+  hinweis: Der lange Name gehoert nicht zum Text. OCR klebt ihn zusammen ("FraumitAngstvor...").
+
+- bild: dragonball/briefs_einkaeufe.jpg
+  mitschnitt: 20261213-163154/0286
+  art: dialogbox
+  sprecher: Dr. Briefs
+  text: "Oh, hallo. Ich erledige nur ein paar Einkäufe für meine Frau."
+  weitere_seite: true
+
+- bild: dragonball/briefs_haette.jpg
+  mitschnitt: 20261213-163154/0293
+  art: dialogbox
+  sprecher: Dr. Briefs
+  text: "Ich dachte, ich hätte von allem auf der Liste die richtige Menge, aber offenbar habe ich mehr geholt, als ich brauche. Haha."
+  weitere_seite: true
+
+- bild: dragonball/briefs_letzte_seite.jpg
+  mitschnitt: 20261213-163154/0298
+  art: dialogbox
+  sprecher: Dr. Briefs
+  text: "Das alles ist mir zu schwer, um es nach Hause zu tragen, also kannst du was abhaben. Okay, dann mach's gut."
+  weitere_seite: false
+
+# --- Uebergaenge: nichts (neu) vorlesen ---
+
+- bild: dragonball/box_blendet_ein.jpg
+  mitschnitt: 20261213-163154/0104
+  art: uebergang
+  text: null
   hinweis: >
-    Drei Umlaute (Kampfkünstler, höre, über) und ein grosses I am Satzanfang.
-    RapidOCR-Standard liest "Kampfkunstler", "hore", "uber" und "lch" (13.12.2026).
-    Der Sprecher ist eine Beschreibung statt eines Namens: nicht vorlesen, nur fuer
-    die Stimmwahl.
+    Box blendet ein, Text schon vollstaendig, aber halbtransparent. Erst lesen, wenn der
+    Textbereich im naechsten Bild stillsteht (0105). Einen Schreibmaschinen-Effekt gibt
+    es in Dragon Ball nicht: Der Text kommt als Ganzes.
+
+- bild: dragonball/box_blendet_aus.jpg
+  mitschnitt: 20261213-163154/0096
+  art: uebergang
+  text: null
+  hinweis: Box blendet aus, Spieleranzeige blendet ein. Nicht noch einmal lesen.
+
+# --- Sprechblasen (wechselnder Ort, kurz sichtbar) ---
+
+- bild: dragonball/blase_hoelle.jpg
+  mitschnitt: 20261213-163154/0189
+  art: sprechblase
+  sprecher: null   # nur ein Portraet-Symbol
+  text: "Wo zur Hölle bin ich?!"
+
+- bild: dragonball/blase_brauche.jpg
+  mitschnitt: 20261213-163154/0227
+  art: sprechblase
+  text: "Das sollte alles sein, was ich gerade brauche!"
+
+- bild: dragonball/blase_oben_rechts.jpg
+  mitschnitt: 20261213-163154/0236
+  art: sprechblase
+  text: "Oh, ich glaube nicht, dass ich dich hier schon mal gesehen hab."
+  hinweis: Oben rechts im Bild, nicht unten.
+
+- bild: dragonball/zwei_blasen.jpg
+  mitschnitt: 20261213-163154/0279
+  art: sprechblase
+  text: "Das ist so köstlich, dass du bestimmt nicht widerstehen kannst. Oh, hab ich zu viel?"
+  hinweis: Zwei Blasen gleichzeitig, oben die erste.
+
+# --- Untertitel ohne Box (Name darueber, Mitte links) ---
+
+- bild: dragonball/untertitel_weg.jpg
+  mitschnitt: 20261213-163154/0204
+  art: untertitel
+  sprecher: Son-Gohan
+  text: "Nein, das ist nicht der richtige Weg."
+
+- bild: dragonball/untertitel_stadt.jpg
+  mitschnitt: 20261213-163154/0269
+  art: untertitel
+  sprecher: Son-Gohan
+  text: "Wow ... Diese Stadt ist riesig ..."
+
+# --- Kein Dialog ---
 
 - bild: dragonball/kampf_anzeige.jpg
-  spiel: Dragon Ball Z Kakarot (Switch)
   aufgenommen: "2026-12-13 16:15"
-  erwartet:
-    sprecher: null
-    text: null             # nichts vorlesen: nur Kampfanzeige und Effekte
+  art: keine
+  text: null
   hinweis: >
-    Viel Text, aber kein Dialog: Befehlsmenue (Kampf, Ki-Explosion, Gegenstaende),
-    Namen und Lebenspunkte, Schadenszahl "946 Kritisch!", "KOMBO 18".
-    Enthaelt Umlaute in der Anzeige (Gegenstände, Unterstützung, BETÄUBEN), die die
-    RapidOCR-Standardmodelle verlieren.
+    Befehlsmenue (Kampf, Ki-Explosion, Gegenstände), Namen, Lebenspunkte, Schadenszahl
+    "946 Kritisch!", "KOMBO 18". RapidOCR verliert die Umlaute der Anzeige.
+
+- bild: dragonball/erkunden_anzeige.jpg
+  mitschnitt: 20261213-163154/0112
+  art: keine
+  text: null
+  hinweis: Spieleranzeige unten rechts ("St. 14 Son-Gohan"), liegt im unteren Drittel.
+
+- bild: dragonball/anzeige_zahlen.jpg
+  mitschnitt: 20261213-163154/0253
+  art: keine
+  text: null
+  hinweis: Spieleranzeige mit wechselnden Zahlen (Ki-Leiste zaehlt herunter).

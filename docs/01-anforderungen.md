@@ -65,6 +65,8 @@ weiter, hört die Stimme auf und liest die nächste Box.
   Vorschlag „möglichst ohne Einrichtung je Spiel".
 - **Ablauf bei eingeschaltetem Modus:** im Sekundentakt mitschneiden, die Bereiche des
   Spiels auswerten, bei einer Änderung Text erkennen, sprechen, am TV ausgeben.
+- **Sprechername nicht vorlesen.** Er ergibt sich aus dem Kontext („Frau mit Angst vor
+  Bevölkerungsschwund", „Lebhafter Schwätzer" sind Namen, kein Dialogtext).
 
 Folge für Muss 1: Bei 1 s Takt kommt im Mittel 0,5 s Wartezeit dazu, bis eine fertige
 Box überhaupt aufgenommen wird. Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt
@@ -93,8 +95,12 @@ Issue #4.
 ## Bekannte Stolpersteine
 
 - Umlaute: Die RapidOCR-Standardmodelle verlieren sie (13.12.2026).
-- Text, der Buchstabe für Buchstabe erscheint. Bei Dragon Ball zeigt ein Dreieck unten in
-  der Box „fertig" an. Spielunabhängig bleibt: warten, bis der Text stillsteht.
+- Text, der Buchstabe für Buchstabe erscheint: gibt es in Dragon Ball nicht, die Box
+  blendet als Ganzes ein. Bis 13.12.2026 nachmittags stand hier, ein Dreieck unten in der
+  Box zeige „fertig" an. Das Dreieck heißt aber „weitere Seite folgt" und fehlt auf der
+  letzten Seite. Regel daher: lesen, wenn der Textbereich ein Bild lang stillsteht.
+- Neben der Dialogbox kennt Dragon Ball **Sprechblasen** an wechselnden Orten und
+  **Untertitel** ohne Box, beide nur 1–3 s sichtbar (Mitschnitt 13.12.2026).
 - Zwischensequenzen mit fremdsprachiger Sprachausgabe und deutschen Untertiteln: Die
   Ansage liefe über die Originalstimme. Verhalten offen.
 - Last auf dem TV bei Dauer-Screenshots: nicht gemessen.
@@ -104,8 +110,13 @@ Issue #4.
 
 1. **Welche Spiele zuerst?** Vorschlag: Dragon Ball Z Kakarot, weil es gerade läuft und
    die ersten Testfälle daraus stammen.
-2. **Sprechername mitlesen** („Oolong: …") oder nur über die Stimme unterscheiden?
-   Vorschlag: nicht mitlesen, eigene Stimme je Figur, sobald es die gibt.
+2. ~~Sprechername mitlesen?~~ Entschieden 13.12.2026: **nein**. Der Name gehört nicht
+   zum Dialogtext, man sieht ja, mit wem man spricht. Im Spielprofil steht er als eigener
+   Bereich, damit er nie im Text landet; höchstens später für die Stimmwahl.
+5. **Sprechblasen und Untertitel auch vorlesen?** Sie stehen an wechselnden Orten bzw.
+   ohne Box und verschwinden nach 1–3 s, oft bevor eine Ansage fertig wäre. Vorschlag:
+   v1 nur Dialogboxen; Untertitel als zweiter fester Bereich, sobald die Boxen laufen;
+   Sprechblasen später (bräuchten Suche im ganzen Bild).
 3. **Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?** Vorschlag: v1 nur
    Dialoge und Hinweisboxen, Menüs später.
 4. ~~Ein- und Ausschalten automatisch oder von Hand?~~ Entschieden 13.12.2026: von

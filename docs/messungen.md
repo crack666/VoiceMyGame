@@ -58,7 +58,9 @@ Wörterbuch-Korrektur danach (offen, Issue A-3).
 
 ### Geschätzte Kette für den Oolong-Satz
 
-Ab dem Moment, in dem das Dreieck „Text fertig" erscheint:
+Ab dem Moment, in dem der Text vollständig dasteht. (Bis zum Mitschnitt unten stand hier
+„in dem das Dreieck ‚Text fertig' erscheint". Das Dreieck heißt aber „weitere Seite
+folgt" und fehlt auf der letzten Seite.)
 
 | Glied | Zeit | Quelle |
 |---|---|---|
@@ -69,6 +71,71 @@ Ab dem Moment, in dem das Dreieck „Text fertig" erscheint:
 
 Zusammen geschätzt **1,2–1,5 s** bis zum ersten Wort. Der Satz selbst dauert
 gesprochen rund 5–6 s.
+
+## 13.12.2026, 16:31–16:36 — Mitschnitt Dragon Ball, 300 Bilder im Sekundentakt
+
+`python -I experimente/mitschnitt.py --dauer 300 --takt 1`, danach
+`experimente/korpus_sichten.py`. Der Mensch hat dabei mit NPCs gesprochen und ist
+herumgeflogen. Bilder lokal in `aufnahmen/20261213-163154/` (nicht im Repo), 17 davon
+als Testfälle in `testdaten/`.
+
+### Bild holen im Dauerbetrieb
+
+| | Wert |
+|---|---|
+| Bilder | 300 von 300, alle `returnValue:true`, Abstand exakt 1,0 s |
+| Dauer je Screenshot (1080p) | 498–808 ms, Median 535 ms |
+| TV-Last (`/proc/loadavg`, 1 min) | 13,95–15,09. Vor dem Mitschnitt 14,6: **kein messbarer Anstieg** |
+| Vordergrund-App bei Switch | `com.webos.app.hdmi4` (Switch an HDMI 4) |
+
+Die Last von ~14 ist der Grundzustand des TVs seit dem Neustart, nicht unsere.
+
+### Was in Dragon Ball an Text erscheint
+
+| Art | Ort | Dauer | Beispiele |
+|---|---|---|---|
+| **Dialogbox** | fest unten, oranger Rahmen, Name im Reiter | so lange, bis weitergeklickt wird | Oolong, Dr. Briefs |
+| **Sprechblase** | **wechselnd**, auch oben rechts; teils zwei gleichzeitig | 1–2 Bilder | „Wo zur Hölle bin ich?!" |
+| **Untertitel** | Mitte links, Name darüber, ohne Box | 1–3 Bilder | Son-Gohan: „Nein, das ist nicht der richtige Weg." |
+| Spieleranzeige | unten rechts, im unteren Drittel | dauernd beim Erkunden | „St. 14 Son-Gohan 38749 158" |
+
+- **Kein Schreibmaschinen-Effekt.** Die Box blendet als Ganzes ein (ein Bild halbtransparent)
+  und wieder aus.
+- **Das Dreieck heißt „weitere Seite folgt"**, nicht „fertig". Es fehlt auf der letzten
+  Seite (alter Mann, Dr. Briefs).
+- **Weitergeklickt wurde nach 1–7 s.** Eine Seite war teils nur ein Bild lang zu sehen;
+  vorgelesen dauert sie ~5 s.
+
+### Änderung erkennen: Pixel statt OCR-Text
+
+**Die OCR liest dasselbe stehende Bild jedes Mal etwas anders.** Box „Mann, der den
+Kampfsport satt hat" stand 84 Bilder still und ergab 5 verschiedene OCR-Fassungen
+(„satt hat", „satthat", „satt-hat", „denKampfsport" …) und zerfiel in 52 Abschnitte. Ein Vergleich der
+OCR-Texte meldete also ständig „neue Box".
+
+Mittlere Grauwert-Differenz zum Vorbild (0–255):
+
+| Bereich | Box steht still (Bilder 2–83) | Seitenwechsel, Ein-/Ausblenden |
+|---|---|---|
+| unteres Drittel ganz (y ≥ 700) | Median 1,73, **max 24,7** | 11,5–67,7 |
+| **nur Textbereich der Box** (x 430–1560, y 850–960) | Median 1,17, **max 9,2** | **17,9–63,0** |
+
+Nur der Textbereich trennt sauber; im ganzen Drittel bewegt sich die Szene hinter der Box
+mit. Das bestätigt die Vorgabe „Bereiche je Spiel": Schwelle zwischen ~10 und ~17, dann
+ein Bild abwarten, bis die Differenz wieder klein ist (Einblenden 0104 → 0105 → 0106:
+17,9 / 18,6 / 0,5), dann lesen. Doppelte Ansagen derselben Box verhindert ein unscharfer
+Textvergleich, kein exakter.
+
+### OCR auf dem Mitschnitt
+
+- 657 ms je ganzes Bild im Median (CPU, RapidOCR-Standard), höher als die 417–433 ms am
+  Einzelbild; crackdesk war nebenher nicht leer.
+- **Umlaute in jedem Fall falsch:** gehort, Ostlichen, ausgeloscht, hore(te), Holle,
+  kostlich, Einkaufe, fur, hatte (statt hätte), Bevolkerungsschwund.
+- **Namenszeile verliert Leerzeichen:** „LebhafterSchwatzer",
+  „FraumitAngstvorBevolkerungsschwund". Für das Vorlesen egal, weil der Name nicht
+  gelesen wird.
+- „lch" statt „Ich" in einzelnen Bildern, in anderen richtig.
 
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
