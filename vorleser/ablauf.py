@@ -14,7 +14,7 @@ from PIL import Image
 
 from .ocr import vergleichstext
 from .profil import (FINGERABDRUCK_SCHWELLE, Profil, abweichung, ausschnitt, box_da,
-                     fingerabdruck)
+                     fingerabdruck, stimme_fuer)
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -37,12 +37,13 @@ class Sprecher:
         self.letzter_fehler: str | None = None
         self.faden: threading.Thread | None = None  # letzte Ansage, fuer Tests zum Abwarten
 
-    def sprich(self, text: str, bereich: str | None = None, warten: bool = False) -> threading.Thread:
+    def sprich(self, text: str, bereich: str | None = None, warten: bool = False,
+               stimme: str | None = None) -> threading.Thread:
         with self._lock:
             self._abbrechen()
             self._nr += 1
             self.aktiv = {"nr": self._nr, "text": text, "bereich": bereich, "erzeugt": False}
-            faden = threading.Thread(target=self._lauf, args=(self._nr, text), daemon=True)
+            faden = threading.Thread(target=self._lauf, args=(self._nr, text, stimme), daemon=True)
             self.faden = faden
         faden.start()
         if warten:
@@ -72,7 +73,7 @@ class Sprecher:
     def _gilt(self, nr: int) -> bool:
         return self.aktiv is not None and self.aktiv["nr"] == nr
 
-    def _lauf(self, nr: int, text: str):
+    def _lauf(self, nr: int, text: str, stimme_name: str | None = None):
         with self._erzeugung:
             if not self._gilt(nr):
                 return
@@ -85,7 +86,8 @@ class Sprecher:
                 return
             gestartet = False
             try:
-                for pcm in stimme.sprich(text):
+                stuecke = stimme.sprich(text, stimme_name) if stimme_name else stimme.sprich(text)
+                for pcm in stuecke:
                     with self._lock:
                         if not self._gilt(nr):
                             return
@@ -203,15 +205,18 @@ class Vorleser:
                 continue
             t0 = time.perf_counter()
             text = ocr.lies(ausschnitt(rgb, b.text, profil))
-            ms = round((time.perf_counter() - t0) * 1000)
             if not vergleichstext(text):
-                self.notiere("leer", bereich=b.name, ocr_ms=ms)
+                self.notiere("leer", bereich=b.name, ocr_ms=round((time.perf_counter() - t0) * 1000))
                 continue
             if vergleichstext(text) == vergleichstext(z.gelesen_text):
                 continue  # gleiche Box, nur die Pixel haben sich bewegt (Muss 6)
+            name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip() if b.sprecher else ""
+            stimme = stimme_fuer(profil, name)
+            ms = round((time.perf_counter() - t0) * 1000)
             z.gelesen_text = text
-            self.sprecher.sprich(text, bereich=b.name)
-            self.notiere("vorgelesen", bereich=b.name, text=text, ocr_ms=ms)
+            self.sprecher.sprich(text, bereich=b.name, stimme=stimme)
+            self.notiere("vorgelesen", bereich=b.name, text=text, ocr_ms=ms, sprecher=name or None,
+                         stimme=stimme)
 
     # --- Takt ---
 

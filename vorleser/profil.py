@@ -1,6 +1,7 @@
 """Spielprofile laden, speichern und auf ein Bild anwenden. Format: docs/03-spielprofil.md."""
 from __future__ import annotations
 
+import difflib
 import re
 import time
 from dataclasses import asdict, dataclass, field
@@ -34,11 +35,20 @@ class Bereich:
 
 
 @dataclass
+class Stimmen:
+    """Welche Stimme (Datei stimmen/<name>.wav) fuer welche Figur spricht (Issue #18)."""
+    standard: str = "mann"
+    figuren: dict[str, str] = field(default_factory=dict)  # Name wie im Spiel -> Stimme
+    muster: dict[str, str] = field(default_factory=dict)   # Regex auf den Namen -> Stimme, der Reihe nach
+
+
+@dataclass
 class Profil:
     id: str
     name: str
     aufloesung: list[int]
     bereiche: list[Bereich] = field(default_factory=list)
+    stimmen: Stimmen | None = None
 
     @classmethod
     def aus_dict(cls, pid: str, d: dict) -> "Profil":
@@ -57,8 +67,19 @@ class Profil:
                 m.rechteck = _rechteck(m.rechteck)
                 if len(m.farbe) != 3:
                     raise ValueError(f"Merkmal {m.name!r}: farbe braucht drei Werte (RGB)")
+        stimmen = None
+        if d.get("stimmen"):
+            s = d["stimmen"]
+            stimmen = Stimmen(standard=str(s.get("standard") or "mann"),
+                              figuren={str(k): str(v) for k, v in (s.get("figuren") or {}).items()},
+                              muster={str(k): str(v) for k, v in (s.get("muster") or {}).items()})
+            for m in stimmen.muster:
+                try:
+                    re.compile(m)
+                except re.error as e:
+                    raise ValueError(f"Stimmen-Muster {m!r}: {e}") from None
         return cls(id=pid, name=d.get("name") or pid, aufloesung=list(d.get("aufloesung") or [1920, 1080]),
-                   bereiche=bereiche)
+                   bereiche=bereiche, stimmen=stimmen)
 
     def als_dict(self) -> dict:
         d = asdict(self)
@@ -68,7 +89,34 @@ class Profil:
                 b.pop("sprecher")
             if b["stabil_bilder"] == 1:
                 b.pop("stabil_bilder")
+        if d["stimmen"] is None:
+            d.pop("stimmen")
         return d
+
+
+def _namensform(name: str) -> str:
+    return re.sub(r"[^0-9a-zäöüß]", "", (name or "").lower())
+
+
+def stimme_fuer(profil: Profil, name: str | None) -> str | None:
+    """Stimme fuer den gelesenen Namen: Figur (auch bei kleinen Lesefehlern), dann Muster, dann
+    Standard. None, wenn das Profil keine Stimmen festlegt (dann nimmt der Dienst seine Standardstimme)."""
+    s = profil.stimmen
+    if s is None:
+        return None
+    form = _namensform(name)
+    if not form:
+        return s.standard
+    formen = {_namensform(k): v for k, v in s.figuren.items()}
+    if form in formen:
+        return formen[form]
+    nah = difflib.get_close_matches(form, list(formen), n=1, cutoff=0.85)
+    if nah:
+        return formen[nah[0]]
+    for muster, stimme in s.muster.items():
+        if re.search(muster, name, re.IGNORECASE):
+            return stimme
+    return s.standard
 
 
 def _rechteck(r) -> list[int]:

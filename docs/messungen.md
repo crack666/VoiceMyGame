@@ -414,6 +414,40 @@ Pixel darüber und darunter mitnehmen, und den Mindestanteil entsprechend senken
   - Mit diesem Vorschlag trennt das Profil weiter alle 21 Testfälle richtig (Test
     `test_vorschlag_haelt_auf_allen_testbildern`).
 
+## 13.12.2026, bis 20:04 — Name lesen und Grundstimmen (Issue #18)
+
+**Name der Figur** (Feld `sprecher`, PP-OCRv6 small, Windows-venv):
+- Auf allen 10 Dialogboxen der Testfälle richtig gelesen, je 30–60 ms. Der erste Aufruf
+  dauerte 240 ms, weil das Modell da noch warm lief.
+- Einmal kam „alter-Mann“ statt „alter Mann“. Die Zuordnung vergleicht nur Buchstaben und
+  Ziffern, daran ändert das nichts.
+
+**Stimmentwurf mit OmniVoice** (`experimente/stimmen_entwerfen.py`):
+- Lief im Container `jarvis-omnivoice` (GPU über das Tor), weil das Modell nur dort im
+  HF-Cache liegt. Die Jarvis-API bietet kein `instruct`.
+- Je drei Versuche, 8,4–8,7 s, mittlere Tonhöhe:
+
+| Stimme | `instruct` | F0 der Versuche |
+|---|---|---|
+| frau | female, young adult, moderate pitch | 281, 292, 247 Hz |
+| kind | male, child, high pitch | 408, 385, 398 Hz |
+| alt | male, elderly, low pitch | 154, 164, 158 Hz |
+| mann (Thorsten, zum Vergleich) | – | 120 Hz |
+
+**Pocket mit diesen Vorlagen** (`experimente/grundstimmen_pruefen.py`):
+- Zwei Spielsätze je Vorlage. 5 s Ton brauchten 1 s Rechnung, also so schnell wie mit
+  Thorsten.
+- Whisper large-v3-turbo las alle Sätze richtig. Fehler gab es nur beim Namen „Yamchu“
+  (Yamshu, Yamchi, Janko).
+- Gewählt wurden:
+  - `frau` = Versuch 2: 258 Hz nach Pocket. Versuch 0 lag bei 320 Hz und klingt eher nach Mädchen.
+  - `kind` = Versuch 0: 369 Hz.
+  - `alt` = Versuch 0: 153 Hz.
+  - `mann` bleibt Thorsten mit 122 Hz.
+- Hörprobe: `ausgabe/stimmen/hoerprobe_grundstimmen.wav` (Mann, Frau, Kind, Alt).
+
+**Im Container** (20:04): Vier Stimmen laden in 6,9 s, mit einer Stimme waren es 5,5 s.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

@@ -39,7 +39,7 @@ def test_box_wird_einmal_gelesen(dragonball, bilder, ocr_attrappe):
     schritte(v, dragonball, bilder, [LEER, A, A, A, A])
     assert stimme.texte == [soll(A)]
     assert len(tv.ansagen) == 1 and tv.ansagen[0]["eingabe_zu"] and tv.ansagen[0]["bytes"] > 0
-    assert ocr_attrappe.aufrufe == 1
+    assert ocr_attrappe.aufrufe == 2  # Text und Name, danach nichts mehr
 
 
 def test_naechste_box_bricht_ab(dragonball, bilder, ocr_attrappe):
@@ -188,3 +188,15 @@ def test_echte_texterkennung_liest_alle_dialogboxen(dragonball, bilder):
     gelesen = [woerter(t) for t in stimme.texte]
     erwartet = [woerter(f["text"]) for f in faelle() if f["art"] == "dialogbox"]
     assert gelesen == erwartet
+
+
+def test_stimme_je_figur(dragonball, bilder, ocr_attrappe):
+    """Issue #18: der Name waehlt die Stimme, der Verlauf zeigt beides."""
+    tv, stimme, _, v = baue(ocr_attrappe)
+    folge = ["dragonball/briefs_einkaeufe.jpg", LEER, "dragonball/frau_luft.jpg", LEER, A,
+             LEER, "dragonball/yajirobi_einzeilig.jpg"]
+    schritte(v, dragonball, bilder, folge)
+    assert stimme.stimmen == ["alt", "frau", "mann", "mann"]
+    gelesen = [(e["sprecher"], e["stimme"]) for e in reversed(v.verlauf) if e["art"] == "vorgelesen"]
+    assert gelesen == [("Dr. Briefs", "alt"), ("Frau mit Angst vor Bevölkerungsschwund", "frau"),
+                       ("Oolong", "mann"), ("Yajirobi", "mann")]

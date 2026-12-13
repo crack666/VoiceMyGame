@@ -24,14 +24,24 @@ bereiche:
         farbe: [183, 98, 48]             # RGB, aus dem Screenshot übernommen
         toleranz: 40                     # Farbabstand (euklidisch, RGB), bis zu dem ein Pixel zählt
         mindestanteil: 0.5               # so viel des Rechtecks muss die Farbe haben
-    sprecher: [390, 750, 610, 65]        # optional; wird nie vorgelesen
+    sprecher: [390, 750, 610, 65]        # optional; wird nie vorgelesen, wählt aber die Stimme
+stimmen:                                 # optional (Issue #18); fehlt es, spricht die Standardstimme des Dienstes
+  standard: mann                         # Boxen ohne Namen und unbekannte Figuren
+  figuren:                               # Name wie im Spiel -> Stimme; kleine Lesefehler sind egal
+    Bulma: frau
+    Son-Gohan: kind
+    Muten-Roshi: alt
+  muster:                                # Regex auf den Namen, der Reihe nach; für Namenlose
+    "frau|mädchen|erin$": frau           #   wie „Frau mit Angst vor …“
+    "\\balt|opa": alt                     #   wie „Freundlicher alter Mann“
 ```
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `text` | ja | Nur die Textzeilen. Der Namensreiter liegt außerhalb, so landet der Name nie im Vorlesetext. |
 | `merkmale` | ja, mindestens eins | Etwas Deckendes, das nur bei echter Box an fester Stelle steht, etwa eine Rahmenlinie. Ein Farbmerkmal kostet unter 1 ms je Bild. |
-| `sprecher` | nein | Ort des Namens, für eine spätere Stimme je Figur (Soll). |
+| `sprecher` | nein | Ort des Namens. Er wird nie vorgelesen, aber mitgelesen (30–60 ms) und wählt die Stimme. Der Verlauf zeigt ihn. |
+| `stimmen` | nein | Stimme je Figur. Eine Stimme ist eine Datei `stimmen/<name>.wav`: `mann`, `frau`, `kind`, `alt`. Gesucht wird erst die Figur, ähnlich geschrieben reicht (85 %). Danach kommt das erste passende Muster, sonst `standard`. Die Web-Oberfläche bearbeitet `stimmen` nicht, behält es aber beim Speichern. |
 | `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4). Kostet je Bild 1 s. |
 
 Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox.

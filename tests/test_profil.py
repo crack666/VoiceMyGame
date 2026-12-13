@@ -59,3 +59,38 @@ def test_ids_sind_sicher(tmp_path):
     with pytest.raises(ValueError):
         ablage.lade("../geheim")
     assert slug("Zelda: Tränen des Königreichs") == "zelda-traenen-des-koenigreichs"
+
+
+@pytest.mark.parametrize("name, stimme", [
+    ("Yajirobi", "mann"), ("Son-Gohan", "kind"), ("Son Gohan", "kind"), ("Bulma", "frau"),
+    ("Muten-Roshi", "alt"), ("Dr. Briefs", "alt"), ("Kuririn", "mann"), ("Kaioshin", "mann"),
+    ("Freundlicher alter-Mann", "alt"), ("Frau mit Angst vor Bevölkerungsschwund", "frau"),
+    ("Händlerin", "frau"), ("Kleiner Junge", "kind"), ("Junge Frau", "frau"),
+    ("Lebhafter Schwätzer", "mann"), ("", "mann"), (None, "mann"),
+])
+def test_stimme_je_figur(dragonball, name, stimme):
+    """Issue #18: Figur (auch mit Lesefehler), dann Muster, dann Standard."""
+    from vorleser.profil import stimme_fuer
+    assert stimme_fuer(dragonball, name) == stimme
+
+
+def test_ohne_stimmen_entscheidet_der_dienst():
+    from vorleser.profil import stimme_fuer
+    p = Profil.aus_dict("x", {"bereiche": [{"name": "b", "text": [0, 0, 10, 10],
+                                            "merkmale": [{"name": "m", "rechteck": [0, 0, 5, 5], "farbe": [1, 2, 3]}]}]})
+    assert p.stimmen is None and stimme_fuer(p, "Bulma") is None
+    assert "stimmen" not in p.als_dict()
+
+
+def test_stimmen_bleiben_beim_speichern(tmp_path, dragonball):
+    ablage = Profilablage(tmp_path)
+    ablage.speichere(dragonball)
+    wieder = ablage.lade(dragonball.id)
+    assert wieder.stimmen == dragonball.stimmen
+
+
+def test_kaputtes_stimmen_muster():
+    with pytest.raises(ValueError, match="Muster"):
+        Profil.aus_dict("x", {"bereiche": [{"name": "b", "text": [0, 0, 10, 10],
+                                            "merkmale": [{"name": "m", "rechteck": [0, 0, 5, 5], "farbe": [1, 2, 3]}]}],
+                              "stimmen": {"muster": {"(kaputt": "frau"}}})
