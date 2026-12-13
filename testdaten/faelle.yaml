@@ -78,6 +78,17 @@
   text: "Das alles ist mir zu schwer, um es nach Hause zu tragen, also kannst du was abhaben. Okay, dann mach's gut."
   weitere_seite: false
 
+- bild: dragonball/yajirobi_einzeilig.jpg
+  aufgenommen: "2026-12-13 19:45"
+  art: dialogbox
+  sprecher: Yajirobi
+  text: "Hier muss es doch irgendwas geben, das ich essen kann ..."
+  weitere_seite: true
+  hinweis: >-
+    Box sitzt 4-5 px hoeher als in den anderen Faellen (Rahmen unten y 980-984 statt
+    982-989). Mit dem alten Merkmal [600, 985, 800, 4] fiel sie durch; erste Version am TV,
+    19:23-19:47 kein Vorlesen.
+
 # --- Uebergaenge: nichts (neu) vorlesen ---
 
 - bild: dragonball/box_blendet_ein.jpg

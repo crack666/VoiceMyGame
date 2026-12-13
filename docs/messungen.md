@@ -383,6 +383,25 @@ echten Erkennung Bild für Bild durch die Schleife.
 **Nicht gemessen:** Zeit vom Erscheinen der Box bis zum ersten Wort am TV. Die Kette
 rechnet sich auf 1,3–1,4 s (`01-anforderungen.md`). Ob sie hält, zeigt der Spieltest (#12).
 
+## 13.12.2026, 19:47 — Box sitzt je nach Szene ein paar Pixel anders (Issue #14)
+
+Von 19:23 bis 19:47 las der Vorleser nichts mehr, obwohl Dialogboxen kamen (Meldung des
+Menschen).
+- **Ursache:** Die Box „Yajirobi" sitzt 4–5 px höher als alle bisherigen Fälle. Der
+  Rahmen unten lag bei y 980–984, das Merkmal suchte bei y 985–988 und fand 3 % Orange.
+- **Gemessen an allen Dialogboxen der Testfälle plus dieser:** Rahmen oben y 797–809,
+  unten y 980–989.
+- **Neue Streifen** `[1000, 794, 400, 20]` und `[600, 976, 800, 16]`, Mindestanteil 0,2:
+  - Boxen liegen damit bei 31–100 %.
+  - Alle anderen Testbilder und die Bilder ohne Box aus dem Mitschnitt liegen bei
+    höchstens 5 %.
+  - Der Mitschnitt erkennt die Box weiter in genau denselben 130 Bildern.
+- Nach dem Neuladen des Profils (19:47:12) wurde die stehende Box sofort gelesen.
+- Neuer Testfall: `yajirobi_einzeilig.jpg`.
+
+**Lehre für Profile:** Den Merkmalstreifen nicht genau auf die Linie legen, sondern ein paar
+Pixel darüber und darunter mitnehmen, und den Mindestanteil entsprechend senken.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
