@@ -15,6 +15,11 @@
 - Messwerte nur mit Datum, in `docs/messungen.md`.
 - **Box stumm?** Zuerst `python -m vorleser.diagnose`, nicht von Hand nachrechnen. Den
   Vorschlag gegen alle Testfälle prüfen (`pytest`), das Bild als Testfall aufnehmen.
+- **Liest ein Menü mit?** Bild in die Galerie des Spiels (`testdaten/<profil>/galerie.yaml`,
+  Web-Oberfläche „In Galerie: keine Box“), dann einen Ausschluss suchen. Bei halb
+  durchsichtigen Boxen Kanten statt Farbe (`docs/03-spielprofil.md` § Merkmal-Arten).
+- Die Web-Oberfläche schreibt Profile und Galeriebilder ins Repo. Was der Mensch dort ablegt,
+  prüfen und committen, nicht als fremd liegen lassen.
 - **Bei unklaren Screenshots den Menschen fragen**, statt zu raten. Das gilt etwa, wenn
   unklar ist, welche Textart ein Bild zeigt, oder was vorgelesen werden soll. (Ansage des
   Menschen vom 13.12.2026.)

@@ -7,6 +7,7 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_TON          an | aus; aus = Ansagen nur zaehlen, nichts am TV abspielen (an)
     VORLESER_PORT         Port der Web-Oberflaeche (8770)
     VORLESER_PROFILE      Ordner der Spielprofile (<repo>/profile)
+    VORLESER_GALERIE      Ordner der Galerien je Spiel, testdaten/<profil>/ (<repo>/testdaten)
     VORLESER_STIMMEN      Ordner der Stimmvorlagen, je Datei <name>.wav eine Stimme (<repo>/stimmen)
     VORLESER_STANDARDSTIMME  Stimme, wenn das Profil keine festlegt (mann)
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
@@ -21,6 +22,7 @@ from pathlib import Path
 
 import uvicorn
 
+from .galerie import Galerie
 from .profil import Profilablage
 from .tv import TvKanal
 from .web import Dienst, erzeuge_app
@@ -45,7 +47,8 @@ def main():
                  stumm=os.environ.get("VORLESER_TON", "an").lower() in ("aus", "0", "nein"))
     dienst = Dienst(tv, Profilablage(Path(os.environ.get("VORLESER_PROFILE", REPO / "profile"))),
                     ocr_fabrik, stimme_fabrik, takt=float(os.environ.get("VORLESER_TAKT", "1.0")),
-                    eingang_praefix=os.environ.get("VORLESER_EINGANG", "com.webos.app.hdmi"))
+                    eingang_praefix=os.environ.get("VORLESER_EINGANG", "com.webos.app.hdmi"),
+                    galerie=Galerie(Path(os.environ.get("VORLESER_GALERIE", REPO / "testdaten"))))
     dienst.lade_modelle()
     try:
         uvicorn.run(erzeuge_app(dienst), host="0.0.0.0", port=int(os.environ.get("VORLESER_PORT", "8770")),
