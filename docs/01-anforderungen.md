@@ -83,7 +83,7 @@ weiter, hört die Stimme auf und liest die nächste Box.
 - **Sprechername nicht vorlesen.** Er ergibt sich aus dem Kontext („Frau mit Angst vor
   Bevölkerungsschwund", „Lebhafter Schwätzer" sind Namen, kein Dialogtext).
 - **Nur Dialogboxen.** Sprechblasen im Spiel sind zu vernachlässigen, Untertitel ohne Box
-  braucht es auch nicht.
+  braucht es auch nicht, Menüs, Aufträge und Tutorial-Hinweise ebenso wenig.
 - **Web-Oberfläche** zum Anlegen und Wählen der Spielprofile, Profil von Hand wechseln
   (Muss 9). Den Vorschlag dazu (Prüfknöpfe, Profil wählen = Vorlesen an, Verlauf,
   automatische Erkennung erst später) hat der Mensch angenommen.
@@ -129,7 +129,9 @@ Issue #4.")
 - Andere Fernseher oder das Kinderzimmer. Dort bräuchte es eine HDMI-Capture-Karte;
   später denkbar.
 - **Handheld-Modus der Switch:** Das Bild ist dann nicht am TV.
-- Menüs, Inventar und Questlisten vorlesen (siehe offene Fragen).
+- Menüs, Inventar, Questlisten und Tutorial-Hinweise vorlesen: nur Dialoge (Entscheidung
+  13.12.2026).
+- Sprechblasen und Untertitel ohne Box.
 
 ## Bekannte Stolpersteine
 
@@ -158,8 +160,12 @@ Issue #4.")
    nur die Dialogboxen.** Sprechblasen sind zu vernachlässigen, Untertitel braucht es auch
    nicht. (Bis zum Abend stand hier zu den Untertiteln: „bleiben außen vor, bis die Boxen
    laufen".)
-3. **Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?** Vorschlag: v1 nur
-   Dialoge und Hinweisboxen, Menüs später.
+3. ~~Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?~~ Entschieden 13.12.2026:
+   **nur Dialoge.** Weitere Bereiche lassen sich später als zusätzlicher Rahmen im
+   Spielprofil anlegen. (Bis dahin stand hier der Vorschlag „v1 nur Dialoge und
+   Hinweisboxen, Menüs später".)
+
+Damit sind alle offenen Fragen beantwortet (13.12.2026).
 4. ~~Ein- und Ausschalten automatisch oder von Hand?~~ Entschieden 13.12.2026: von
    Hand, **über die Web-Oberfläche** am Handy: Profil antippen = an, „Aus“ = aus. (Bis
    dahin stand hier als offener Vorschlag: Jarvis plus ein Schalter in Home Assistant;
