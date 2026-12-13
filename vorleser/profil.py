@@ -178,6 +178,36 @@ def merkmal_vorschlag(bild: np.ndarray, rechteck: list[int], profil: Profil) -> 
             "anteil_jetzt": round(anteil, 3)}
 
 
+def merkmal_suchen(bild: np.ndarray, merkmal: Merkmal, profil: Profil, spielraum: int = 30,
+                   zeilenanteil: float = 0.5) -> dict:
+    """Sucht die Farbe eines Merkmals zeilenweise ober- und unterhalb seines Rechtecks (gleiche
+    x-Spanne, +-spielraum px). Fuer den Fall, dass die Box ein paar Pixel gewandert ist (#14).
+
+    Liefert die Zeilen (Profilkoordinaten), in denen mindestens zeilenanteil der Pixel die Farbe
+    haben, und einen Vorschlag: ein Rechteck, das diese Zeilen mit 4 px Rand abdeckt, und einen
+    Mindestanteil, den die Linie darin sicher erreicht (60 % ihres jetzigen Anteils)."""
+    x, y, w, h = merkmal.rechteck
+    y0 = max(0, y - spielraum)
+    such = [x, y0, w, y - y0 + h + spielraum]
+    sx, sy, sw, sh = skaliert(such, profil, bild)
+    teil = bild[sy:sy + sh, sx:sx + sw].astype(np.int32)
+    if teil.size == 0:
+        return {"zeilen": [], "vorschlag": None}
+    abstand2 = ((teil - np.asarray(merkmal.farbe, dtype=np.int32)) ** 2).sum(axis=2)
+    je_zeile = (abstand2 <= merkmal.toleranz ** 2).mean(axis=1)
+    fy = bild.shape[0] / profil.aufloesung[1]
+    zeilen = sorted({int(round(sy / fy + i / fy)) for i, s in enumerate(je_zeile) if s >= zeilenanteil})
+    if not zeilen:
+        return {"zeilen": [], "vorschlag": None}
+    vy0, vy1 = max(0, zeilen[0] - 4), zeilen[-1] + 5
+    # Das bisherige Rechteck bleibt abgedeckt: Die Box kommt dort ja auch vor.
+    vy0, vy1 = min(vy0, y), max(vy1, y + h)
+    rechteck = [x, vy0, w, vy1 - vy0]
+    anteil = farbanteil(bild, rechteck, profil, merkmal.farbe, merkmal.toleranz)
+    return {"zeilen": zeilen, "vorschlag": {"rechteck": rechteck, "anteil_jetzt": round(anteil, 3),
+                                            "mindestanteil": round(max(0.1, 0.6 * anteil), 2)}}
+
+
 def fingerabdruck(bild: np.ndarray, rechteck: list[int], profil: Profil) -> np.ndarray:
     teil = ausschnitt(bild, rechteck, profil)
     grau = Image.fromarray(teil).convert("L").resize(FINGERABDRUCK_GROESSE, Image.BOX)

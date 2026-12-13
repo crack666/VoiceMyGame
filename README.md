@@ -49,6 +49,23 @@ Die Tests nehmen Attrappen für TV und Stimme, es kommt kein Ton am TV. Der Test
 echten Texterkennung lädt PP-OCRv6 beim ersten Lauf herunter. Der Durchlauf über den
 Mitschnitt läuft nur, wenn `aufnahmen/20261213-163154/` lokal vorhanden ist.
 
+## Wenn eine Box stumm bleibt
+
+Steht die Box am TV, wird aber nicht vorgelesen:
+
+```powershell
+.venv\Scripts\python.exe -m vorleser.diagnose
+```
+
+- Das Werkzeug holt einen Screenshot über den laufenden Dienst und gleicht ihn mit dem Profil
+  ab (`--profil <id>`, Standard `dragonball`). Mit `--bild <datei>` prüft es ein vorhandenes Bild.
+- Je Merkmal zeigt es den gefundenen Anteil der Farbe. Fällt ein Merkmal durch, sucht es die
+  Farbe 30 px darüber und darunter und schlägt ein Rechteck vor, das alte und neue Lage abdeckt.
+- Dazu erkennt es den Text und speichert Rohbild und markiertes Bild unter `ausgabe/diagnose/`.
+- Am Ende steht ein fertiger Eintrag für `testdaten/faelle.yaml`.
+- Der Screenshot ist am TV unsichtbar, vorgelesen wird nichts.
+- Exit-Code: 0 = Box erkannt, 1 = nicht erkannt, 2 = kein Bild.
+
 Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 
 ## Inhalt
@@ -57,7 +74,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 |---|---|
 | `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Spielbilder nur für private Tests. |
 | `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
-| `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche |
+| `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche; `diagnose.py` gleicht ein Bild mit dem Profil ab |
 | `tests/` | pytest mit Attrappen für TV und Stimme |
 | `stimmen/` | Stimmvorlage für Pocket-TTS. Gerendert mit Piper `de_DE-thorsten-high` (Thorsten-Voice) |
 | `experimente/` | Spikes der Spec-Phase |

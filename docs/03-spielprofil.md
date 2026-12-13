@@ -62,6 +62,10 @@ Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener H
    - Das Merkmal muss auf einem zweiten Screenshot ohne Box durchfallen.
 5. Speichern. Ein Tipp auf das Profil schaltet das Vorlesen damit ein.
 
+**Wenn später eine Box stumm bleibt:** `python -m vorleser.diagnose` (README § „Wenn eine Box
+stumm bleibt“). Es zeigt, welches Merkmal durchfällt und wo die Farbe stattdessen liegt, und
+schlägt ein neues Rechteck vor. Danach das Bild als Testfall aufnehmen.
+
 Die Web-Oberfläche bearbeitet den **ersten** Bereich eines Profils. Beim Speichern bleibt der
 Kommentarblock am Dateianfang erhalten, Kommentare weiter unten gehen verloren (Git hat sie
 noch).
