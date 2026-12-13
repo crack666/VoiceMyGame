@@ -32,6 +32,7 @@ bereiche:
 | `text` | ja | Nur die Textzeilen. Der Namensreiter liegt außerhalb, so landet der Name nie im Vorlesetext. |
 | `merkmale` | ja, mindestens eins | Etwas Deckendes, das nur bei echter Box an fester Stelle steht, etwa eine Rahmenlinie. Ein Farbmerkmal kostet unter 1 ms je Bild. |
 | `sprecher` | nein | Ort des Namens, für eine spätere Stimme je Figur (Soll). |
+| `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4). Kostet je Bild 1 s. |
 
 Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox.
 
@@ -56,3 +57,7 @@ Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener H
    - „Probe vorlesen“ spricht es am TV.
    - Das Merkmal muss auf einem zweiten Screenshot ohne Box durchfallen.
 5. Speichern. Ein Tipp auf das Profil schaltet das Vorlesen damit ein.
+
+Die Web-Oberfläche bearbeitet den **ersten** Bereich eines Profils. Beim Speichern bleibt der
+Kommentarblock am Dateianfang erhalten, Kommentare weiter unten gehen verloren (Git hat sie
+noch).

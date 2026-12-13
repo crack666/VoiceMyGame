@@ -1,0 +1,252 @@
+"""Vorleseschleife: Takt, Merkmal, Aenderung, Texterkennung, Ansage, Abbruch (docs/04-architektur.md)."""
+from __future__ import annotations
+
+import io
+import logging
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+from PIL import Image
+
+from .ocr import vergleichstext
+from .profil import (FINGERABDRUCK_SCHWELLE, Profil, abweichung, ausschnitt, box_da,
+                     fingerabdruck)
+from .tv import TvFehler
+
+log = logging.getLogger(__name__)
+
+
+def jpeg_zu_rgb(daten: bytes) -> np.ndarray:
+    return np.asarray(Image.open(io.BytesIO(daten)).convert("RGB"))
+
+
+class Sprecher:
+    """Eine Ansage zur Zeit. Eine neue bricht die laufende ab, auch waehrend der TV noch ausspielt."""
+
+    def __init__(self, tv, stimme_holen: Callable[[], object | None]):
+        self.tv = tv
+        self._stimme = stimme_holen
+        self._lock = threading.Lock()
+        self._erzeugung = threading.Lock()  # das Modell rechnet immer nur eine Ansage
+        self._nr = 0
+        self.aktiv: dict | None = None
+        self.letzter_fehler: str | None = None
+        self.faden: threading.Thread | None = None  # letzte Ansage, fuer Tests zum Abwarten
+
+    def sprich(self, text: str, bereich: str | None = None, warten: bool = False) -> threading.Thread:
+        with self._lock:
+            self._abbrechen()
+            self._nr += 1
+            self.aktiv = {"nr": self._nr, "text": text, "bereich": bereich, "erzeugt": False}
+            faden = threading.Thread(target=self._lauf, args=(self._nr, text), daemon=True)
+            self.faden = faden
+        faden.start()
+        if warten:
+            faden.join()
+        return faden
+
+    def abbrechen(self, bereich: str | None = None) -> bool:
+        """True, wenn dabei wirklich etwas verstummt ist."""
+        with self._lock:
+            a = self.aktiv
+            if a is None or (bereich is not None and a["bereich"] != bereich):
+                return False
+            return self._abbrechen()
+
+    def _abbrechen(self) -> bool:
+        a, self.aktiv = self.aktiv, None
+        if a is None:
+            return False
+        if not (self.tv.ansage_laeuft or not a["erzeugt"]):
+            return False
+        try:
+            self.tv.ansage_abbruch()
+        except TvFehler as e:
+            log.warning("Abbruch nicht zugestellt: %s", e)
+        return True
+
+    def _gilt(self, nr: int) -> bool:
+        return self.aktiv is not None and self.aktiv["nr"] == nr
+
+    def _lauf(self, nr: int, text: str):
+        with self._erzeugung:
+            if not self._gilt(nr):
+                return
+            stimme = self._stimme()
+            if stimme is None:
+                self.letzter_fehler = "Stimme noch nicht geladen"
+                with self._lock:
+                    if self._gilt(nr):
+                        self.aktiv = None
+                return
+            gestartet = False
+            try:
+                for pcm in stimme.sprich(text):
+                    with self._lock:
+                        if not self._gilt(nr):
+                            return
+                        if not gestartet:
+                            self.tv.ansage_start(stimme.rate)
+                            gestartet = True
+                        self.tv.ansage_daten(pcm)
+                with self._lock:
+                    if self._gilt(nr):
+                        if gestartet:
+                            self.tv.ansage_ende()
+                        self.aktiv["erzeugt"] = True
+                self.letzter_fehler = None
+            except TvFehler as e:
+                self.letzter_fehler = str(e)
+                log.warning("Ansage fehlgeschlagen: %s", e)
+                with self._lock:
+                    if self._gilt(nr):
+                        self.aktiv = None
+
+
+@dataclass
+class BereichZustand:
+    da: bool = False
+    gelesen_fp: np.ndarray | None = None
+    gelesen_text: str | None = None
+    kandidat_fp: np.ndarray | None = None
+    kandidat_n: int = 0
+
+
+class Vorleser:
+    """Liest mit, solange ein Profil aktiv ist. Nach dem Start ist nichts aktiv (Muss 7)."""
+
+    def __init__(self, tv, ocr_holen: Callable[[], object | None], sprecher: Sprecher,
+                 takt: float = 1.0, eingang_praefix: str = "com.webos.app.hdmi",
+                 eingang_alle_s: float = 10.0, uhr: Callable[[], float] = time.monotonic):
+        self.tv = tv
+        self._ocr = ocr_holen
+        self.sprecher = sprecher
+        self.takt = takt
+        self.eingang_praefix = eingang_praefix
+        self.eingang_alle_s = eingang_alle_s
+        self.uhr = uhr
+        self.profil: Profil | None = None
+        self.status = "aus"
+        self.verlauf: deque[dict] = deque(maxlen=50)
+        self.letzte_takt_ms: int | None = None
+        self._zustaende: dict[str, BereichZustand] = {}
+        self._eingang: tuple[float, bool, str] | None = None  # (geprueft um, ok, app)
+        self._halt = threading.Event()
+        self._faden: threading.Thread | None = None
+        self._lock = threading.Lock()
+
+    # --- Schalten ---
+
+    def an(self, profil: Profil):
+        self.aus(notieren=False)
+        with self._lock:
+            self.profil = profil
+            self._zustaende = {b.name: BereichZustand() for b in profil.bereiche}
+            self._eingang = None
+            self._halt = threading.Event()
+            self.status = "startet"
+            self._faden = threading.Thread(target=self._lauf, args=(self._halt,), daemon=True,
+                                           name="vorleser")
+        self.notiere("an", profil=profil.name)
+        self._faden.start()
+
+    def aus(self, notieren: bool = True):
+        with self._lock:
+            war = self.profil
+            self._halt.set()
+            faden, self._faden = self._faden, None
+            self.profil = None
+            self.status = "aus"
+        if faden is not None and faden is not threading.current_thread():
+            faden.join(timeout=5)
+        self.sprecher.abbrechen()
+        if war is not None and notieren:
+            self.notiere("aus", profil=war.name)
+
+    def notiere(self, art: str, **kw):
+        self.verlauf.appendleft({"zeit": time.strftime("%H:%M:%S"), "art": art, **kw})
+
+    # --- Ein Bild verarbeiten ---
+
+    def schritt(self, rgb: np.ndarray):
+        profil = self.profil
+        if profil is None:
+            return
+        for b in profil.bereiche:
+            z = self._zustaende.setdefault(b.name, BereichZustand())
+            if not box_da(rgb, b, profil):
+                if z.da and self.sprecher.abbrechen(bereich=b.name):
+                    self.notiere("abgebrochen", bereich=b.name, grund="Box weg")
+                # Dieselbe Box spaeter wieder (erneut angesprochen) wird wieder gelesen.
+                self._zustaende[b.name] = BereichZustand()
+                continue
+            z.da = True
+            fp = fingerabdruck(rgb, b.text, profil)
+            if abweichung(fp, z.gelesen_fp) <= FINGERABDRUCK_SCHWELLE:
+                z.kandidat_fp, z.kandidat_n = None, 0
+                continue
+            if abweichung(fp, z.kandidat_fp) <= FINGERABDRUCK_SCHWELLE:
+                z.kandidat_n += 1
+            else:
+                z.kandidat_fp, z.kandidat_n = fp, 1
+            if z.kandidat_n < b.stabil_bilder:
+                continue
+            z.gelesen_fp, z.kandidat_fp, z.kandidat_n = fp, None, 0
+            ocr = self._ocr()
+            if ocr is None:
+                z.gelesen_fp = None  # spaeter noch einmal versuchen
+                self.status = "wartet auf die Texterkennung"
+                continue
+            t0 = time.perf_counter()
+            text = ocr.lies(ausschnitt(rgb, b.text, profil))
+            ms = round((time.perf_counter() - t0) * 1000)
+            if not vergleichstext(text):
+                self.notiere("leer", bereich=b.name, ocr_ms=ms)
+                continue
+            if vergleichstext(text) == vergleichstext(z.gelesen_text):
+                continue  # gleiche Box, nur die Pixel haben sich bewegt (Muss 6)
+            z.gelesen_text = text
+            self.sprecher.sprich(text, bereich=b.name)
+            self.notiere("vorgelesen", bereich=b.name, text=text, ocr_ms=ms)
+
+    # --- Takt ---
+
+    def eingang_ok(self) -> tuple[bool, str]:
+        if not self.eingang_praefix:
+            return True, ""
+        jetzt = self.uhr()
+        if self._eingang is None or jetzt - self._eingang[0] >= self.eingang_alle_s:
+            app = self.tv.vordergrund()
+            self._eingang = (jetzt, app.startswith(self.eingang_praefix), app)
+        return self._eingang[1], self._eingang[2]
+
+    def _lauf(self, halt: threading.Event):
+        pausiert = False
+        while not halt.is_set():
+            t0 = self.uhr()
+            try:
+                ok, app = self.eingang_ok()
+                if not ok:
+                    if not pausiert:
+                        self.notiere("pausiert", grund=f"Vorne ist {app or 'nichts'}, kein HDMI-Eingang")
+                        self.sprecher.abbrechen()
+                        pausiert = True
+                    self.status = f"pausiert: vorne ist {app or 'nichts'}"
+                else:
+                    pausiert = False
+                    rgb = jpeg_zu_rgb(self.tv.screenshot())
+                    if halt.is_set():
+                        break
+                    self.status = "liest mit"
+                    self.schritt(rgb)
+                    self.letzte_takt_ms = round((self.uhr() - t0) * 1000)
+            except TvFehler as e:
+                self.status = f"TV: {e}"
+            except Exception as e:  # noqa: BLE001 - die Schleife darf nicht sterben
+                log.exception("Fehler im Takt")
+                self.status = f"Fehler: {e}"
+            halt.wait(max(0.0, self.takt - (self.uhr() - t0)))

@@ -1,0 +1,6 @@
+ausgabe/
+aufnahmen/
+testdaten/
+.git/
+.venv/
+**/__pycache__/

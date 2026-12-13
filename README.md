@@ -7,15 +7,47 @@ Fernseher spielt die Ansage ab. Unabhängig vom Spiel, ohne Mods, ähnlich dem W
 
 ## Stand
 
-**Spec-Phase, noch kein Anwendungscode** (seit 13.12.2026). Reihenfolge nach
-`TheVault/Patterns/Spec-Driven-Kickoff.md`:
+**Erste Version** (seit 13.12.2026, Milestone „B: Erste Version“). Die Spec ist
+abgeschlossen (Reihenfolge nach `TheVault/Patterns/Spec-Driven-Kickoff.md`):
 
 | Phase | Dokument |
 |---|---|
 | 0–1 Idee und Anforderungen | [docs/01-anforderungen.md](docs/01-anforderungen.md) |
 | 2 Szenarien, der Mensch wählt | [docs/02-tradeoffs.md](docs/02-tradeoffs.md) |
+| 3 Spec-Lock: Architektur | [docs/04-architektur.md](docs/04-architektur.md) |
+| Spielprofil-Format | [docs/03-spielprofil.md](docs/03-spielprofil.md) |
 | Messwerte mit Datum | [docs/messungen.md](docs/messungen.md) |
-| 3 Spec-Lock | folgt nach der Wahl |
+
+## Starten
+
+Aus **WSL**, denn dort liegen der SSH-Schlüssel für den TV und der HF-Cache mit
+Pocket-TTS:
+
+```bash
+cd /mnt/d/ai/spiel-vorleser
+docker compose up -d --build              # Web-Oberfläche: http://<crackdesk>:8770/
+VORLESER_TON=aus docker compose up -d     # ohne Ton am TV, etwa zum Einrichten
+docker compose logs -f
+```
+
+Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
+1. Spiel antippen, damit das Vorlesen einschaltet.
+2. „Aus“ schaltet es wieder ab.
+
+Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
+eingehängt: Nach einer Änderung genügt `docker compose restart`.
+
+## Prüfen
+
+```powershell
+uv venv --python 3.12 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements-test.txt
+.venv\Scripts\python.exe -m pytest -q tests
+```
+
+Die Tests nehmen Attrappen für TV und Stimme, es kommt kein Ton am TV. Der Test mit der
+echten Texterkennung lädt PP-OCRv6 beim ersten Lauf herunter. Der Durchlauf über den
+Mitschnitt läuft nur, wenn `aufnahmen/20261213-163154/` lokal vorhanden ist.
 
 Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 
@@ -25,7 +57,10 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 |---|---|
 | `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Spielbilder nur für private Tests. |
 | `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
-| `experimente/` | Spikes der Spec-Phase, kein Anwendungscode |
+| `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche |
+| `tests/` | pytest mit Attrappen für TV und Stimme |
+| `stimmen/` | Stimmvorlage für Pocket-TTS. Gerendert mit Piper `de_DE-thorsten-high` (Thorsten-Voice) |
+| `experimente/` | Spikes der Spec-Phase |
 | `docs/` | Spec und Messungen |
 
 ## Bausteine aus Nachbarprojekten

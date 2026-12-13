@@ -355,6 +355,34 @@ Befunde:
 - **C:** Die CPU-Erkennung aus A trägt allein. Ein Bildmodell bliebe nur für den
   Profil-Vorschlag (Soll), dort wäre es dann zu messen.
 
+## 13.12.2026, 19:06 — Erste Version am TV (Issue #11)
+
+Container `spiel-vorleser` auf crackdesk (`docker compose up -d` aus WSL), Ton an. Der
+Mensch hatte das Einschalten im Chat verlangt, weil gerade Dragon Ball lief.
+
+**Start und Takt:**
+- Image 2,3 GB (python:3.12-slim mit torch-CPU).
+- Die Texterkennung lädt in 0,4 s, die Stimme in 5,5 s, davon 0,9 s für das Kodieren der
+  Stimmvorlage.
+- Ein Takt dauert 0,51–0,63 s: Screenshot, Merkmal und gelegentlich die Erkennung.
+- Die erste Box nach dem Einschalten war „J-Jawohl, Meister Kaio!“, Erkennung 215 ms.
+- Von einem anderen Gerät ist `http://192.168.178.196:8770/` ohne Firewall-Regel
+  erreichbar; geprüft mit `curl` von crackdesk selbst über die LAN-Adresse.
+
+**Mitschnitt als Probe:** Die 300 Bilder aus `aufnahmen/20261213-163154` liefen mit der
+echten Erkennung Bild für Bild durch die Schleife.
+- Die Box erscheint dort 7-mal.
+- Es gab 10 Ansagen, je neue Seite oder neues Öffnen eine.
+- Die Erkennung lief 15-mal. Die fünf Läufe darüber hinaus kamen vom Hintergrund, der
+  durch die halb durchsichtige Box scheint und den Fingerabdruck bewegt. Der Text war
+  dabei gleich, also gab es keine Ansage.
+- Zweimal wurde dieselbe Box erneut gelesen. Beide Male war sie ein Bild lang zu und dann
+  wieder offen: Die Figur wurde erneut angesprochen (Bilder 112/113 und 138–140 gesichtet).
+- Der längste Schritt dauerte 364 ms, mit Erkennung.
+
+**Nicht gemessen:** Zeit vom Erscheinen der Box bis zum ersten Wort am TV. Die Kette
+rechnet sich auf 1,3–1,4 s (`01-anforderungen.md`). Ob sie hält, zeigt der Spieltest (#12).
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

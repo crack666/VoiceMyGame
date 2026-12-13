@@ -1,8 +1,12 @@
 # spiel-vorleser — Hinweise für Agenten
 
-- **Spec-Phase.** Kein Anwendungscode, kein Scaffolding, bis `docs/02-tradeoffs.md`
-  unter „Gewählt" eine Wahl des Menschen trägt und der Spec-Lock (Phase 3) steht.
-  Spikes nach `experimente/` sind erlaubt.
+- **Spec-Lock steht** (`docs/04-architektur.md`, 13.12.2026). Was davon abweicht, erst
+  dort ändern, dann bauen. (Bis 13.12.2026 stand hier „Spec-Phase. Kein Anwendungscode …“.)
+- Der Dienst läuft als Container (`docker compose` **aus WSL**, siehe README). Der Code ist
+  eingehängt: Nach einer Änderung genügt `docker compose restart`, ein Neubau ist nur bei
+  `requirements.txt` oder `Dockerfile` nötig.
+- **Tests nie gegen den echten Tonausgang:** `TvAttrappe` nehmen. Am echten TV ohne Ton
+  prüfen: `VORLESER_TON=aus`.
 - **Der TV ist echt.** Screenshots sind unsichtbar, aber ein Ton auf `ptts` senkt im
   Wohnzimmer den Spielton ab, während ein Kind spielt. Ansagen am TV nur nach Bescheid
   im Chat.

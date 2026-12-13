@@ -1,0 +1,10 @@
+# Laufzeit im Container (Dockerfile). torch kommt dort vorher als CPU-Build.
+# Versionen wie gemessen am 13.12.2026 (docs/messungen.md).
+fastapi==0.168.0
+uvicorn==0.56.0
+numpy
+pillow
+pyyaml
+rapidocr==3.10.1
+onnxruntime==1.32.0
+pocket-tts==4.0.1
