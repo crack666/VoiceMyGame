@@ -68,8 +68,10 @@ weiter, hört die Stimme auf und liest die nächste Box.
 - **Sprechername nicht vorlesen.** Er ergibt sich aus dem Kontext („Frau mit Angst vor
   Bevölkerungsschwund", „Lebhafter Schwätzer" sind Namen, kein Dialogtext).
 - **Nur Dialogboxen.** Sprechblasen im Spiel sind zu vernachlässigen.
-- **Stimme:** die, die am schnellsten antwortet und gut verständlich ist. Fish ist möglich,
-  CPU-Stimmen werden verglichen (Issue #4).
+- **Stimme:** die, die am schnellsten antwortet und gut verständlich ist. Nach dem Hörtest
+  vom 13.12.2026 (sechs Stimmen, `docs/messungen.md`): **Pocket-TTS klein (`german`,
+  int8) auf der CPU.** Der Mensch hörte kaum Unterschiede zu OmniVoice und Fish, also
+  zählt das Tempo.
 
 Folge für Muss 1: Bei 1 s Takt kommt im Mittel 0,5 s Wartezeit dazu, bis eine fertige
 Box überhaupt aufgenommen wird. Ob ~1,5 s bis zum ersten Wort dann noch halten, zeigt

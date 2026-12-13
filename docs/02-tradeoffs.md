@@ -92,9 +92,13 @@ ausfällt, sobald am PC gespielt wird, hilft dem Kind nicht.
 Änderung im Bereich auswerten und sprechen. Damit ist die spielunabhängige Heuristik aus
 A und B nicht mehr Muss: Der Grundweg ist **A mit Spielprofil**.
 
+**Stimme, Entscheidung des Menschen im Chat, 13.12.2026:** **Pocket-TTS klein**
+(`german`, int8, CPU). Sie beginnt nach 0,05 s und streamt. Im Hörtest klangen Pocket,
+OmniVoice und Fish für ihn kaum verschieden, also zählt das Tempo. Fish wird damit auch in
+C nicht gebraucht. Bis dahin stand hier als offene Frage: „CPU-Stimme oder Fish oder
+beides wie in C".
+
 Noch offen und vom Menschen zu wählen:
 
-- **Stimme:** CPU-Stimme (immer verfügbar) oder Fish (schöner, nur bei freier GPU) oder
-  beides wie in C.
 - **Profil anlegen:** von Hand per Bereich auf einem Screenshot, oder ein Bildmodell
   schlägt den Bereich einmalig vor (Teil von C).

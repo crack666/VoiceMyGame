@@ -66,11 +66,14 @@ folgt" und fehlt auf der letzten Seite.)
 |---|---|---|
 | Screenshot 1080p | 0,53 s | gemessen, oben |
 | OCR | 0,45 s | gemessen, oben |
-| erster Ton, CPU-Stimme (Pocket-TTS) | 0,06 s | Jarvis `docs/TTS_VOICE_CLONING.md`, 29.10.2026 (#54) |
-| Ton per SSH in den TV (`pacat --device=ptts`) | einige 100 ms | **nicht gemessen** |
+| erster Ton, CPU-Stimme (Pocket-TTS `german` int8) | 0,05 s | gemessen 13.12.2026 18:02, unten (bis dahin: 0,06 s aus Jarvis #54) |
+| Ton per SSH in den TV (`pacat --device=ptts`), ab erstem Audiostück | 0,04–0,11 s | gemessen 13.12.2026 18:23, unten (bis dahin: „einige 100 ms, nicht gemessen") |
+| Stille am Anfang der Pocket-Ausgabe | 0,27–0,47 s | gemessen 13.12.2026, unten; ließe sich abschneiden |
 
-Zusammen geschätzt **1,2–1,5 s** bis zum ersten Wort. Der Satz selbst dauert
-gesprochen rund 5–6 s.
+Zusammen **1,1–1,2 s** bis zum Ton am TV, mit der Stille vorn 1,4–1,6 s bis zum ersten
+Wort. Dazu kommt das Warten auf den nächsten Screenshot im Sekundentakt, im Mittel 0,5 s.
+(Bis zur TV-Messung stand hier „geschätzt 1,2–1,5 s bis zum ersten Wort".) Der Satz
+selbst dauert gesprochen rund 5–6 s.
 
 ## 13.12.2026, 16:31–16:36 — Mitschnitt Dragon Ball, 300 Bilder im Sekundentakt
 
@@ -137,12 +140,115 @@ Textvergleich, kein exakter.
   gelesen wird.
 - „lch" statt „Ich" in einzelnen Bildern, in anderen richtig.
 
+## 13.12.2026, 18:01 — Stimmen im Vergleich (Issue #4, crackdesk-Seite)
+
+`experimente/stimmen_vergleich.py` spricht dieselben vier Dialogtexte aus
+`testdaten/faelle.yaml` (Oolong, Kampfkünstler, alter Mann, Dr. Briefs; mit Umlauten) mit
+jeder Stimme. Gemessen wird vom fertigen Text bis zum ersten Audiostück bzw. bis zum fertigen
+Satz, nach einem Aufwärmsatz.
+
+Umgebung:
+- crackdesk, Ryzen 9 7950X3D, WSL2
+- venv `~/.venvs/spiel-vorleser-tts`, torch 2.15.0+cpu
+- GPU-Stimmen über HTTP: OmniVoice ist der Jarvis-Dienst `:8181`, Fish S2-Pro der
+  ai-stack-Container `:8180`. Fish wurde dafür gestartet und danach wieder gestoppt.
+
+Pocket, OmniVoice und Fish klonen. Als Vorlage dient ein mit Piper gerenderter
+Thorsten-Satz (CC0), damit alle nach demselben Sprecher klingen.
+
+| Stimme | läuft auf | erster Ton | ganzer Satz (5–7 s Audio) | Faktor |
+|---|---|---|---|---|
+| Piper `de_DE-thorsten-high` | CPU | 0,17–0,49 s | 0,43–0,62 s | 0,07–0,09 |
+| Kokoro-Deutsch (Thorsten-Voice/Kokoro, Epoche 5) | CPU | 0,55–0,81 s | 0,55–0,81 s | 0,11–0,13 |
+| Pocket-TTS `german` int8 | CPU | **0,05–0,06 s** | 0,79–1,11 s | 0,17–0,18 |
+| Pocket-TTS `german_24l` | CPU | 0,34–0,40 s | 4,9–6,6 s | **0,95–0,99** |
+| OmniVoice | GPU | 0,90–1,12 s | wie erster Ton | 0,16–0,24 |
+| Fish S2-Pro | GPU | 2,2–3,0 s | wie erster Ton | 0,43–0,44 |
+
+Was die Zahlen heißen:
+- **Piper und Kokoro** liefern satzweise: Das erste Stück ist der erste Satz.
+  „Erster Ton" ist deshalb so lang wie der Satz.
+- **Pocket streamt wirklich.** Die große Variante `german_24l` ist aber auf der CPU knapp
+  so langsam wie Echtzeit und würde bei Last stocken.
+- **OmniVoice und Fish** antworten erst mit dem fertigen Satz.
+
+**Verständlichkeit, maschinell.** `experimente/stimmen_pruefen.py` lässt Whisper
+large-v3-turbo jede Hörprobe zurücklesen:
+- Wortfehlerrate 0,013–0,026 bei allen sechs, das sind 1–2 von 77 Wörtern. Es ist
+  meist „Haha" als „ha".
+- Alle sieben Umlautwörter kommen bei allen Stimmen an (Kampfkünstler, höre, über, gehört,
+  Östlichen, ausgelöscht, hätte).
+
+Das Ohr entscheidet der Mensch. Die Hörproben liegen in `ausgabe/stimmen/` (gitignored).
+
+Die TV-Seite steht im nächsten Abschnitt.
+
+## 13.12.2026, 18:23 — Tonweg in den TV (Issue #4, nach Bescheid im Chat)
+
+`experimente/tonweg_messen.py` spricht mit Pocket-TTS klein über den Sprachausgang `ptts`.
+
+Bedingungen:
+- Zehn Ansagen, der TV zeigte den Bildschirmschoner, kein Spielton.
+- Format: 24 kHz mono s16le; PulseAudio auf dem TV wandelt selbst auf 44,1 kHz stereo.
+- `pacat --latency-msec=200`.
+
+Zwei Wege wurden verglichen:
+- **ssh:** je Ansage ein neuer SSH-Aufruf mit `pacat`.
+- **Kanal:** ein stehender SSH-Kanal zu `experimente/tv_ton.py`, das je Ansage `pacat`
+  auf dem TV startet.
+
+Die Uhren von TV und crackdesk sind über den Kanal abgeglichen: Rundlaufzeit 0,7–0,9 ms,
+Drift 8 ms über den ganzen Lauf.
+
+**Womit gemessen wurde.** Mit dem TV-Mikrofon ging es nicht:
+- `hw:1,0` hält LGs `voiceinput_sound` („Device or resource busy").
+- Dessen bereinigter Strom (Jarvis' Satellit) rechnet den TV-Ton heraus.
+
+„Ton am TV" ist deshalb der Zeitpunkt, an dem PulseAudio die Wiedergabe startet
+(`pacat -v`: „Stream started."). Dazu kommt die Latenz des Sinks `ptts`, die der TV
+während der Ansage meldet. Was danach noch bis zum Lautsprecher dazukommt (DSP, Verstärker),
+ist nicht gemessen.
+
+Dass wirklich gespielt wurde, zeigt die Wiedergabedauer: `pacat` lief jeweils so lange wie
+das Audio plus 0,1–0,15 s. Mitten im Satz gab es keinen Unterlauf, nur den üblichen am Ende
+nach „Got EOF".
+
+| Weg | Pause davor | erstes Audiostück | Wiedergabe startet | Sink-Latenz | **Ton am TV** |
+|---|---|---|---|---|---|
+| ssh | 7 s (kalt) | 0,053–0,056 s | 0,115–0,120 s | 38 ms | **0,15–0,16 s** |
+| ssh | 1,5 s (warm) | 0,048–0,050 s | 0,088–0,095 s | 39–41 ms | **0,13–0,14 s** |
+| Kanal | 7 s (kalt) | 0,053–0,061 s | 0,065–0,077 s | 27–29 ms | **0,09–0,11 s** |
+| Kanal | 1,5 s (warm) | 0,059–0,068 s | 0,074–0,082 s | 40–42 ms | **0,12 s** |
+
+Alle Zeiten zählen ab dem fertigen Text.
+
+Was die Zahlen zeigen:
+- **Der Weg macht kaum einen Unterschied.** Der stehende Kanal spart 20–40 ms gegenüber
+  dem SSH-Aufbau je Ansage.
+- **Kalt kostet nichts.** `pacat` meldete auch nach 7 s Pause „suspended: no" beim
+  Verbinden.
+- **Die Stille am Anfang ist der größere Posten.** Pocket beginnt jeden Satz mit
+  0,27–0,47 s Ausgabe unter 2 % Pegel. Das erste Wort kommt also erst nach 0,4–0,6 s, wenn
+  man sie nicht abschneidet.
+
+**Abbruch** (im Kanal, zweimal nach 2 s Ansage):
+- `pacat` war binnen der Uhrgenauigkeit (±8 ms) sofort beendet.
+- Hörbar still sollte es danach mit der Sink-Latenz sein, also nach 30–40 ms.
+- Zusammen **etwa 0,05 s**.
+- Über SSH je Ansage gibt es diesen Befehlsweg nicht. Dort müsste man den Prozess auf
+  dem TV gezielt beenden.
+
+**Fish S2-Pro** ist am TV nicht gemessen, sondern gerechnet:
+- Fish liefert erst den fertigen Satz, nach 2,2–3,0 s (Messung 18:01 oben).
+- Mit dem Tonweg von 0,04–0,11 s ergibt das **2,2–3,1 s** bis zum Ton am TV.
+- Nicht gemessen, weil der Mensch Pocket gewählt hat und Fish damit wegfällt.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
 |---|---|---|
 | Fish Speech S2-Pro, warmer Referenz-Cache | 0,45–0,72× Echtzeit | Jarvis `docs/WYOMING.md`, 29.10.2026 |
 | Fish Speech VRAM | 20–26 GB | Jarvis `configs/conversation.yaml`, 02.09.2026 |
-| Pocket-TTS `german` int8, CPU | erster Ton 0,06 s, Faktor ~0,2, Streaming; Stimmklon „kaum ähnlich" | Jarvis `docs/TTS_VOICE_CLONING.md`, 29.10.2026 |
+| Pocket-TTS `german` int8, CPU | erster Ton 0,06 s, Faktor ~0,2, Streaming; Stimmklon „kaum ähnlich" | Jarvis `docs/TTS_VOICE_CLONING.md`, 29.10.2026; hier am 13.12.2026 nachgemessen (oben) |
 | TV-Sprachausgang `ptts` | senkt den TV-Ton während der Ansage auf 0 %, danach zurück auf 100 % | `D:\repos\lg-c2-webos\README.md`, 19.09.2026, auch mit Ohren bestätigt |
 | TV-CPU | 4× A76 auf 1,4 GHz, 32-bit-Userland, ~10× langsamer als ein PC | `D:\repos\lg-c2-webos\README.md`, 12.09.2026 |
