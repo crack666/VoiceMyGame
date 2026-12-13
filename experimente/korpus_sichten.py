@@ -11,6 +11,7 @@ Braucht rapidocr_onnxruntime, opencv-python, numpy (z. B. venv aus D:/repos/LAN/
 """
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from rapidocr_onnxruntime import RapidOCR
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # Konsole steht sonst auf cp1252, "！" bricht ab
     ap = argparse.ArgumentParser()
     ap.add_argument("ordner")
     ap.add_argument("--y0", type=int, default=700, help="Oberkante des Bereichs in 1080p")
