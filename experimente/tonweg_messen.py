@@ -19,6 +19,7 @@ ACHTUNG: spielt hoerbar am TV und senkt dabei den TV-Ton ab. Nur nach Bescheid i
 from __future__ import annotations
 
 import json
+import os
 import queue
 import re
 import struct
@@ -34,7 +35,10 @@ import soundfile as sf
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stimmen_vergleich import AUS as STIMMEN_AUS, SAETZE, VORLAGE_TEXT, lade_piper, lade_pocket, miss  # noqa: E402
 
-TV = "root@192.168.178.59"
+# SSH-Ziel des TVs aus der Umgebung oder aus <repo>/.env (Vorlage .env.example)
+TV = os.environ.get("VORLESER_TV") or next(
+    (z.split("=", 1)[1].split("#")[0].strip() for z in (Path(__file__).resolve().parents[1] / ".env")
+     .read_text(encoding="utf-8").splitlines() if z.startswith("VORLESER_TV=")), None)
 SSH = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "LogLevel=ERROR", TV]
 AUS = STIMMEN_AUS.parent / "tonweg"
 RATE, LATENZ_MS = 24000, 200

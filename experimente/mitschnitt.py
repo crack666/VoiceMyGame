@@ -10,13 +10,17 @@ steht in tv_stderr.log.
 """
 import argparse
 import json
+import os
 import struct
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
 
-TV = "root@192.168.178.59"
+# SSH-Ziel des TVs aus der Umgebung oder aus <repo>/.env (Vorlage .env.example)
+TV = os.environ.get("VORLESER_TV") or next(
+    (z.split("=", 1)[1].split("#")[0].strip() for z in (Path(__file__).resolve().parents[1] / ".env")
+     .read_text(encoding="utf-8").splitlines() if z.startswith("VORLESER_TV=")), None)
 HIER = Path(__file__).resolve().parent
 SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5"]
 

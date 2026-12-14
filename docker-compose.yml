@@ -14,7 +14,7 @@ services:
       - "8770:8770"
     environment:
       VORLESER_TON: ${VORLESER_TON:-an}
-      VORLESER_TV: ${VORLESER_TV:-root@192.168.178.59}
+      VORLESER_TV: ${VORLESER_TV:?VORLESER_TV fehlt - .env aus .env.example anlegen}
       # Uhrzeit im Verlauf in Ortszeit; POSIX-Form, weil das Slim-Image kein tzdata hat
       TZ: CET-1CEST,M3.5.0,M10.5.0/3
     volumes:
