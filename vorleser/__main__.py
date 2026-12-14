@@ -3,7 +3,7 @@
     python -m vorleser
 
 Einstellungen per Umgebung (Standard in Klammern):
-    VORLESER_TV           SSH-Ziel des Fernsehers (root@192.168.178.59)
+    VORLESER_TV           SSH-Ziel des Fernsehers, etwa root@192.168.0.50 (Pflicht; sonst aus .env)
     VORLESER_TON          an | aus; aus = Ansagen nur zaehlen, nichts am TV abspielen (an)
     VORLESER_PORT         Port der Web-Oberflaeche (8770)
     VORLESER_PROFILE      Ordner der Spielprofile (<repo>/profile)
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from pathlib import Path
 
 import uvicorn
@@ -28,6 +29,21 @@ from .tv import TvKanal
 from .web import Dienst, erzeuge_app
 
 REPO = Path(__file__).resolve().parent.parent
+
+
+def aus_env_datei(name: str, datei: Path = REPO / ".env") -> str | None:
+    """Wert aus der Umgebung, sonst aus <repo>/.env (Vorlage: .env.example). Im Container setzt
+    docker compose die Umgebung aus derselben Datei."""
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        for zeile in datei.read_text(encoding="utf-8").splitlines():
+            schluessel, _, wert = zeile.partition("=")
+            if schluessel.strip() == name and wert.strip():
+                return wert.split("#")[0].strip().strip('"')
+    except FileNotFoundError:
+        pass
+    return None
 
 
 def main():
@@ -43,7 +59,10 @@ def main():
         from .stimme import PocketStimme
         return PocketStimme(stimmen, standardstimme)
 
-    tv = TvKanal(os.environ.get("VORLESER_TV", "root@192.168.178.59"),
+    tv_ziel = aus_env_datei("VORLESER_TV")
+    if not tv_ziel:
+        sys.exit("VORLESER_TV fehlt: .env aus .env.example anlegen und das SSH-Ziel des TVs eintragen")
+    tv = TvKanal(tv_ziel,
                  stumm=os.environ.get("VORLESER_TON", "an").lower() in ("aus", "0", "nein"))
     dienst = Dienst(tv, Profilablage(Path(os.environ.get("VORLESER_PROFILE", REPO / "profile"))),
                     ocr_fabrik, stimme_fabrik, takt=float(os.environ.get("VORLESER_TAKT", "1.0")),

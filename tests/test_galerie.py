@@ -337,3 +337,16 @@ def test_abgeschaltete_antworten_schweigen():
             sprecher.faden.join(5)
         tv.ausgespielt()
     assert stimme.texte == [FRAGE]
+
+
+def test_tv_ziel_aus_env_datei(tmp_path, monkeypatch):
+    """Die TV-Adresse steht nicht mehr im Code, sondern in .env (Issue #27)."""
+    from vorleser.__main__ import aus_env_datei
+    datei = tmp_path / ".env"
+    datei.write_text("# Kommentar\nVORLESER_TON=aus\nVORLESER_TV=root@10.0.0.7  # Wohnzimmer\n", encoding="utf-8")
+    monkeypatch.delenv("VORLESER_TV", raising=False)
+    assert aus_env_datei("VORLESER_TV", datei) == "root@10.0.0.7"
+    assert aus_env_datei("VORLESER_FEHLT", datei) is None
+    assert aus_env_datei("VORLESER_TV", tmp_path / "gibtsnicht") is None
+    monkeypatch.setenv("VORLESER_TV", "root@tv")
+    assert aus_env_datei("VORLESER_TV", datei) == "root@tv"

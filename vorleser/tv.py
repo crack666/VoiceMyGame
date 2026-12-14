@@ -31,7 +31,7 @@ class TvKanal:
 
     stumm=True: Ansagen werden nur gezaehlt, nicht an den TV geschickt (Pruefen ohne Ton)."""
 
-    def __init__(self, host: str = "root@192.168.178.59", ssh_optionen: list[str] | None = None,
+    def __init__(self, host: str, ssh_optionen: list[str] | None = None,
                  stumm: bool = False):
         self.host = host
         self.ssh = ["ssh", *(ssh_optionen if ssh_optionen is not None else SSH_OPTIONEN)]
