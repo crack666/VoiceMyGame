@@ -1,0 +1,133 @@
+# Stimmen: Engines, Messungen, Sprachproben
+
+Hier steht gesammelt, was wir über Sprachausgabe wissen, für den Fall, dass die Engine
+wechseln soll. Die Rohdaten mit allen Bedingungen stehen in `docs/messungen.md`; jede Zahl
+hier nennt ihr Datum und ihren Abschnitt dort.
+
+## Was gerade läuft
+
+- **Pocket-TTS 4.0.1** (Kyutai), Modell `german`, int8, auf der CPU. Entscheidung des
+  Menschen am 13.12.2026, Begründung in `docs/02-tradeoffs.md` § Gewählt.
+- **Vier Grundstimmen** in `stimmen/` (Issue #18):
+  - `mann`: ein mit Piper gerenderter Thorsten-Satz (Thorsten-Voice, CC0).
+  - `frau`, `kind`, `alt`: entworfen mit OmniVoice am 13.12.2026, je 8,4–8,7 s.
+- **Welche Figur welche Stimme bekommt**, legt das Spielprofil fest (`stimmen:` in
+  `docs/03-spielprofil.md`). In Dragon Ball klappte die Zuordnung über den mitgelesenen
+  Namen laut dem Menschen „schon recht gut“ (15.12.2026).
+
+## Engines im Vergleich
+
+Gemessen am 13.12.2026, 18:01, auf crackdesk (Ryzen 9 7950X3D, WSL2), mit denselben vier
+Dialogtexten aus `testdaten/faelle.yaml` und nach einem Aufwärmsatz. Die Zeiten zählen ab
+dem fertigen Text (`docs/messungen.md` § „Stimmen im Vergleich“).
+
+| Engine | läuft auf | erster Ton | Satz fertig (5–7 s Audio) | Faktor | Stimme klonen |
+|---|---|---|---|---|---|
+| Piper `de_DE-thorsten-high` | CPU | 0,17–0,49 s | 0,43–0,62 s | 0,07–0,09 | nein, feste Stimmen |
+| Kokoro-Deutsch (Thorsten-Voice, Epoche 5) | CPU | 0,55–0,81 s | 0,55–0,81 s | 0,11–0,13 | nein |
+| **Pocket-TTS `german` int8** | CPU | **0,05–0,06 s** | 0,79–1,11 s | 0,17–0,18 | ja, aus einem Take |
+| Pocket-TTS `german_24l` | CPU | 0,34–0,40 s | 4,9–6,6 s | 0,95–0,99 | ja |
+| OmniVoice | GPU | 0,90–1,12 s | wie erster Ton | 0,16–0,24 | ja |
+| Fish S2-Pro | GPU | 2,2–3,0 s | wie erster Ton | 0,43–0,44 | ja, am besten |
+
+Was dazugehört:
+
+- **Streaming:** Nur Pocket streamt wirklich. Piper und Kokoro liefern Satz für Satz,
+  OmniVoice und Fish erst den ganzen Text.
+- **`german_24l`** ist auf der CPU fast so langsam wie Echtzeit und würde unter Last stocken.
+- **Verständlichkeit:** Whisper large-v3-turbo las alle sechs mit 1–2 Fehlern auf
+  77 Wörter (Wortfehlerrate 0,013–0,026), meist „Haha“ als „ha“. Alle sieben Umlautwörter
+  kamen bei allen an.
+- **Hörtest des Menschen (13.12.2026):** Pocket, OmniVoice und Fish klangen für ihn kaum
+  verschieden. Deshalb entschied das Tempo.
+- **Ähnlichkeit beim Klonen** ist hier nicht gemessen, sondern stammt aus Jarvis
+  (`D:\repos\jarvis\experiments\pocket_tts\README.md`, Urteil des Menschen 29.10.2026):
+  - Pocket: „kaum ähnlich“. Die Klone sind verständlich, treffen aber nicht die Person.
+  - OmniVoice: knapp unter Fish, braucht etwa 2 GB VRAM.
+  - Fish: am ähnlichsten, braucht 20–26 GB VRAM.
+- **Speicher:** Pocket braucht keine GPU und rechnet auf einem Kern. Vier Stimmen laden im
+  Container in 6,9 s (13.12.2026, 20:04, `docs/messungen.md` § „Name lesen und
+  Grundstimmen“).
+
+Was nach der Engine bis zum Ton am TV dazukommt (13.12.2026, 18:23, § „Tonweg in den TV“):
+
+| Posten | Zeit |
+|---|---|
+| Tonweg über den stehenden SSH-Kanal bis zum Wiedergabestart auf `ptts` | 0,09–0,12 s |
+| Stille am Anfang jeder Pocket-Ausgabe | 0,27–0,47 s, seit #11 abgeschnitten (`vorleser/stimme.py`) |
+| Abbruch einer laufenden Ansage, bis es still ist | etwa 0,05 s |
+
+Fish wäre am TV bei **2,2–3,1 s** bis zum ersten Ton (gerechnet, nicht gemessen).
+
+## Wann ein Wechsel lohnt
+
+Eine neue Engine ersetzt Pocket nur, wenn sie in allen drei Punkten mindestens gleichauf
+liegt. Der Maßstab kommt aus Jarvis (TheVault `Patterns/Voice-Audio-Pipeline.md`, Punkt 10):
+
+1. **Antwortzeit:** erster Ton am TV. Heute vergehen vom Einblenden der Box bis zum ersten
+   Wort 1–2 s (README, 13.12.2026). Was das verdoppelt, fällt auf.
+2. **Ressourcen:** Eine GPU-Engine darf nur laufen, wenn das GPU-Tor offen ist
+   (`D:\ai\CrackAgent\gpu-tor.ps1`). Sie braucht also Pocket als Rückfall, wie in Szenario C
+   von `docs/02-tradeoffs.md`.
+3. **Klang im Blindvergleich nach Gehör**, mit denselben Texten. Das Urteil fällt der Mensch.
+
+Am ehesten lohnt ein Wechsel für **erkennbare Figurenstimmen** (Issue #19). Pocket trifft
+dort nur Stimmfarbe und Tonlage. OmniVoice oder Fish kämen näher heran, kosten aber
+0,9–3 s und die GPU.
+
+## Was eine neue Engine liefern muss
+
+Der Dienst bekommt die Stimme über `stimme_fabrik` (`vorleser/__main__.py`). Das Objekt
+braucht:
+
+| Teil | Was |
+|---|---|
+| `rate: int` | Abtastrate der Ausgabe, etwa 24000 |
+| `namen: list[str]` | die Stimmen, die es kennt; die Oberfläche zeigt sie |
+| `sprich(text, stimme=None) -> Iterator[bytes]` | PCM s16le mono in Stücken. Das erste Stück so früh wie möglich, denn danach richtet sich der erste Ton. Eine unbekannte Stimme fällt auf die Standardstimme zurück. |
+
+Alles Weitere erledigt `Sprecher` in `vorleser/ablauf.py`: Ansage zum TV schicken, abbrechen,
+wenn die Box weg ist, die nächste Box vorziehen. In Tests ersetzt `StimmeAttrappe`
+(`tests/conftest.py`) die Engine.
+
+Messen mit denselben Werkzeugen wie am 13.12.2026:
+- `experimente/stimmen_vergleich.py`: erster Ton und fertiger Satz je Engine.
+- `experimente/stimmen_pruefen.py`: Whisper liest die Hörproben zurück.
+- `experimente/tonweg_messen.py`: Tonweg in den TV, nur nach Bescheid im Chat.
+
+## Sprachproben: was Pocket braucht
+
+Pocket setzt die Probe fort. Wie gut eine Stimme wird, entscheidet deshalb die Probe.
+
+- **Ein durchgehender Take, nicht zusammengeschnitten.** In Jarvis ergaben gestückelte
+  Proben aus 6–9 Takes Kauderwelsch und Wiederholungen (Wortfehlerrate bis 1,0). Ein
+  einzelner Take von 4–6 s ergab bei denselben Sätzen 0 Fehler.
+- **5–15 s lang**, ideal etwa 10 s.
+  - Pocket nimmt höchstens die ersten 30 s.
+  - Längere Proben machen das Einlesen langsamer, die Stimme aber nicht besser. Der Zustand
+    der Stimme wird einmal beim Start berechnet, in Jarvis 4–8 s je Stimme auf einem Kern.
+  - Die Grundstimmen hier sind 8,4–8,7 s lang.
+- **Nur eine Stimme**, ohne Musik, Geräusche oder Hall. Spielmusik unter der Probe klont
+  Pocket mit.
+- **Ganze Wörter am Ende.** Stille am Ende schneidet Pocket selbst ab und hängt 80 ms Pause
+  an (`end_on_pause` in Pocket). Mitten im Wort abgeschnitten setzt es dieses Wort fort.
+- **Die Sprechweise geht mit.** Eine ruhige Erzählstimme ergibt ruhige Ansagen, ein
+  Kampfschrei ergibt Geschrei.
+- **Deutsch, wenn möglich.** Eine englische oder japanische Probe bringt vermutlich ihren
+  Akzent mit; gemessen ist das nicht.
+- **Datei:** WAV mit 16 bit, Abtastrate egal (Pocket rechnet auf 24 kHz um), Stereo wird
+  gemittelt. MP3 und andere Formate liest Pocket nur mit `soundfile`, das im Container
+  fehlt.
+- **Erwartung:** Pocket trifft Stimmfarbe und Tonlage, nicht die Person.
+- **Private Proben** (Issue #19) kommen nie ins Repo.
+
+## Fertige Stimmen von Kyutai
+
+Pocket 4.0.1 bringt 27 vorberechnete Stimmen mit, für jede Sprache als `.safetensors`. Das
+deutsche Set liegt im Hugging-Face-Repo `kyutai/pocket-tts-without-voice-cloning` unter
+`languages/german/embeddings/` (gelesen 15.12.2026): 27 Dateien, zusammen 157 MB, je
+3,5–7,3 MB. Eine davon ist `juergen`, ein deutscher Sprecher. Die übrigen stammen aus
+englischen und anderen Datensätzen.
+
+Weder heruntergeladen noch gehört. Pocket lädt eine solche Datei in 0,01–0,09 s statt
+4–8 s für eine WAV-Probe (Jarvis, 29.10.2026).
