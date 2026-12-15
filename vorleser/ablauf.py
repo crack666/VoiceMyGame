@@ -13,8 +13,8 @@ import numpy as np
 from PIL import Image
 
 from .ocr import vergleichstext
-from .profil import (FINGERABDRUCK_SCHWELLE, Profil, abweichung, auswahl_finden, ausschnitt,
-                     box_da, fingerabdruck, name_vorn, stimme_fuer)
+from .profil import (Profil, auswahl_finden, ausschnitt, box_da, fingerabdruck, gleich_aussehend,
+                     name_vorn, stimme_fuer)
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -238,10 +238,10 @@ class Vorleser:
             # Bei einer Antwortliste wird nur der gewaehlte Eintrag gelesen (#25).
             textrechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
             fp = fingerabdruck(rgb, textrechteck, profil)
-            if abweichung(fp, z.gelesen_fp) <= FINGERABDRUCK_SCHWELLE:
+            if gleich_aussehend(fp, z.gelesen_fp):
                 z.kandidat_fp, z.kandidat_n = None, 0
                 continue
-            if abweichung(fp, z.kandidat_fp) <= FINGERABDRUCK_SCHWELLE:
+            if gleich_aussehend(fp, z.kandidat_fp):
                 z.kandidat_n += 1
             else:
                 z.kandidat_fp, z.kandidat_n = fp, 1

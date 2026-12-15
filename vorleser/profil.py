@@ -16,6 +16,12 @@ from PIL import Image
 # Mittlere Abweichung (Grauwerte 0-255) zweier Fingerabdruecke, ab der eine Box als neu gilt.
 FINGERABDRUCK_SCHWELLE = 4.0
 FINGERABDRUCK_GROESSE = (64, 16)
+# Zusaetzlich neu, wenn so viele Zellen um mehr als ZELLE_STARK abweichen: Getippte Buchstaben und
+# kurze Meldungen aendern nur wenige Zellen, der Mittelwert bleibt unter 4 (Pokemon, #35). Gemessen
+# 15.12.2026 an allen Mitschnitten: gleicher Text hoechstens 2 solche Zellen, sobald der Mittelwert
+# unter 4 liegt; anderer Text bei Pokemon mindestens 10, bei Dragon Ball und Zelda ueber 60.
+FINGERABDRUCK_ZELLE_STARK = 35.0
+FINGERABDRUCK_ZELLEN = 5
 
 
 ARTEN = ("farbe", "kante")
@@ -565,3 +571,12 @@ def abweichung(a: np.ndarray | None, b: np.ndarray | None) -> float:
     if a is None or b is None:
         return float("inf")
     return float(np.abs(a - b).mean())
+
+
+def gleich_aussehend(a: np.ndarray | None, b: np.ndarray | None) -> bool:
+    """Zeigt der Textbereich dasselbe? Kleine mittlere Abweichung und kaum eine Zelle, die sich
+    stark aendert; ein paar neue Buchstaben genuegen fuer "anders"."""
+    if a is None or b is None:
+        return False
+    d = np.abs(a - b)
+    return float(d.mean()) <= FINGERABDRUCK_SCHWELLE and int((d > FINGERABDRUCK_ZELLE_STARK).sum()) < FINGERABDRUCK_ZELLEN

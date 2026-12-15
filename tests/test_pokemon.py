@@ -1,9 +1,10 @@
 """Pokémon Let's Go (Issue #35): zwei Boxen, getippter Text, Name vorn im Text."""
+import numpy as np
 import pytest
 from conftest import REPO, StimmeAttrappe
 
 from vorleser.ablauf import Sprecher, Vorleser, jpeg_zu_rgb
-from vorleser.profil import Profil, Profilablage, name_vorn
+from vorleser.profil import Profil, Profilablage, abweichung, ausschnitt, gleich_aussehend, name_vorn
 from vorleser.tv import TvAttrappe
 
 GALERIE = REPO / "testdaten" / "pokemongopikachu"
@@ -82,3 +83,40 @@ def test_kampftext_wird_gelesen_wenn_er_steht():
     weiter(v, [KAMPF])
     assert stimme.texte == ["Pokémon-Trainer Lukas setzt Evoli ein!"]
     assert v.verlauf[0]["bereich"] == "Kampftext" and not gehoert
+
+
+# Zwei verschiedene Meldungen direkt nacheinander, im Mittel nur 1,8 auseinander (#35).
+HABITAK = "20261215-160257.jpg"
+MYRAPLA = "20261215-160258.jpg"
+
+
+class TextJeBild:
+    """Liest je Galeriebild einen festen Text, erkannt am Ausschnitt des Textbereichs."""
+
+    def __init__(self, bereich, texte):
+        profil = Profilablage(REPO / "profile").lade("pokemongopikachu")
+        b = next(x for x in profil.bereiche if x.name == bereich)
+        self.texte = {}
+        for name, text in texte.items():
+            rgb = jpeg_zu_rgb((GALERIE / name).read_bytes())
+            self.texte[ausschnitt(rgb, b.text, profil).tobytes()] = text
+
+    def lies(self, rgb):
+        return self.texte.get(rgb.tobytes(), "")
+
+
+def test_zwei_meldungen_nacheinander_werden_beide_gelesen():
+    ocr = TextJeBild("Meldungen", {HABITAK: "Habitak erreicht Lv. 6!", MYRAPLA: "Myrapla erreicht Lv. 7!"})
+    _, stimme, _ = lauf(ocr, [HABITAK, HABITAK, MYRAPLA, MYRAPLA])
+    assert stimme.texte == ["Habitak erreicht Lv. 6!", "Myrapla erreicht Lv. 7!"]
+
+
+def test_wenige_stark_geaenderte_zellen_sind_neuer_text():
+    a = np.full((16, 64), 190, dtype=np.float32)
+    rauschen = a + np.random.default_rng(1).normal(0, 2, a.shape).astype(np.float32)
+    assert gleich_aussehend(a, rauschen)
+    buchstaben = a.copy()
+    buchstaben[5:8, 30:32] = 60  # sechs Zellen: ein, zwei neue Buchstaben
+    assert abweichung(a, buchstaben) < 4  # der Mittelwert allein sah hier keinen Unterschied
+    assert not gleich_aussehend(a, buchstaben)
+    assert not gleich_aussehend(a, None)
