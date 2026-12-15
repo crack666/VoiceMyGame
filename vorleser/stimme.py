@@ -1,4 +1,5 @@
 """Stimme: Pocket-TTS klein (german, int8, CPU), Entscheidung des Menschen 13.12.2026.
+Engines im Vergleich und was eine neue liefern muss: docs/05-stimmen.md.
 
 Pocket beginnt jeden Satz mit 0,27-0,47 s Stille (messungen.md); die wird abgeschnitten.
 """
@@ -44,23 +45,48 @@ class PocketStimme:
     """Pocket mit mehreren Stimmen: jede Datei stimmen/<name>.wav ist eine Vorlage (Issue #18).
     Alle Vorlagen werden beim Start eingelesen, damit die erste Ansage einer Figur nicht wartet."""
 
-    def __init__(self, ordner: Path, standard: str = "mann"):
+    def __init__(self, ordner: Path, standard: str = "mann", eigene: Path | None = None):
         from pocket_tts import TTSModel
         self._modell = TTSModel.load_model(language="german", quantize=True)
         self.rate = int(self._modell.sample_rate)
         self.standard = standard
         self._zustaende = {}
         for vorlage in sorted(Path(ordner).glob("*.wav")):
-            self._zustaende[vorlage.stem] = self._modell.get_state_for_audio_prompt(vorlage, truncate=True)
+            self._zustaende[vorlage.stem] = self._zustand(vorlage)
         if standard not in self._zustaende:
             raise FileNotFoundError(f"Standardstimme {standard}.wav fehlt in {ordner}")
+        # Eigene Stimmen aus der Web-Oberflaeche (#33). Eine kaputte Probe darf den Dienst nicht aufhalten.
+        for vorlage in sorted(Path(eigene).glob("*.wav")) if eigene and Path(eigene).is_dir() else []:
+            if vorlage.stem.startswith("."):
+                continue  # halb hochgeladen
+            if vorlage.stem in self._zustaende:
+                log.warning("Eigene Stimme %s heisst wie eine Grundstimme, bleibt aussen vor", vorlage.name)
+                continue
+            try:
+                self._zustaende[vorlage.stem] = self._zustand(vorlage)
+            except Exception:  # noqa: BLE001
+                log.exception("Eigene Stimme %s laedt nicht", vorlage.name)
         self._unbekannt_gemeldet: set[str] = set()
         self._lock = threading.Lock()
         log.info("Stimmen: %s", ", ".join(self._zustaende))
 
+    def _zustand(self, vorlage: Path):
+        return self._modell.get_state_for_audio_prompt(Path(vorlage), truncate=True)
+
     @property
     def namen(self) -> list[str]:
         return list(self._zustaende)
+
+    def lade(self, name: str, vorlage: Path):
+        """Eine Stimme neu einlesen oder ersetzen, ohne Neustart (#33). Dauert je Probe 1-8 s."""
+        zustand = self._zustand(vorlage)
+        self._zustaende[name] = zustand
+        self._unbekannt_gemeldet.discard(name)
+
+    def entferne(self, name: str):
+        if name == self.standard:
+            raise ValueError(f"{name!r} ist die Standardstimme des Dienstes")
+        self._zustaende.pop(name, None)
 
     def sprich(self, text: str, stimme: str | None = None) -> Iterator[bytes]:
         """PCM s16le mono in Stuecken, so wie Pocket sie liefert (copy_state: Zustand bleibt heil).

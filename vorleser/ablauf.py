@@ -50,6 +50,20 @@ class Sprecher:
             faden.join()
         return faden
 
+    def erzeuge(self, text: str, stimme: str | None = None, warten_s: float = 15.0) -> tuple[bytes, int]:
+        """Ganze Ansage als PCM s16le mono, ohne den TV (Probe im Browser, #33). Wartet, bis das
+        Modell frei ist; eine laufende Ansage am TV geht vor."""
+        quelle = self._stimme()
+        if quelle is None:
+            raise RuntimeError("Stimme noch nicht geladen")
+        if not self._erzeugung.acquire(timeout=warten_s):
+            raise TimeoutError("Die Stimme ist gerade belegt")
+        try:
+            stuecke = quelle.sprich(text, stimme) if stimme else quelle.sprich(text)
+            return b"".join(stuecke), quelle.rate
+        finally:
+            self._erzeugung.release()
+
     def beschaeftigt(self, ausser: str | None = None) -> bool:
         """Ist eine Ansage eines anderen Bereichs noch hoerbar (wird erzeugt oder spielt am TV)?"""
         with self._lock:
@@ -149,6 +163,8 @@ class Vorleser:
         self._halt = threading.Event()
         self._faden: threading.Thread | None = None
         self._lock = threading.Lock()
+        # Bekommt (Profil-ID, Name) jeder gelesenen Figur, um wiederkehrende zu zaehlen (#33).
+        self.figur_gehoert: Callable[[str, str], None] | None = None
 
     # --- Schalten ---
 
@@ -165,6 +181,15 @@ class Vorleser:
                                            name="vorleser")
         self.notiere("an", profil=profil.name)
         self._faden.start()
+
+    def profil_tauschen(self, profil: Profil) -> bool:
+        """Das laufende Profil ersetzen, ohne neu anzufangen, etwa nach einer neuen Stimmzuordnung.
+        Nur, wenn genau dieses Profil laeuft."""
+        with self._lock:
+            if self.profil is None or self.profil.id != profil.id:
+                return False
+            self.profil = profil
+            return True
 
     def bereich_schalten(self, name: str, an: bool):
         """Einen Bereich des aktiven Profils ab- oder wieder einschalten, sofort wirksam."""
@@ -239,6 +264,11 @@ class Vorleser:
             if vergleichstext(text) == vergleichstext(z.gelesen_text):
                 continue  # gleiche Box, nur die Pixel haben sich bewegt (Muss 6)
             name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip() if b.sprecher else ""
+            if name and self.figur_gehoert is not None:
+                try:
+                    self.figur_gehoert(profil.id, name)
+                except Exception:  # noqa: BLE001 - Zaehlen darf das Vorlesen nie aufhalten
+                    log.exception("Figur nicht gemerkt")
             stimme = stimme_fuer(profil, name)
             ms = round((time.perf_counter() - t0) * 1000)
             z.gelesen_text = text

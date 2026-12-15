@@ -79,6 +79,12 @@ Faden.
 | `POST /api/probe` | spricht einen Text am TV |
 | `POST /api/an`, `POST /api/aus` | Vorlesen mit einem Profil ein- bzw. ausschalten |
 | `POST /api/bereich` | einen Bereich eines Profils an- oder abschalten (`id`, `bereich`, `an`), sofort und über Neustarts (`profile/schalter.json`) |
+| `GET /api/stimmen` | Grundstimmen und eigene Stimmen mit Länge und ob Pocket sie geladen hat |
+| `POST /api/stimmen/{name}` | eigene Stimme hochladen oder ersetzen; Rumpf WAV 16 bit, 2–30 s. Pocket liest sie sofort ein (`eigene-stimmen/`, #33) |
+| `DELETE /api/stimmen/{name}` | eigene Stimme löschen, auch aus allen Zuordnungen |
+| `GET /api/stimmen/{name}/probe.wav?text=` | einen Satz mit dieser Stimme als WAV, für den Browser; der TV bleibt still |
+| `GET /api/zuordnung/{id}` | je Figur die Stimme, die gerade gilt, und woher (`eigen`, `figur`, `muster`, `standard`); gehörte Figuren zuerst |
+| `POST /api/zuordnung/{id}` | `{figur, stimme}` oder `{standard: true, stimme}`; `stimme: null` heißt wieder wie im Profil. Gilt sofort (`profile/stimmen.json`) |
 
 ## Prüfen
 

@@ -62,17 +62,43 @@ class OcrAttrappe:
 
 class StimmeAttrappe:
     rate = 24000
+    standard = "mann"
 
     def __init__(self):
         self.texte: list[str] = []
         self.stimmen: list[str | None] = []
         self.namen = ["mann", "frau", "kind", "alt"]
+        self.geladen: list[tuple[str, Path]] = []  # (Name, Datei) wie PocketStimme.lade
 
     def sprich(self, text: str, stimme: str | None = None):
         self.texte.append(text)
         self.stimmen.append(stimme)
         for _ in range(3):
             yield np.zeros(2400, dtype="<i2").tobytes()
+
+    def lade(self, name: str, vorlage: Path):
+        if b"kaputt" in Path(vorlage).read_bytes()[-64:]:
+            raise RuntimeError("Probe unlesbar")
+        self.geladen.append((name, Path(vorlage)))
+        if name not in self.namen:
+            self.namen.append(name)
+
+    def entferne(self, name: str):
+        self.namen.remove(name)
+
+
+def wav(sekunden: float, rate: int = 24000, kanaele: int = 1, breite: int = 2, anhang: bytes = b"") -> bytes:
+    """Eine WAV-Datei mit leisem Ton, fuer Uploads in Tests."""
+    import io
+    import wave
+    puffer = io.BytesIO()
+    with wave.open(puffer, "wb") as w:
+        w.setnchannels(kanaele)
+        w.setsampwidth(breite)
+        w.setframerate(rate)
+        n = int(sekunden * rate)
+        w.writeframes(np.zeros(n * kanaele * breite, dtype=np.uint8).tobytes() + anhang)
+    return puffer.getvalue()
 
 
 @pytest.fixture

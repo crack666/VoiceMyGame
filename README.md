@@ -96,6 +96,9 @@ the TV output, which helps while setting up a profile.
 3. Check the gallery. If a menu counts as a dialogue box, draw an exclusion over something only
    the menu has.
 4. If the game types its text, tick "Text wird getippt".
+5. Under "Stimmen", pick a voice per character, or upload a short clip (5–15 s, one speaker,
+   no music) and the browser cuts and converts it. Pocket-TTS clones the timbre roughly, not
+   the exact person.
 
 ![Gallery: 19 Zelda screenshots, each checked against the profile](docs/bilder/galerie.jpg)
 

@@ -4,8 +4,9 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import threading
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -147,25 +148,33 @@ def _namensform(name: str) -> str:
     return re.sub(r"[^0-9a-zäöüß]", "", (name or "").lower())
 
 
+namensform = _namensform  # fuer die Web-Oberflaeche: dieselbe Figur trotz Lesefehlern
+
+
 def stimme_fuer(profil: Profil, name: str | None) -> str | None:
     """Stimme fuer den gelesenen Namen: Figur (auch bei kleinen Lesefehlern), dann Muster, dann
     Standard. None, wenn das Profil keine Stimmen festlegt (dann nimmt der Dienst seine Standardstimme)."""
+    return stimme_mit_grund(profil, name)[0]
+
+
+def stimme_mit_grund(profil: Profil, name: str | None) -> tuple[str | None, str | None]:
+    """Wie stimme_fuer, dazu woher die Stimme kommt: "figur", "muster", "standard" oder None."""
     s = profil.stimmen
     if s is None:
-        return None
+        return None, None
     form = _namensform(name)
     if not form:
-        return s.standard
+        return s.standard, "standard"
     formen = {_namensform(k): v for k, v in s.figuren.items()}
     if form in formen:
-        return formen[form]
+        return formen[form], "figur"
     nah = difflib.get_close_matches(form, list(formen), n=1, cutoff=0.85)
     if nah:
-        return formen[nah[0]]
+        return formen[nah[0]], "figur"
     for muster, stimme in s.muster.items():
         if re.search(muster, name, re.IGNORECASE):
-            return stimme
-    return s.standard
+            return stimme, "muster"
+    return s.standard, "standard"
 
 
 def _rechteck(r) -> list[int]:
@@ -173,6 +182,27 @@ def _rechteck(r) -> list[int]:
     if len(r) != 4 or r[2] <= 0 or r[3] <= 0:
         raise ValueError(f"Rechteck braucht [x, y, breite, hoehe] mit Breite und Hoehe > 0: {r}")
     return r
+
+
+def mit_zuordnung(profil: Profil, zuordnung: dict | None) -> Profil:
+    """Profil mit der Zuordnung aus der Web-Oberflaeche (Issue #33): Sie gewinnt gegen das YAML,
+    auch wenn die Figur dort etwas anders geschrieben ist. Muster bleiben, wie sie sind."""
+    zuordnung = zuordnung or {}
+    eigene = {str(k): str(v) for k, v in (zuordnung.get("figuren") or {}).items()}
+    if not eigene and not zuordnung.get("standard"):
+        return profil
+    alt = profil.stimmen or Stimmen()
+    formen = {_namensform(k) for k in eigene}
+    figuren = {k: v for k, v in alt.figuren.items() if _namensform(k) not in formen}
+    figuren.update(eigene)
+    stimmen = Stimmen(standard=str(zuordnung.get("standard") or alt.standard),
+                      figuren=figuren, muster=dict(alt.muster))
+    return replace(profil, stimmen=stimmen)
+
+
+STIMMDATEI = "stimmen.json"
+FIGURENDATEI = "figuren.json"
+_JSON_LOCK = threading.Lock()  # Vorleser-Faden und Web-Anfragen schreiben dieselben Dateien
 
 
 def slug(name: str) -> str:
@@ -243,6 +273,99 @@ class Profilablage:
         self.ordner.mkdir(parents=True, exist_ok=True)
         self._schalterdatei().write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return aus
+
+    # --- Stimmen aus der Web-Oberflaeche (Issue #33) ---
+    # Wie die Schalter in eigenen Dateien: Die Zuordnung liegt ueber dem YAML und laesst dessen
+    # Kommentare in Ruhe, die gehoerten Namen sind Beobachtung, kein Profil. Beide gitignored.
+
+    def _json(self, name: str) -> dict:
+        try:
+            return json.loads((self.ordner / name).read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return {}
+
+    def _json_schreiben(self, name: str, daten: dict):
+        self.ordner.mkdir(parents=True, exist_ok=True)
+        tmp = self.ordner / f".{name}.tmp"
+        tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        tmp.replace(self.ordner / name)
+
+    def stimmzuordnung(self, pid: str) -> dict:
+        """{"standard": Stimme oder fehlt, "figuren": {Name: Stimme}} aus profile/stimmen.json."""
+        self._pfad(pid)
+        z = self._json(STIMMDATEI).get(pid) or {}
+        return {"standard": z.get("standard"), "figuren": dict(z.get("figuren") or {})}
+
+    def ordne_zu(self, pid: str, figur: str | None = None, stimme: str | None = None,
+                 standard: bool = False) -> dict:
+        """Eine Figur (oder mit standard=True die Standardstimme) einer Stimme zuordnen.
+        stimme=None loescht die eigene Zuordnung, dann gilt wieder das Profil."""
+        self._pfad(pid)
+        with _JSON_LOCK:
+            daten = self._json(STIMMDATEI)
+            z = daten.setdefault(pid, {})
+            if standard:
+                if stimme:
+                    z["standard"] = stimme
+                else:
+                    z.pop("standard", None)
+            else:
+                name = (figur or "").strip()
+                if not _namensform(name):
+                    raise ValueError("Figur ohne Namen")
+                figuren = z.setdefault("figuren", {})
+                for k in [k for k in figuren if _namensform(k) == _namensform(name)]:
+                    figuren.pop(k)
+                if stimme:
+                    figuren[name] = stimme
+                if not figuren:
+                    z.pop("figuren")
+            if not z:
+                daten.pop(pid)
+            self._json_schreiben(STIMMDATEI, daten)
+        return self.stimmzuordnung(pid)
+
+    def stimme_entfernt(self, stimme: str):
+        """Eine geloeschte Stimme aus allen Zuordnungen nehmen; dort gilt dann wieder das Profil."""
+        with _JSON_LOCK:
+            daten = self._json(STIMMDATEI)
+            for pid in list(daten):
+                z = daten[pid]
+                if z.get("standard") == stimme:
+                    z.pop("standard")
+                z["figuren"] = {k: v for k, v in (z.get("figuren") or {}).items() if v != stimme}
+                if not z["figuren"]:
+                    z.pop("figuren")
+                if not z:
+                    daten.pop(pid)
+            self._json_schreiben(STIMMDATEI, daten)
+
+    def lade_zum_lesen(self, pid: str) -> Profil:
+        """Das Profil, wie der Vorleser es braucht: YAML plus Zuordnung aus der Web-Oberflaeche."""
+        return mit_zuordnung(self.lade(pid), self.stimmzuordnung(pid))
+
+    def merke_figur(self, pid: str, name: str):
+        """Einen gelesenen Namen zaehlen. Kleine Lesefehler zaehlen zur selben Figur (wie stimme_fuer)."""
+        form = _namensform(name)
+        if not form:
+            return
+        with _JSON_LOCK:
+            daten = self._json(FIGURENDATEI)
+            figuren = daten.setdefault(pid, {})
+            schluessel = form if form in figuren else next(
+                iter(difflib.get_close_matches(form, list(figuren), n=1, cutoff=0.85)), form)
+            e = figuren.setdefault(schluessel, {"name": name.strip(), "anzahl": 0})
+            if schluessel == form:
+                e["name"] = name.strip()
+            e["anzahl"] += 1
+            e["zuletzt"] = time.strftime("%Y-%m-%d %H:%M")
+            self._json_schreiben(FIGURENDATEI, daten)
+
+    def gehoerte_figuren(self, pid: str) -> list[dict]:
+        """[{"name", "anzahl", "zuletzt"}], die haeufigsten zuerst."""
+        self._pfad(pid)
+        figuren = (self._json(FIGURENDATEI).get(pid) or {}).values()
+        return sorted(figuren, key=lambda e: (-e["anzahl"], e["name"].lower()))
 
     def _pfad(self, pid: str) -> Path:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", pid):
