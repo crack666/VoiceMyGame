@@ -1,0 +1,13 @@
+# Gespeichert ueber die Web-Oberflaeche am 15.12.2026 15:52.
+name: PokemonGoPikachu
+aufloesung: [1920, 1080]
+bereiche:
+- name: Dialogbox
+  text: [394, 871, 1080, 173]
+  merkmale:
+  - name: Merkmal 1
+    rechteck: [484, 856, 1024, 10]
+    farbe: [236, 237, 234]
+    toleranz: 40
+    mindestanteil: 0.6
+  sprecher: [399, 877, 141, 66]
