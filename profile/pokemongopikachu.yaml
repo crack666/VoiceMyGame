@@ -1,13 +1,84 @@
-# Gespeichert ueber die Web-Oberflaeche am 15.12.2026 15:52.
+# Spielprofil Pokémon: Let's Go, Pikachu! (Switch). Format: docs/03-spielprofil.md
+# Angelegt vom Menschen über die Web-Oberfläche am 15.12.2026 15:52, umgebaut in Issue #35 am
+# Mitschnitt aufnahmen/20261215-1601-pokemon (498 Bilder, 16:00–16:10, von Hand gesichtet).
+# Prüfung: testdaten/pokemongopikachu/galerie.yaml (pytest tests/test_galerie.py).
+#
+# Das Spiel hat zwei Boxen an fast derselben Stelle, die sich nie zugleich zeigen:
+# - Dialogbox: Gespräche, Fang- und Erfahrungsmeldungen, mittig unten.
+# - Kampftext: die Box links unten im Kampf („Pikachu setzt Donnerschock ein!“).
+# Beide tippen den Text Buchstabe für Buchstabe („Pikachu erhält 44 Erfa“), darum
+# stabil_bilder 2: gelesen wird erst der fertige Satz.
+#
+# Merkmale außerhalb der Boxen (Profilkoordinaten 1920x1080):
+# - „Heller Bildschirm“: graue Übergänge (200–209, gleichmäßig) und das Beutel-Menü im Kampf
+#   sind oben hellgrau. Dort ist nie eine Box, aber die Boxfarbe passt.
+# - „Fusszeile“: Beutel und Pokémon-Bildschirm haben unten links eine graue Leiste (203–218).
+#   Unter der Dialogbox liegt dort immer die bunte Szene.
 name: PokemonGoPikachu
 aufloesung: [1920, 1080]
 bereiche:
-- name: Dialogbox
-  text: [394, 871, 1080, 173]
-  merkmale:
-  - name: Merkmal 1
-    rechteck: [484, 856, 1024, 10]
-    farbe: [236, 237, 234]
-    toleranz: 40
-    mindestanteil: 0.6
-  sprecher: [399, 877, 141, 66]
+  - name: Dialogbox
+    # Box x 390–1530, y 851–1052. Rechts bei x 1480–1520 sitzt ein Weiter-Symbol: nicht mitlesen.
+    text: [394, 871, 1080, 173]
+    stabil_bilder: 2
+    # Manche Figuren stehen vorn im Text („Lukas: Hey, du strahlst ja …“, Probe vom 15.12.2026
+    # 15:52). Der Name wird abgetrennt und nicht vorgelesen. Bis #35 stand hier
+    # sprecher: [399, 877, 141, 66]; das las bei Zeilen ohne Namen „Klasse!“ oder „Ein wildes“.
+    sprecher_im_text: true
+    # Die Box ist halb durchsichtig, ihre Farbe hängt vom Hintergrund ab: (201, 202, 199) auf der
+    # Route, (187, 200, 185) über dem dunklen Team-Bildschirm, (195, 210, 194) über dem blauen
+    # Pokédex. Das erste Merkmal des Menschen erwartete (236, 237, 234) mit Toleranz 40 und
+    # kam darum im Spiel auf 0 %. Mitte (212, 220, 212) mit Toleranz 50 deckt alle drei und
+    # den hellen Wert des Menschen. Gras, Himmel und Wald liegen weit draußen.
+    merkmale:
+      - name: Box oben
+        rechteck: [520, 862, 860, 14]
+        farbe: [212, 220, 212]
+        toleranz: 50
+        mindestanteil: 0.6
+      - name: Box unten
+        rechteck: [520, 1024, 860, 10]
+        farbe: [212, 220, 212]
+        toleranz: 50
+        mindestanteil: 0.6
+      - name: Heller Bildschirm
+        rechteck: [300, 120, 1300, 30]
+        farbe: [205, 205, 202]
+        toleranz: 15
+        mindestanteil: 0.8
+        ausschluss: true
+      - name: Fusszeile
+        rechteck: [40, 1062, 300, 14]
+        farbe: [212, 212, 212]
+        toleranz: 20
+        mindestanteil: 0.7
+        ausschluss: true
+  - name: Kampftext
+    # Box x 0–1440, y 877–1080, oben eine Linie von Blau (links) nach Grün. Weiter-Symbol bei
+    # x ~1400: nicht mitlesen.
+    text: [10, 895, 1370, 180]
+    stabil_bilder: 2
+    merkmale:
+      # Das Blau links der Linie hat sonst nichts: Der Pokémon-Bildschirm und der Pokédex sind
+      # unten ebenso hellgrau wie die Box (bis 60 % bei „Box oben“), die Linie fehlt dort.
+      - name: Linie links
+        rechteck: [10, 879, 150, 6]
+        farbe: [108, 140, 193]
+        toleranz: 40
+        mindestanteil: 0.6
+      - name: Box oben
+        rechteck: [40, 891, 1280, 10]
+        farbe: [189, 201, 192]
+        toleranz: 30
+        mindestanteil: 0.6
+      - name: Box unten
+        rechteck: [40, 1064, 1280, 12]
+        farbe: [189, 201, 192]
+        toleranz: 30
+        mindestanteil: 0.6
+      - name: Heller Bildschirm
+        rechteck: [300, 120, 1300, 30]
+        farbe: [205, 205, 202]
+        toleranz: 15
+        mindestanteil: 0.8
+        ausschluss: true

@@ -1,0 +1,123 @@
+# Galerie fuer das Spielprofil, gepflegt ueber die Web-Oberflaeche (Issue #23).
+# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box;
+# eine Liste, wenn mehrere zugleich zu sehen sind (Dialog plus Antworten).
+# Erstausstattung aus dem Mitschnitt 20261215-1601-pokemon (Issue #35), von Hand gesichtet.
+- bild: 20261215-160013.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:00:13'
+  notiz: 'Pokemon-Bildschirm im Kampf: unten hellgrau wie die Kampfbox (Mitschnitt
+    20261215-1601-pokemon/0001)'
+- bild: 20261215-160023.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:00:23'
+  notiz: Pokemon-Trainer Lukas setzt Evoli ein! (Mitschnitt 20261215-1601-pokemon/0010)
+- bild: 20261215-160111.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:01:11'
+  notiz: Pikachu erhaelt 44 Erfahrungspunkte! (Mitschnitt 20261215-1601-pokemon/0050)
+- bild: 20261215-160134.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:01:34'
+  notiz: Frage nach der Attacke, mit Ja/Nein daneben (Mitschnitt 20261215-1601-pokemon/0069)
+- bild: 20261215-160210.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:02:10'
+  notiz: Gespraech mit Lukas auf der Route, Box (201, 202, 199) (Mitschnitt 20261215-1601-pokemon/0099)
+- bild: 20261215-160222.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:02:22'
+  notiz: 'Grauer Uebergang (201, 201, 201): passt auf jede Boxfarbe (Mitschnitt 20261215-1601-pokemon/0109)'
+- bild: 20261215-160240.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:02:40'
+  notiz: Klasse! Nidoran wurde gefangen, Box ueber Gras (Mitschnitt 20261215-1601-pokemon/0124)
+- bild: 20261215-160247.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:02:47'
+  notiz: 24 Erfahrungspunkte ueber dem dunklen Team-Bildschirm, Box (187, 200, 185)
+    (Mitschnitt 20261215-1601-pokemon/0130)
+- bild: 20261215-160307.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:03:07'
+  notiz: 'Pokedex nach dem Fang: blaue Linie und heller Fuss, aber keine Box (Mitschnitt
+    20261215-1601-pokemon/0147)'
+- bild: 20261215-160330.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:03:30'
+  notiz: Ein wildes Rattfratz erscheint (Mitschnitt 20261215-1601-pokemon/0166)
+- bild: 20261215-160400.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:04:00'
+  notiz: Du hast Rat... ueber dem blauen Pokedex, Text noch beim Tippen (Mitschnitt
+    20261215-1601-pokemon/0191)
+- bild: 20261215-160413.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:04:13'
+  notiz: Grauer Uebergang (209, 209, 209) (Mitschnitt 20261215-1601-pokemon/0202)
+- bild: 20261215-160450.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:04:50'
+  notiz: Du hast Nidoran in deiner Pokemon-Box gelag..., ueber dem Pokedex (Mitschnitt
+    20261215-1601-pokemon/0231)
+- bild: 20261215-160614.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:06:14'
+  notiz: Willst du es aufgeben, das Pokemon zu fangen? (Mitschnitt 20261215-1601-pokemon/0300)
+- bild: 20261215-160619.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:06:19'
+  notiz: Hauptmenue Mit Pikachu spielen (Mitschnitt 20261215-1601-pokemon/0304)
+- bild: 20261215-160629.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:06:29'
+  notiz: Gebaeude mit hellem Karoboden (Mitschnitt 20261215-1601-pokemon/0313)
+- bild: 20261215-160645.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:06:45'
+  notiz: Jawoll! Du hast auch Pokemon, oder? Im Vertania-Wald (Mitschnitt 20261215-1601-pokemon/0326)
+- bild: 20261215-160656.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:06:56'
+  notiz: Kaefersammler Andre fordert dich heraus, Linie nur zu 80 % blau (Mitschnitt
+    20261215-1601-pokemon/0335)
+- bild: 20261215-160729.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:07:29'
+  notiz: 'Beutel im Kampf (Trank): weisse Flaeche, oben hellgrau (Mitschnitt 20261215-1601-pokemon/0363)'
+- bild: 20261215-160739.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:07:39'
+  notiz: Team-Auswahl im Kampf (Mitschnitt 20261215-1601-pokemon/0371)
+- bild: 20261215-160746.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:07:46'
+  notiz: 'Pokemon-Bildschirm Rattfratz: Kampfbox oben zu 60 %, Linie fehlt (Mitschnitt
+    20261215-1601-pokemon/0377)'
+- bild: 20261215-160749.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:07:49'
+  notiz: Genug, Pikachu! Komm zurueck! (Mitschnitt 20261215-1601-pokemon/0379)
+- bild: 20261215-160822.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:08:22'
+  notiz: Rattfratz erreicht Lv. 7! mit Werte-Tafel (Mitschnitt 20261215-1601-pokemon/0407)
+- bild: 20261215-160849.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:08:49'
+  notiz: Waehle Beeren aus deinem Beutel aus (Mitschnitt 20261215-1601-pokemon/0429)
+- bild: 20261215-160854.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:08:54'
+  notiz: Beutel, gelber Rand, weisse Flaeche, grauer Fuss (Mitschnitt 20261215-1601-pokemon/0433)
+- bild: 20261215-160901.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:09:01'
+  notiz: Beschreibung des Pokeballs im Beutel (Mitschnitt 20261215-1601-pokemon/0439)
+- bild: 20261215-160922.jpg
+  erwartet: null
+  aufgenommen: '2026-12-15 16:09:22'
+  notiz: Beutel beim Einblenden, Fuss heller (218) (Mitschnitt 20261215-1601-pokemon/0457)
+- bild: 20261215-161009.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:10:09'
+  notiz: 47 Erfahrungspunkte erhalten! ueber dem Team-Bildschirm (Mitschnitt 20261215-1601-pokemon/0496)
