@@ -14,7 +14,7 @@ from PIL import Image
 
 from .ocr import vergleichstext
 from .profil import (FINGERABDRUCK_SCHWELLE, Profil, abweichung, auswahl_finden, ausschnitt,
-                     box_da, fingerabdruck, stimme_fuer)
+                     box_da, fingerabdruck, name_vorn, stimme_fuer)
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -258,12 +258,16 @@ class Vorleser:
                 continue
             t0 = time.perf_counter()
             text = ocr.lies(ausschnitt(rgb, textrechteck, profil))
+            # Name vorn im Text (#35) vor dem Vergleich abtrennen, sonst gaelte dieselbe Box mit
+            # und ohne Namen als neu
+            name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
             if not vergleichstext(text):
                 self.notiere("leer", bereich=b.name, ocr_ms=round((time.perf_counter() - t0) * 1000))
                 continue
             if vergleichstext(text) == vergleichstext(z.gelesen_text):
                 continue  # gleiche Box, nur die Pixel haben sich bewegt (Muss 6)
-            name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip() if b.sprecher else ""
+            if b.sprecher and not b.sprecher_im_text:
+                name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip()
             if name and self.figur_gehoert is not None:
                 try:
                     self.figur_gehoert(profil.id, name)

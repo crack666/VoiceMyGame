@@ -157,6 +157,7 @@ async function profilWaehlen(id) {
   if (!entwurf.bereiche.length) entwurf.bereiche = neuesProfil().bereiche;
   $("#profilname").value = entwurf.name || "";
   $("#getippt").checked = (bereich().stabil_bilder || 1) >= 2;
+  $("#name-vorn").checked = !!bereich().sprecher_im_text;
   letztePruefung = null;
   $("#ergebnis").textContent = "";
   zeichneMerkmale();
@@ -306,10 +307,14 @@ async function pruefen() {
   if (!bereich().text) throw new Error("Erst den Textbereich aufziehen");
   if (!bereich().merkmale.length) throw new Error("Erst ein Merkmal aufziehen");
   letztePruefung = await api("/api/pruefen", { profil: entwurfFuerServer() });
-  const b = letztePruefung.bereiche[0];
+  // Bei mehreren Bereichen (Pokémon: Dialogbox und Kampftext, #35) den zeigen, dessen Box da ist
+  const alle = letztePruefung.bereiche;
+  const b = alle.find((x) => x.box_da) || alle[0];
+  const welcher = alle.length > 1 ? `„${b.name}“: ` : "";
   letzterText = b.text;
-  $("#ergebnis").textContent = (b.box_da ? "Box erkannt: wird vorgelesen.\n"
-      : `Box NICHT erkannt, würde nicht vorgelesen: ${warumNicht(b.merkmale)}.\n`)
+  $("#ergebnis").textContent = (b.box_da ? `${welcher}Box erkannt: wird vorgelesen.\n`
+      : `${welcher}Box NICHT erkannt, würde nicht vorgelesen: ${warumNicht(b.merkmale)}.\n`)
+    + (b.sprecher ? `Name (wird nicht vorgelesen): ${b.sprecher}\n` : "")
     + `Text (${b.ocr_ms} ms): ${b.text || "(nichts erkannt)"}`;
   zeichneMerkmale();
 }
@@ -665,6 +670,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#galerie-keine").onclick = (e) => mitMeldung(e.target, () => galerieSpeichern(false));
   $("#galerie-pruefen").onclick = (e) => mitMeldung(e.target, galeriePruefen);
   $("#getippt").onchange = (e) => { bereich().stabil_bilder = e.target.checked ? 2 : 1; };
+  $("#name-vorn").onchange = (e) => { bereich().sprecher_im_text = e.target.checked; };
   $("#profilname").onchange = () => { if (entwurf.id === "neu") galerieLaden().catch((x) => melde(x.message)); };
   $("#aus").onclick = (e) => mitMeldung(e.target, async () => { await api("/api/aus", {}); zustand(); });
   $("#still").onclick = (e) => mitMeldung(e.target, () => api("/api/still", {}));
