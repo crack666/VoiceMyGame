@@ -43,10 +43,11 @@ stimmen:                                 # optional (Issue #18); fehlt es, spric
 | `text` | ja | Nur die Textzeilen. Der Namensreiter liegt außerhalb, so landet der Name nie im Vorlesetext. |
 | `merkmale` | ja, mindestens eins ohne `ausschluss` | Etwas, das nur bei echter Box an fester Stelle steht, etwa eine Rahmenlinie. Ein Merkmal kostet unter 1 ms je Bild. Arten und Ausschluss: § „Merkmal-Arten“. |
 | `sprecher` | nein | Ort des Namens. Er wird nie vorgelesen, aber mitgelesen (30–60 ms) und wählt die Stimme. Der Verlauf zeigt ihn. |
+| `sprecher_im_text` | nein, Standard aus | Der Name steht vorn im Text selbst, mit Doppelpunkt („Lukas: Hey …“, Pokémon, #35). Als Name gelten höchstens drei großgeschriebene Wörter vor dem Doppelpunkt („Prof. Eich“). Er wird vor dem Vergleich abgetrennt, nie vorgelesen, aber wie `sprecher` für die Stimme genommen und im Verlauf gezeigt. Statt `sprecher`, nicht zusätzlich: Ein fester Ausschnitt läse bei Zeilen ohne Namen deren Anfang („Klasse!“). In der Web-Oberfläche der Schalter „Der Name steht vorn im Text“. |
 | `stimmen` | nein | Stimme je Figur. Eine Stimme ist eine Datei `stimmen/<name>.wav`: `mann`, `frau`, `kind`, `alt`. Gesucht wird erst die Figur, ähnlich geschrieben reicht (85 %). Danach kommt das erste passende Muster, sonst `standard`. In der Web-Oberfläche (Abschnitt „Stimmen“, #33) lassen sich Figuren und Standardstimme überschreiben. Das landet in `profile/stimmen.json`, nicht im YAML, und gewinnt gegen das YAML. Beim Speichern des Profils bleibt `stimmen` im YAML erhalten. |
 | `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4), etwa Zelda: Dann kommt nur der fertige Text, etwa 1 s später. In der Web-Oberfläche der Schalter „Text wird getippt“. |
 
-Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox.
+Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox. Jeder lässt sich einzeln abschalten (§ „Antwortliste“, letzter Punkt). Darum lohnt es, Text, der nicht vorgelesen werden soll, in einen eigenen Bereich zu legen, auch wenn er in derselben Box steht: Pokémon trennt Gespräche und Meldungen („Ein wildes Rattfratz erscheint!“) am lila Rand der Meldungen, ein Ausschluss-Merkmal im einen Bereich, ein Pflicht-Merkmal im anderen (#35).
 
 ## Antwortliste: nur der gewählte Eintrag
 

@@ -16,6 +16,12 @@ from PIL import Image
 # Mittlere Abweichung (Grauwerte 0-255) zweier Fingerabdruecke, ab der eine Box als neu gilt.
 FINGERABDRUCK_SCHWELLE = 4.0
 FINGERABDRUCK_GROESSE = (64, 16)
+# Zusaetzlich neu, wenn so viele Zellen um mehr als ZELLE_STARK abweichen: Getippte Buchstaben und
+# kurze Meldungen aendern nur wenige Zellen, der Mittelwert bleibt unter 4 (Pokemon, #35). Gemessen
+# 15.12.2026 an allen Mitschnitten: gleicher Text hoechstens 2 solche Zellen, sobald der Mittelwert
+# unter 4 liegt; anderer Text bei Pokemon mindestens 10, bei Dragon Ball und Zelda ueber 60.
+FINGERABDRUCK_ZELLE_STARK = 35.0
+FINGERABDRUCK_ZELLEN = 5
 
 
 ARTEN = ("farbe", "kante")
@@ -61,6 +67,9 @@ class Bereich:
     sprecher: list[int] | None = None
     stabil_bilder: int = 1
     auswahl: Auswahl | None = None
+    # Der Name steht vorn im Text, mit Doppelpunkt („Lukas: Hey …“, Pokémon Let's Go, #35).
+    # Er wird abgetrennt: nie vorgelesen, aber wie sprecher fuer die Stimme genommen.
+    sprecher_im_text: bool = False
 
 
 @dataclass
@@ -95,7 +104,8 @@ class Profil:
                                  "das kein Ausschluss ist")
             bereiche.append(Bereich(name=b["name"], text=_rechteck(b["text"]), merkmale=merkmale,
                                     sprecher=_rechteck(b["sprecher"]) if b.get("sprecher") else None,
-                                    stabil_bilder=int(b.get("stabil_bilder", 1)), auswahl=auswahl))
+                                    stabil_bilder=int(b.get("stabil_bilder", 1)), auswahl=auswahl,
+                                    sprecher_im_text=bool(b.get("sprecher_im_text", False))))
         if not bereiche:
             raise ValueError("Profil ohne Bereich")
         for b in bereiche:
@@ -139,9 +149,22 @@ class Profil:
                 b.pop("stabil_bilder")
             if b["auswahl"] is None:
                 b.pop("auswahl")
+            if not b["sprecher_im_text"]:
+                b.pop("sprecher_im_text")
         if d["stimmen"] is None:
             d.pop("stimmen")
         return d
+
+
+_WORT = r"[A-ZÄÖÜ][\w-]*\.?"
+NAME_VORN = re.compile(rf"({_WORT}(?: {_WORT}){{0,2}}):\s+(\S.*)", re.S)
+
+
+def name_vorn(text: str) -> tuple[str, str]:
+    """Trennt einen Namen vorn im Text ab: „Lukas: Hey …“ -> („Lukas“, „Hey …“). Als Name gelten
+    hoechstens drei grossgeschriebene Woerter vor dem Doppelpunkt („Prof. Eich“), sonst ("", text)."""
+    m = NAME_VORN.fullmatch((text or "").strip())
+    return (m.group(1), m.group(2).strip()) if m else ("", text)
 
 
 def _namensform(name: str) -> str:
@@ -548,3 +571,12 @@ def abweichung(a: np.ndarray | None, b: np.ndarray | None) -> float:
     if a is None or b is None:
         return float("inf")
     return float(np.abs(a - b).mean())
+
+
+def gleich_aussehend(a: np.ndarray | None, b: np.ndarray | None) -> bool:
+    """Zeigt der Textbereich dasselbe? Kleine mittlere Abweichung und kaum eine Zelle, die sich
+    stark aendert; ein paar neue Buchstaben genuegen fuer "anders"."""
+    if a is None or b is None:
+        return False
+    d = np.abs(a - b)
+    return float(d.mean()) <= FINGERABDRUCK_SCHWELLE and int((d > FINGERABDRUCK_ZELLE_STARK).sum()) < FINGERABDRUCK_ZELLEN

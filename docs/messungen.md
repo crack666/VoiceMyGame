@@ -512,6 +512,60 @@ Der Browser dekodiert, schneidet und lädt hoch.
   Löschen nahm beides wieder weg.
 - **Nicht geprüft:** das Zählen gehörter Figuren am TV, weil der TV aus war. Ein Test deckt es ab.
 
+## 15.12.2026, 16:00–16:25 — Pokémon Let's Go, Pikachu! (Issue #35)
+
+Mitschnitt `aufnahmen/20261215-1601-pokemon` (nicht versioniert): 600 s im Takt 1,2 s über den
+Dienst, 498 verschiedene Bilder, alle von Hand gesichtet. Das Profil des Menschen von 15:52 las
+zwischen 15:52 und 16:00 keine einzige Box.
+
+- **Ursache 1, Boxfarbe:** Das Merkmal erwartete (236, 237, 234) mit Toleranz 40 und kam im
+  Spiel auf 0 %. Die Box ist halb durchsichtig. Gemessen:
+  - (201, 202, 199) auf der Route;
+  - (187, 200, 185) über dem dunklen Team-Bildschirm;
+  - (195, 210, 194) über dem blauen Pokédex.
+
+  Mitte (212, 220, 212) mit Toleranz 50 trifft alle drei.
+- **Ursache 2, Kampfbox:** Kampftext steht in einer eigenen Box, links unten (x 0–1440,
+  y 877–1080), mit einer blau-grünen Linie oben, (108, 140, 193) links. Das Profil kannte sie nicht.
+- **Ursache 3, getippter Text:** Das Spiel tippt Buchstabe für Buchstabe („Pikachu erhält 44 Erfa“).
+  Live las der Vorleser um 16:15 „Pikachu er“. Mit der alten Regel (mittlere Abweichung ≤ 4)
+  galten in diesem Mitschnitt 10 Paare mit verschiedenem Text als gleich, im Mittel nur
+  1,4–3,6 auseinander:
+  - getippter Text gegen den fertigen;
+  - zwei Level-Meldungen direkt nacheinander, Mittel 1,8.
+- **Neue Regel** (mittlere Abweichung ≤ 4 und weniger als 5 Zellen über 35, `fp_messen.py` im
+  Container, Text per Erkennung verglichen):
+
+  | Mitschnitt | Paare gleich / anders | alt: anders als gleich | neu: anders als gleich | gleich als neu (alt = neu) |
+  |---|---|---|---|---|
+  | Pokémon 20261215-1601 | 65 / 26 | 10 | 0 | 1 |
+  | Dragon Ball 20261213-163154 | 120 / 3 | 0 | 0 | 3 |
+  | Zelda 20261213-225103 | 186 / 5 | 0 | 0 | 2 |
+  | Zelda 20261213-230958 | 202 / 10 | 0 | 0 | 62 |
+
+  Gleicher Text mit Mittel ≤ 4 hatte höchstens 2 Zellen über 35, anderer Text mindestens 10.
+  Die 62 bei Zelda sind Bilder, in denen der Hintergrund durch die Box scheint (Mittel über 4).
+  Der Textvergleich danach fängt sie ab.
+- **Treffer der Merkmale:** Im ganzen Mitschnitt wird jede Box erkannt, und es gibt keinen Fehlgriff.
+  - Ausgeschlossen werden:
+    - graue Übergänge;
+    - das Beutel-Menü;
+    - der gelbe Beutel;
+    - die Pokémon-Bildschirme;
+    - der Pokédex.
+  - Meldungen haben rechts einen lila Rand (153, 127, 195, x 1544–1552). Gespräche haben dort
+    Weiß (202–212).
+  - 34 Bilder liegen als Galerie in `testdaten/pokemongopikachu`.
+- **Erkennung (RapidOCR im Container):** 24 Bilder, alle Sätze richtig, 36–347 ms. Beispiele:
+  - „Pokémon-Trainer Lukas setzt Evoli ein!“
+  - „Soll eine bekannte Attacke durch Doppelkick ersetzt werden?“
+  - „Klasse! Nidoran wurde gefangen!“
+- **Weiter-Ball, nicht genutzt:** Unter fertigem Gesprächstext wippt rechts ein gelber Pokéball
+  (152, 140, 54) zwischen y 966 und 1027 (x 1486–1522). In diesem Rechteck kommt er auf
+  0,31–0,35 bei 4 fertigen Boxen und auf 0,0 bei 3 getippten. Als Pflicht-Merkmal würde er
+  Halbsätze sicher ausschließen. Er fehlt aber vermutlich bei Ja/Nein-Fragen, und die
+  neue Regel reicht im Mitschnitt. Meldungen und Kampfbox haben keinen solchen Ball.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

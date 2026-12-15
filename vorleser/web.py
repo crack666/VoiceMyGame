@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from .ablauf import Sprecher, Vorleser, jpeg_zu_rgb
 from .galerie import Galerie, galerie_pruefen
 from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, kante_vorschlag,
-                     merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, namensform, slug,
+                     merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, name_vorn, namensform, slug,
                      stimme_mit_grund)
 from .stimmablage import Stimmablage, StimmFehler, als_wav
 from .tv import TvFehler
@@ -182,8 +182,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             t0 = time.perf_counter()
             rechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
             text = dienst.ocr.lies(ausschnitt(rgb, rechteck, profil)) if rechteck else ""
+            name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
             bereiche.append({"name": b.name, "merkmale": merkmale_pruefen(rgb, b, profil),
-                             "box_da": box_da(rgb, b, profil), "text": text,
+                             "box_da": box_da(rgb, b, profil), "text": text, "sprecher": name or None,
                              "ocr_ms": round((time.perf_counter() - t0) * 1000)})
         return {"bereiche": bereiche}
 
