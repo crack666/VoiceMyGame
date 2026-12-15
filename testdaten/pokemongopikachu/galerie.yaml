@@ -11,14 +11,30 @@
   erwartet: Kampftext
   aufgenommen: '2026-12-15 16:00:23'
   notiz: Pokemon-Trainer Lukas setzt Evoli ein! (Mitschnitt 20261215-1601-pokemon/0010)
+- bild: 20261215-160110.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:01:10'
+  notiz: Pikachu erhaelt 44 Erfa, Text noch beim Tippen (Mitschnitt 20261215-1601-pokemon/0049)
 - bild: 20261215-160111.jpg
   erwartet: Kampftext
   aufgenommen: '2026-12-15 16:01:11'
   notiz: Pikachu erhaelt 44 Erfahrungspunkte! (Mitschnitt 20261215-1601-pokemon/0050)
+- bild: 20261215-160117.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:01:17'
+  notiz: Pikachu erreicht Lv. 9!, steht (Mitschnitt 20261215-1601-pokemon/0055)
+- bild: 20261215-160118.jpg
+  erwartet: Kampftext
+  aufgenommen: '2026-12-15 16:01:18'
+  notiz: Pikachu erreicht Lv. 9!, Bild danach, gleicher Text (Mitschnitt 20261215-1601-pokemon/0056)
 - bild: 20261215-160134.jpg
   erwartet: Kampftext
   aufgenommen: '2026-12-15 16:01:34'
   notiz: Frage nach der Attacke, mit Ja/Nein daneben (Mitschnitt 20261215-1601-pokemon/0069)
+- bild: 20261215-160208.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-15 16:02:08'
+  notiz: Lukas, Text noch beim Tippen (So, hoff) (Mitschnitt 20261215-1601-pokemon/0097)
 - bild: 20261215-160210.jpg
   erwartet: Dialogbox
   aufgenommen: '2026-12-15 16:02:10'
@@ -28,25 +44,34 @@
   aufgenommen: '2026-12-15 16:02:22'
   notiz: 'Grauer Uebergang (201, 201, 201): passt auf jede Boxfarbe (Mitschnitt 20261215-1601-pokemon/0109)'
 - bild: 20261215-160240.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:02:40'
   notiz: Klasse! Nidoran wurde gefangen, Box ueber Gras (Mitschnitt 20261215-1601-pokemon/0124)
 - bild: 20261215-160247.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:02:47'
   notiz: 24 Erfahrungspunkte ueber dem dunklen Team-Bildschirm, Box (187, 200, 185)
     (Mitschnitt 20261215-1601-pokemon/0130)
+- bild: 20261215-160257.jpg
+  erwartet: Meldungen
+  aufgenommen: '2026-12-15 16:02:57'
+  notiz: Habitak erreicht Lv. 6! direkt vor der naechsten Meldung (Mitschnitt 20261215-1601-pokemon/0138)
+- bild: 20261215-160258.jpg
+  erwartet: Meldungen
+  aufgenommen: '2026-12-15 16:02:58'
+  notiz: 'Myrapla erreicht Lv. 7!: Mittelwert zum Vorbild nur 1,8, trotzdem neu (Mitschnitt
+    20261215-1601-pokemon/0139)'
 - bild: 20261215-160307.jpg
   erwartet: null
   aufgenommen: '2026-12-15 16:03:07'
   notiz: 'Pokedex nach dem Fang: blaue Linie und heller Fuss, aber keine Box (Mitschnitt
     20261215-1601-pokemon/0147)'
 - bild: 20261215-160330.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:03:30'
   notiz: Ein wildes Rattfratz erscheint (Mitschnitt 20261215-1601-pokemon/0166)
 - bild: 20261215-160400.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:04:00'
   notiz: Du hast Rat... ueber dem blauen Pokedex, Text noch beim Tippen (Mitschnitt
     20261215-1601-pokemon/0191)
@@ -55,12 +80,12 @@
   aufgenommen: '2026-12-15 16:04:13'
   notiz: Grauer Uebergang (209, 209, 209) (Mitschnitt 20261215-1601-pokemon/0202)
 - bild: 20261215-160450.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:04:50'
   notiz: Du hast Nidoran in deiner Pokemon-Box gelag..., ueber dem Pokedex (Mitschnitt
     20261215-1601-pokemon/0231)
 - bild: 20261215-160614.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:06:14'
   notiz: Willst du es aufgeben, das Pokemon zu fangen? (Mitschnitt 20261215-1601-pokemon/0300)
 - bild: 20261215-160619.jpg
@@ -102,7 +127,7 @@
   aufgenommen: '2026-12-15 16:08:22'
   notiz: Rattfratz erreicht Lv. 7! mit Werte-Tafel (Mitschnitt 20261215-1601-pokemon/0407)
 - bild: 20261215-160849.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:08:49'
   notiz: Waehle Beeren aus deinem Beutel aus (Mitschnitt 20261215-1601-pokemon/0429)
 - bild: 20261215-160854.jpg
@@ -118,6 +143,6 @@
   aufgenommen: '2026-12-15 16:09:22'
   notiz: Beutel beim Einblenden, Fuss heller (218) (Mitschnitt 20261215-1601-pokemon/0457)
 - bild: 20261215-161009.jpg
-  erwartet: Dialogbox
+  erwartet: Meldungen
   aufgenommen: '2026-12-15 16:10:09'
   notiz: 47 Erfahrungspunkte erhalten! ueber dem Team-Bildschirm (Mitschnitt 20261215-1601-pokemon/0496)
