@@ -278,7 +278,8 @@ class Vorleser:
                     self.schritt(rgb)
                     self.letzte_takt_ms = round((self.uhr() - t0) * 1000)
             except TvFehler as e:
-                self.status = f"TV: {e}"
+                # Ist der Kanal weg, nennt die Fernseher-Kachel den Grund schon (#29).
+                self.status = "wartet auf den Fernseher" if not self.tv.verbunden else f"Fernseher: {e}"
             except Exception as e:  # noqa: BLE001 - die Schleife darf nicht sterben
                 log.exception("Fehler im Takt")
                 self.status = f"Fehler: {e}"

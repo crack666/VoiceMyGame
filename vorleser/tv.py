@@ -26,6 +26,33 @@ class TvFehler(RuntimeError):
     pass
 
 
+# ssh meldet den Grund als letzte Zeile auf stderr, etwa
+# "ssh: connect to host 192.168.178.59 port 22: Connection timed out" (gemessen 15.12.2026, TV aus).
+SSH_GRUENDE = [
+    (("Connection timed out", "No route to host", "Host is down", "Network is unreachable"),
+     "aus oder im Standby"),
+    (("Connection refused",), "an, aber ohne SSH (Root-Zugang nach einem Update weg?)"),
+    (("Permission denied",), "SSH-Schlüssel abgelehnt"),
+    (("Could not resolve hostname",), "Adresse unbekannt, VORLESER_TV in .env prüfen"),
+]
+
+
+def verbindungsgrund(e: Exception) -> str:
+    """Kurzer Grund in Alltagssprache statt des ganzen ssh-Aufrufs (Issue #29)."""
+    if isinstance(e, subprocess.TimeoutExpired):
+        return f"antwortet nicht (keine Antwort in {e.timeout:.0f} s)"
+    if not isinstance(e, subprocess.CalledProcessError):
+        return str(e)
+    roh = e.stderr.decode("utf-8", "replace") if isinstance(e.stderr, bytes) else (e.stderr or "")
+    zeilen = [z.strip() for z in roh.splitlines() if z.strip()]
+    zeile = zeilen[-1] if zeilen else ""
+    ursache = zeile.rsplit(": ", 1)[-1] if zeile else f"ssh endete mit {e.returncode}"
+    for muster, grund in SSH_GRUENDE:
+        if any(m in zeile for m in muster):
+            return f"{grund} ({ursache})"
+    return f"nicht erreichbar ({ursache})"
+
+
 class TvKanal:
     """Thread-sicher. Baut den Kanal bei Bedarf neu auf (hoechstens alle 5 s ein Versuch).
 
@@ -65,7 +92,7 @@ class TvKanal:
                 self._verbinde()
                 self.letzter_fehler = None
             except Exception as e:
-                self.letzter_fehler = f"TV nicht erreichbar: {e}"
+                self.letzter_fehler = verbindungsgrund(e)
                 self._beende()
                 raise TvFehler(self.letzter_fehler) from e
 
