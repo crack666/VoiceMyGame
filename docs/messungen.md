@@ -494,6 +494,24 @@ die Lücken zwischen den Einträgen (Boden) 90–108. Die anderen Einträge habe
 - Zwei Boxen, die nur je ein Bild lang standen („So spät am Tag…“, „Willkommen in unserem
   Stall…“), blieben ungelesen. Das ist der Preis von `stabil_bilder: 2`.
 
+## 15.12.2026, 13:10–13:17 — Eigene Stimme über die Web-Oberfläche (Issue #33)
+
+Am Container, TV aus, Vorlesen aus. Als Probe diente ein Satz der Grundstimme `frau`, den die
+Seite selbst über `probe.wav` erzeugt hat (7,7 s). Danach lief der Weg wie bei einer echten Datei:
+Der Browser dekodiert, schneidet und lädt hoch.
+
+- **Ausschnitt** 0,5–7,0 s: gespeichert als WAV 24 kHz mono 16 bit, 6,5 s, Spitze 0,9, RMS 0,071.
+- **Hochladen und Einlesen durch Pocket:** 1,06 s vom Klick bis „bereit“.
+- **Probe im Browser:**
+  - 1,6 s Ton in 0,35 s.
+  - Die erste Probe, 7,7 s Ton mit `frau`, brauchte 3,2 s.
+- **Verständlich:** Whisper large-v3-turbo (CPU, int8) las die Probe mit der hochgeladenen Stimme
+  wortgenau zurück: „Hallo, ich bin Bulma. Kommst du mit zur Capsule-Korporation? Ich habe dort
+  etwas gebaut.“
+- **Neustart:** Stimme und Zuordnung (Bulma → `test-probe`) waren danach noch da.
+  Löschen nahm beides wieder weg.
+- **Nicht geprüft:** das Zählen gehörter Figuren am TV, weil der TV aus war. Ein Test deckt es ab.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

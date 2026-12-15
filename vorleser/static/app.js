@@ -60,6 +60,9 @@ const VERLAUF_TEXT = {
   pausiert: (e) => `pausiert: ${e.grund}`,
   leer: () => "Box ohne erkennbaren Text",
   bereich: (e) => `${e.bereich} ${e.an ? "wird wieder" : "wird nicht mehr"} vorgelesen (${e.profil})`,
+  stimme: (e) => e.neu ? `Stimme ${e.name} hochgeladen (${e.sekunden} s)` : `Stimme ${e.name} gelöscht`,
+  zuordnung: (e) => e.figur ? `${e.figur} spricht ${e.stimme ? "mit " + e.stimme : "wieder automatisch"} (${e.profil})`
+                            : `Standardstimme ${e.stimme || "wie im Profil"} (${e.profil})`,
 };
 
 async function zustand() {
@@ -86,6 +89,7 @@ async function zustand() {
     document.querySelectorAll("#profilknoepfe button").forEach((b) =>
       b.classList.toggle("aktiv", !!z.aktiv && z.aktiv.id === b.dataset.id));
     zeichneBereichschalter(z.aktiv);
+    stimmenNachVerlauf(z);
   } catch (e) {
     kachel("vorlesen", "Dienst nicht erreichbar", "warn");
   }
@@ -139,7 +143,13 @@ async function profileLaden(waehle) {
   if (!liste.length) knoepfe.textContent = "Noch kein Profil gespeichert.";
   wahl.append(new Option("+ Neues Profil", "neu"));
   wahl.value = waehle || (liste[0] ? liste[0].id : "neu");
+  const sp = $("#stimmprofil"), vorher = sp.value;
+  sp.innerHTML = "";
+  for (const p of liste) sp.append(new Option(p.name, p.id));
+  const aktiv = liste.find((p) => p.aktiv);
+  sp.value = liste.some((p) => p.id === vorher) ? vorher : (aktiv || liste[0] || {}).id || "";
   await profilWaehlen(wahl.value);
+  await stimmenLaden().catch((e) => melde(e.message));
 }
 
 async function profilWaehlen(id) {
@@ -419,6 +429,227 @@ async function speichern() {
   await profileLaden(p.id);
 }
 
+// --- Stimmen je Figur (Issue #33) ---
+
+let stimmen = [];          // [{name, herkunft, sekunden, geladen}]
+let zuordnung = null;      // Antwort von /api/zuordnung/<profil>
+let probeAudio = null;
+let quelle = null;         // dekodierte Datei fuer den Upload
+let letzterVerlauf = "";
+
+const herkunftText = { figur: "Profil", muster: "Profil, Muster", standard: "Standard", eigen: "eigene Wahl", dienst: "Standard" };
+
+async function stimmenLaden() {
+  stimmen = (await api("/api/stimmen")).stimmen;
+  zeichneStimmliste();
+  await zuordnungLaden();
+}
+
+async function zuordnungLaden() {
+  const pid = $("#stimmprofil").value;
+  zuordnung = pid ? await api("/api/zuordnung/" + pid) : null;
+  zeichneZuordnung();
+}
+
+function stimmAuswahl(wert, leerText) {
+  const sel = document.createElement("select");
+  sel.append(new Option(leerText, ""));
+  for (const s of stimmen) sel.append(new Option(s.herkunft === "eigen" ? `${s.name} (eigene)` : s.name, s.name));
+  sel.value = wert || "";
+  return sel;
+}
+
+function probeHoeren(name) {
+  if (probeAudio) probeAudio.pause();
+  const text = $("#probesatz").value.trim();
+  probeAudio = new Audio(`/api/stimmen/${encodeURIComponent(name)}/probe.wav?text=${encodeURIComponent(text)}`);
+  probeAudio.onerror = () => melde("Probe ging nicht (Stimme belegt oder noch nicht geladen)");
+  melde(`Probe mit ${name} wird erzeugt …`);
+  probeAudio.play().catch(() => {});
+}
+
+function hoerknopf(name) {
+  const b = document.createElement("button");
+  b.textContent = "▶";
+  b.title = `Probe mit ${name} im Browser anhören`;
+  b.onclick = () => probeHoeren(name);
+  return b;
+}
+
+async function zuordnen(daten) {
+  zuordnung = await api("/api/zuordnung/" + $("#stimmprofil").value, daten);
+  zeichneZuordnung();
+}
+
+function zeichneZuordnung() {
+  const tbody = $("#figuren tbody");
+  tbody.innerHTML = "";
+  const std = $("#standardstimme");
+  std.replaceWith(Object.assign(stimmAuswahl(zuordnung && zuordnung.standard_eigen,
+    `wie im Profil (${(zuordnung && (zuordnung.standard_profil || zuordnung.standard)) || "–"})`), { id: "standardstimme" }));
+  $("#standardstimme").onchange = (e) => mitMeldung(e.target, async () => {
+    await zuordnen({ standard: true, stimme: e.target.value || null });
+    melde(`Standardstimme: ${e.target.value || "wie im Profil"}`);
+  });
+  if (!zuordnung) return;
+  if (!zuordnung.figuren.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="4" class="leise">Noch keine Figur gehört. Beim Vorlesen werden die Namen hier gesammelt.</td>`;
+    tbody.append(tr);
+  }
+  for (const f of zuordnung.figuren) {
+    const tr = document.createElement("tr");
+    const name = document.createElement("td");
+    name.textContent = f.name;
+    if (f.zuletzt) name.title = `zuletzt ${f.zuletzt}`;
+    const anzahl = document.createElement("td");
+    anzahl.className = "leise";
+    anzahl.textContent = f.anzahl ? `${f.anzahl}×` : "–";
+    const wahl = document.createElement("td");
+    const sel = stimmAuswahl(f.eigen, `automatisch: ${f.stimme} (${herkunftText[f.grund === "eigen" ? "figur" : f.grund] || f.grund})`);
+    if (f.eigen) sel.querySelector("option").textContent = "automatisch (wie im Profil)";
+    sel.onchange = () => mitMeldung(sel, async () => {
+      await zuordnen({ figur: f.name, stimme: sel.value || null });
+      melde(`${f.name}: ${sel.value || "automatisch"}`);
+    });
+    wahl.append(sel);
+    const hoer = document.createElement("td");
+    hoer.append(hoerknopf(f.stimme));
+    tr.append(name, anzahl, wahl, hoer);
+    tbody.append(tr);
+  }
+}
+
+function zeichneStimmliste() {
+  const neuWahl = $("#neue-figur-stimme"), vorher = neuWahl.value;
+  neuWahl.innerHTML = "";
+  for (const s of stimmen) neuWahl.append(new Option(s.herkunft === "eigen" ? `${s.name} (eigene)` : s.name, s.name));
+  if (stimmen.some((s) => s.name === vorher)) neuWahl.value = vorher;
+  const box = $("#stimmliste");
+  box.innerHTML = "";
+  for (const s of stimmen) {
+    const el = document.createElement("span");
+    el.className = "stimme " + s.herkunft;
+    const text = document.createElement("span");
+    text.textContent = s.name;
+    const info = document.createElement("span");
+    info.className = "leise";
+    info.textContent = `${s.herkunft === "eigen" ? "eigene" : "Grundstimme"}${s.sekunden ? ", " + String(s.sekunden).replace(".", ",") + " s" : ""}${s.geladen ? "" : ", nicht geladen"}`;
+    el.append(text, info, hoerknopf(s.name));
+    if (s.herkunft === "eigen") {
+      const weg = document.createElement("button");
+      weg.textContent = "✕";
+      weg.title = "Eigene Stimme löschen";
+      weg.onclick = () => mitMeldung(weg, async () => {
+        if (!confirm(`Stimme ${s.name} löschen? Figuren mit dieser Stimme sprechen dann wieder automatisch.`)) return;
+        await api("/api/stimmen/" + encodeURIComponent(s.name), undefined, "DELETE");
+        melde(`Stimme ${s.name} gelöscht`);
+        await stimmenLaden();
+      });
+      el.append(weg);
+    }
+    box.append(el);
+  }
+}
+
+// Neue Figuren erscheinen, sobald sie vorgelesen werden; nicht neu zeichnen, solange eine Auswahl offen ist.
+function stimmenNachVerlauf(z) {
+  const neu = z.verlauf.find((e) => e.art === "vorgelesen" && e.sprecher);
+  const stand = neu ? neu.zeit + neu.sprecher : "";
+  if (stand === letzterVerlauf || !zuordnung || !z.aktiv || z.aktiv.id !== zuordnung.id) return;
+  if (document.activeElement && document.activeElement.closest("#stimmen-teil select")) return;
+  letzterVerlauf = stand;
+  zuordnungLaden().catch(() => {});
+}
+
+// Upload: Der Browser dekodiert jedes Format, das er abspielen kann, schneidet ab/bis aus und
+// schickt WAV 24 kHz mono 16 bit. So braucht der Dienst weder ffmpeg noch soundfile.
+const RATE = 24000;
+
+async function dateiDekodieren(datei) {
+  const ctx = new AudioContext();
+  try { return await ctx.decodeAudioData(await datei.arrayBuffer()); }
+  catch (e) { throw new Error("Diese Datei kann der Browser nicht lesen"); }
+  finally { ctx.close(); }
+}
+
+async function ausschnittAlsWav() {
+  if (!quelle) throw new Error("Erst eine Datei wählen");
+  const ab = Math.max(0, Number($("#stimm-ab").value) || 0);
+  const bis = Math.min(quelle.duration, Number($("#stimm-bis").value) || quelle.duration);
+  const dauer = Math.min(30, bis - ab);
+  if (!(dauer >= 2)) throw new Error("Der Ausschnitt muss mindestens 2 s lang sein");
+  const off = new OfflineAudioContext(1, Math.ceil(dauer * RATE), RATE);
+  const src = off.createBufferSource();
+  src.buffer = quelle;
+  src.connect(off.destination);
+  src.start(0, ab, dauer);
+  const daten = (await off.startRendering()).getChannelData(0);
+  let spitze = 0;
+  for (const x of daten) spitze = Math.max(spitze, Math.abs(x));
+  const faktor = spitze > 0 ? 0.9 / spitze : 1;  // auf einheitliche Lautstaerke
+  const n = daten.length, puffer = new ArrayBuffer(44 + n * 2), v = new DataView(puffer);
+  const schreib = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  schreib(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); schreib(8, "WAVE"); schreib(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true);
+  v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  schreib(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, daten[i] * faktor)) * 32767, true);
+  return { wav: new Blob([puffer], { type: "audio/wav" }), dauer };
+}
+
+function dauerHinweis(dauer) {
+  const d = dauer.toFixed(1).replace(".", ",");
+  if (dauer < 5) return `Ausschnitt ${d} s: unter 5 s wird die Stimme ungenauer.`;
+  if (dauer > 15) return `Ausschnitt ${d} s: über 15 s wird es nicht besser, nur das Einlesen dauert länger.`;
+  return `Ausschnitt ${d} s: passt.`;
+}
+
+async function stimmdateiGewaehlt() {
+  const datei = $("#stimmdatei").files[0];
+  quelle = null;
+  if (!datei) return;
+  $("#stimm-info").textContent = "Datei wird gelesen …";
+  quelle = await dateiDekodieren(datei);
+  if (!$("#stimmname").value.trim()) $("#stimmname").value = slug(datei.name.replace(/\.[^.]+$/, "")).slice(0, 32);
+  $("#stimm-ab").value = 0;
+  $("#stimm-bis").value = Math.min(quelle.duration, 15).toFixed(1);
+  $("#stimm-info").textContent = `Datei: ${quelle.duration.toFixed(1).replace(".", ",")} s. `
+    + "Mit ab/bis ein Stück wählen, in dem nur diese Stimme spricht, und es anhören. "
+    + dauerHinweis(Math.min(quelle.duration, 15));
+}
+
+async function ausschnittAnhoeren() {
+  const { wav, dauer } = await ausschnittAlsWav();
+  if (probeAudio) probeAudio.pause();
+  probeAudio = new Audio(URL.createObjectURL(wav));
+  probeAudio.play().catch(() => {});
+  $("#stimm-info").textContent = dauerHinweis(dauer);
+}
+
+async function stimmeHochladen() {
+  const name = slug($("#stimmname").value.trim()).slice(0, 32);
+  if (!$("#stimmname").value.trim()) throw new Error("Bitte einen Namen für die Stimme eingeben");
+  const { wav, dauer } = await ausschnittAlsWav();
+  $("#stimm-info").textContent = `Wird hochgeladen und eingelesen (${dauer.toFixed(1).replace(".", ",")} s) …`;
+  const r = await fetch("/api/stimmen/" + encodeURIComponent(name), { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav });
+  const inhalt = await r.json().catch(() => ({}));
+  if (!r.ok) { $("#stimm-info").textContent = ""; throw new Error(inhalt.detail || r.statusText); }
+  $("#stimm-info").textContent = `Stimme ${name} ist bereit. Jetzt oben einer Figur zuordnen.`;
+  melde(`Stimme ${name} bereit`);
+  await stimmenLaden();
+}
+
+async function figurHinzufuegen() {
+  const name = $("#neue-figur").value.trim();
+  if (!name) throw new Error("Bitte den Namen der Figur eingeben, so wie er im Spiel steht");
+  const stimme = $("#neue-figur-stimme").value;
+  if (!stimme) throw new Error("Keine Stimme geladen");
+  await zuordnen({ figur: name, stimme });
+  $("#neue-figur").value = "";
+  melde(`${name} spricht mit ${stimme}`);
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   leinwandEinrichten();
   $("#screenshot").onclick = (e) => mitMeldung(e.target, screenshotHolen);
@@ -438,6 +669,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#aus").onclick = (e) => mitMeldung(e.target, async () => { await api("/api/aus", {}); zustand(); });
   $("#still").onclick = (e) => mitMeldung(e.target, () => api("/api/still", {}));
   $("#profilwahl").onchange = (e) => profilWaehlen(e.target.value).catch((x) => melde(x.message));
+  $("#stimmprofil").onchange = () => zuordnungLaden().catch((x) => melde(x.message));
+  $("#figur-dazu").onclick = (e) => mitMeldung(e.target, figurHinzufuegen);
+  $("#stimmdatei").onchange = () => stimmdateiGewaehlt().catch((x) => { $("#stimm-info").textContent = ""; melde(x.message); });
+  $("#stimm-anhoeren").onclick = (e) => mitMeldung(e.target, ausschnittAnhoeren);
+  $("#stimm-hochladen").onclick = (e) => mitMeldung(e.target, stimmeHochladen);
   document.querySelectorAll("input[name=werkzeug]").forEach((r) => (r.onchange = zeichne));
   try { await profileLaden(); } catch (e) { melde(e.message); }
   zeichne();

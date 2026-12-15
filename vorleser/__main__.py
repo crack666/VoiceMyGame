@@ -10,6 +10,7 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_GALERIE      Ordner der Galerien je Spiel, testdaten/<profil>/ (<repo>/testdaten)
     VORLESER_STIMMEN      Ordner der Stimmvorlagen, je Datei <name>.wav eine Stimme (<repo>/stimmen)
     VORLESER_STANDARDSTIMME  Stimme, wenn das Profil keine festlegt (mann)
+    VORLESER_EIGENE_STIMMEN  Ordner fuer Stimmen aus der Web-Oberflaeche, gitignored (<repo>/eigene-stimmen)
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
     VORLESER_EINGANG      Vorlesen nur, wenn die Vordergrund-App so beginnt; leer = immer
                           (com.webos.app.hdmi)
@@ -25,6 +26,7 @@ import uvicorn
 
 from .galerie import Galerie
 from .profil import Profilablage
+from .stimmablage import Stimmablage
 from .tv import TvKanal
 from .web import Dienst, erzeuge_app
 
@@ -49,6 +51,7 @@ def aus_env_datei(name: str, datei: Path = REPO / ".env") -> str | None:
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     stimmen = Path(os.environ.get("VORLESER_STIMMEN", REPO / "stimmen"))
+    eigene_stimmen = Path(os.environ.get("VORLESER_EIGENE_STIMMEN", REPO / "eigene-stimmen"))
     standardstimme = os.environ.get("VORLESER_STANDARDSTIMME", "mann")
 
     def ocr_fabrik():
@@ -57,7 +60,7 @@ def main():
 
     def stimme_fabrik():
         from .stimme import PocketStimme
-        return PocketStimme(stimmen, standardstimme)
+        return PocketStimme(stimmen, standardstimme, eigene_stimmen)
 
     tv_ziel = aus_env_datei("VORLESER_TV")
     if not tv_ziel:
@@ -67,7 +70,8 @@ def main():
     dienst = Dienst(tv, Profilablage(Path(os.environ.get("VORLESER_PROFILE", REPO / "profile"))),
                     ocr_fabrik, stimme_fabrik, takt=float(os.environ.get("VORLESER_TAKT", "1.0")),
                     eingang_praefix=os.environ.get("VORLESER_EINGANG", "com.webos.app.hdmi"),
-                    galerie=Galerie(Path(os.environ.get("VORLESER_GALERIE", REPO / "testdaten"))))
+                    galerie=Galerie(Path(os.environ.get("VORLESER_GALERIE", REPO / "testdaten"))),
+                    stimmablage=Stimmablage(stimmen, eigene_stimmen))
     dienst.lade_modelle()
     try:
         uvicorn.run(erzeuge_app(dienst), host="0.0.0.0", port=int(os.environ.get("VORLESER_PORT", "8770")),

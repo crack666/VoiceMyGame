@@ -43,7 +43,7 @@ stimmen:                                 # optional (Issue #18); fehlt es, spric
 | `text` | ja | Nur die Textzeilen. Der Namensreiter liegt außerhalb, so landet der Name nie im Vorlesetext. |
 | `merkmale` | ja, mindestens eins ohne `ausschluss` | Etwas, das nur bei echter Box an fester Stelle steht, etwa eine Rahmenlinie. Ein Merkmal kostet unter 1 ms je Bild. Arten und Ausschluss: § „Merkmal-Arten“. |
 | `sprecher` | nein | Ort des Namens. Er wird nie vorgelesen, aber mitgelesen (30–60 ms) und wählt die Stimme. Der Verlauf zeigt ihn. |
-| `stimmen` | nein | Stimme je Figur. Eine Stimme ist eine Datei `stimmen/<name>.wav`: `mann`, `frau`, `kind`, `alt`. Gesucht wird erst die Figur, ähnlich geschrieben reicht (85 %). Danach kommt das erste passende Muster, sonst `standard`. Die Web-Oberfläche bearbeitet `stimmen` nicht, behält es aber beim Speichern. |
+| `stimmen` | nein | Stimme je Figur. Eine Stimme ist eine Datei `stimmen/<name>.wav`: `mann`, `frau`, `kind`, `alt`. Gesucht wird erst die Figur, ähnlich geschrieben reicht (85 %). Danach kommt das erste passende Muster, sonst `standard`. In der Web-Oberfläche (Abschnitt „Stimmen“, #33) lassen sich Figuren und Standardstimme überschreiben. Das landet in `profile/stimmen.json`, nicht im YAML, und gewinnt gegen das YAML. Beim Speichern des Profils bleibt `stimmen` im YAML erhalten. |
 | `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4), etwa Zelda: Dann kommt nur der fertige Text, etwa 1 s später. In der Web-Oberfläche der Schalter „Text wird getippt“. |
 
 Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox.

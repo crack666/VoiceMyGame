@@ -9,11 +9,13 @@ hier nennt ihr Datum und ihren Abschnitt dort.
 - **Pocket-TTS 4.0.1** (Kyutai), Modell `german`, int8, auf der CPU. Entscheidung des
   Menschen am 13.12.2026, Begründung in `docs/02-tradeoffs.md` § Gewählt.
 - **Vier Grundstimmen** in `stimmen/` (Issue #18):
-  - `mann`: ein mit Piper gerenderter Thorsten-Satz (Thorsten-Voice, CC0).
-  - `frau`, `kind`, `alt`: entworfen mit OmniVoice am 13.12.2026, je 8,4–8,7 s.
+  - `mann`: ein mit Piper gerenderter Thorsten-Satz (Thorsten-Voice, CC0), 4,9 s.
+  - `frau`, `kind`, `alt`: entworfen mit OmniVoice am 13.12.2026, je 8,7 s.
+- **Eigene Stimmen** aus der Web-Oberfläche liegen in `eigene-stimmen/` (gitignored, #33).
 - **Welche Figur welche Stimme bekommt**, legt das Spielprofil fest (`stimmen:` in
-  `docs/03-spielprofil.md`). In Dragon Ball klappte die Zuordnung über den mitgelesenen
-  Namen laut dem Menschen „schon recht gut“ (15.12.2026).
+  `docs/03-spielprofil.md`). In der Web-Oberfläche lässt sich das je Figur überschreiben.
+  In Dragon Ball klappte die Zuordnung über den mitgelesenen Namen laut dem Menschen
+  „schon recht gut“ (15.12.2026).
 
 ## Engines im Vergleich
 
@@ -106,7 +108,7 @@ Pocket setzt die Probe fort. Wie gut eine Stimme wird, entscheidet deshalb die P
   - Pocket nimmt höchstens die ersten 30 s.
   - Längere Proben machen das Einlesen langsamer, die Stimme aber nicht besser. Der Zustand
     der Stimme wird einmal beim Start berechnet, in Jarvis 4–8 s je Stimme auf einem Kern.
-  - Die Grundstimmen hier sind 8,4–8,7 s lang.
+  - Die Grundstimmen hier sind 4,9 s (`mann`) und 8,7 s lang.
 - **Nur eine Stimme**, ohne Musik, Geräusche oder Hall. Spielmusik unter der Probe klont
   Pocket mit.
 - **Ganze Wörter am Ende.** Stille am Ende schneidet Pocket selbst ab und hängt 80 ms Pause
@@ -115,11 +117,39 @@ Pocket setzt die Probe fort. Wie gut eine Stimme wird, entscheidet deshalb die P
   Kampfschrei ergibt Geschrei.
 - **Deutsch, wenn möglich.** Eine englische oder japanische Probe bringt vermutlich ihren
   Akzent mit; gemessen ist das nicht.
-- **Datei:** WAV mit 16 bit, Abtastrate egal (Pocket rechnet auf 24 kHz um), Stereo wird
-  gemittelt. MP3 und andere Formate liest Pocket nur mit `soundfile`, das im Container
-  fehlt.
+- **Datei:** In der Web-Oberfläche geht alles, was der Browser abspielen kann (MP3, M4A,
+  WAV, die meisten Videos). Der Browser schneidet den Ausschnitt und schickt WAV 24 kHz mono
+  16 bit, auf einheitliche Lautstärke gebracht. Pocket selbst liest nur WAV mit 16 bit; für
+  MP3 bräuchte es `soundfile`, das im Container fehlt.
 - **Erwartung:** Pocket trifft Stimmfarbe und Tonlage, nicht die Person.
 - **Private Proben** (Issue #19) kommen nie ins Repo.
+
+## Eigene Stimmen in der Web-Oberfläche
+
+Abschnitt „Stimmen“ der Seite (Issue #33):
+
+1. Oben das Spiel wählen. Die Tabelle zeigt alle Figuren, die schon vorgelesen wurden (die
+   häufigsten zuerst), dazu die aus dem Profil.
+2. Je Figur eine Stimme wählen. „automatisch“ nimmt, was im Profil steht: die Figur, ein
+   Muster oder die Standardstimme. ▶ spielt den Probesatz im Browser, der TV bleibt still.
+3. Eine eigene Stimme hochladen: Datei wählen, mit „ab“ und „bis“ ein Stück wählen, in dem nur
+   diese Stimme spricht, „Ausschnitt anhören“, dann „Hochladen“. Pocket liest sie sofort ein,
+   ohne Neustart. Eine Grundstimme lässt sich nicht überschreiben.
+4. Löschen (✕) nimmt die Stimme auch aus allen Zuordnungen; dort gilt dann wieder das Profil.
+
+Wo was liegt, alles gitignored:
+
+| Datei | Inhalt |
+|---|---|
+| `eigene-stimmen/<name>.wav` | die hochgeladenen Proben, WAV 24 kHz mono 16 bit |
+| `profile/stimmen.json` | Zuordnung aus der Oberfläche je Profil: Figuren und Standardstimme. Sie liegt über dem YAML; die Kommentare im Profil bleiben unberührt. |
+| `profile/figuren.json` | jeder gelesene Name je Profil mit Anzahl und Zeitpunkt. Kleine Lesefehler zählen zur selben Figur. |
+
+Gemessen am 15.12.2026 am Container:
+- Eine Probe von 6,5 s hochladen und von Pocket einlesen lassen dauerte 1,1 s.
+- Eine Browser-Probe von 1,6 s Ton dauerte 0,35 s.
+- Whisper large-v3-turbo las einen Satz mit der hochgeladenen Stimme wortgenau zurück. Nur
+  „Capsule Corporation“ wurde zu „Capsule-Korporation“.
 
 ## Fertige Stimmen von Kyutai
 

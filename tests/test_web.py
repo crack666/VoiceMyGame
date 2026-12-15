@@ -27,6 +27,7 @@ def umgebung(tmp_path, ocr_attrappe):
 def test_seite_und_zustand(umgebung):
     client, *_ = umgebung
     assert "Spiel-Vorleser" in client.get("/").text
+    assert client.get("/static/app.js").headers["cache-control"] == "no-cache"  # sonst bleibt altes JS (#33)
     z = client.get("/api/zustand").json()
     assert z["aktiv"] is None and z["status"] == "aus"
     assert z["modelle"] == {"ocr": True, "stimme": True, "fehler": {}}

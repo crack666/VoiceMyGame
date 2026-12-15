@@ -8,14 +8,17 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from .ablauf import Sprecher, Vorleser, jpeg_zu_rgb
 from .galerie import Galerie, galerie_pruefen
 from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, kante_vorschlag,
-                     merkmal_vorschlag, merkmale_pruefen, slug)
+                     merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, namensform, slug,
+                     stimme_mit_grund)
+from .stimmablage import Stimmablage, StimmFehler, als_wav
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -27,10 +30,12 @@ class Dienst:
 
     def __init__(self, tv, ablage: Profilablage, ocr_fabrik: Callable[[], object],
                  stimme_fabrik: Callable[[], object], takt: float = 1.0,
-                 eingang_praefix: str = "com.webos.app.hdmi", galerie: Galerie | None = None):
+                 eingang_praefix: str = "com.webos.app.hdmi", galerie: Galerie | None = None,
+                 stimmablage: Stimmablage | None = None):
         self.tv = tv
         self.ablage = ablage
         self.galerie = galerie
+        self.stimmablage = stimmablage
         self._ocr_fabrik, self._stimme_fabrik = ocr_fabrik, stimme_fabrik
         self.ocr = None
         self.stimme = None
@@ -38,6 +43,7 @@ class Dienst:
         self.sprecher = Sprecher(tv, lambda: self.stimme)
         self.vorleser = Vorleser(tv, lambda: self.ocr, self.sprecher, takt=takt,
                                  eingang_praefix=eingang_praefix)
+        self.vorleser.figur_gehoert = ablage.merke_figur  # wiederkehrende Figuren zaehlen (#33)
         self.bild: tuple[bytes, np.ndarray, float] | None = None
         self._bild_lock = threading.Lock()
 
@@ -74,6 +80,15 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     app = FastAPI(title="spiel-vorleser", docs_url=None, redoc_url=None)
     app.state.dienst = dienst
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.middleware("http")
+    async def frisch_halten(request: Request, call_next):
+        # Ohne Cache-Control haelt der Browser app.js nach einem Update fest, und die Seite passt
+        # nicht mehr zum Dienst (15.12.2026, #33). no-cache fragt per ETag nach, meist nur 304.
+        antwort = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            antwort.headers["Cache-Control"] = "no-cache"
+        return antwort
 
     def brauche_bild():
         if dienst.bild is None:
@@ -141,7 +156,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
         if dienst.vorleser.profil and dienst.vorleser.profil.id == p.id:
-            dienst.vorleser.an(p, dienst.ablage.abgeschaltet(p.id))  # geaenderte Bereiche sofort verwenden
+            # geaenderte Bereiche sofort verwenden, mit der Stimmzuordnung aus der Oberflaeche (#33)
+            dienst.vorleser.an(mit_zuordnung(p, dienst.ablage.stimmzuordnung(p.id)),
+                               dienst.ablage.abgeschaltet(p.id))
         return {"id": p.id, **p.als_dict()}
 
     @app.post("/api/merkmal")
@@ -267,7 +284,7 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     @app.post("/api/an")
     def an(daten: dict = Body(...)):
         try:
-            p = dienst.ablage.lade(daten["id"])
+            p = dienst.ablage.lade_zum_lesen(daten["id"])
         except (FileNotFoundError, ValueError, KeyError) as e:
             raise HTTPException(404, "Profil nicht gefunden") from e
         dienst.vorleser.an(p, dienst.ablage.abgeschaltet(p.id))
@@ -290,6 +307,140 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             v.bereich_schalten(name, an)
         v.notiere("bereich", profil=p.name, bereich=name, an=an)
         return {"id": p.id, "abgeschaltet": sorted(aus)}
+
+    # --- Stimmen je Figur (Issue #33). Anforderungen an Proben: docs/05-stimmen.md ---
+
+    def brauche_stimmablage() -> Stimmablage:
+        if dienst.stimmablage is None:
+            raise HTTPException(503, "Keine Stimmablage eingerichtet")
+        return dienst.stimmablage
+
+    def brauche_stimme():
+        if dienst.stimme is None:
+            raise HTTPException(503, dienst.ladefehler.get("stimme", "Stimme laedt noch"))
+        return dienst.stimme
+
+    def profil_oder_404(pid: str) -> Profil:
+        try:
+            return dienst.ablage.lade(pid)
+        except (FileNotFoundError, ValueError) as e:
+            raise HTTPException(404, f"Profil {pid} nicht gefunden") from e
+
+    def laufendes_profil_auffrischen():
+        """Nach einer Aenderung an Stimmen oder Zuordnung gilt sie sofort, ohne neu anzufangen."""
+        aktiv = dienst.vorleser.profil
+        if aktiv is None:
+            return
+        try:
+            dienst.vorleser.profil_tauschen(dienst.ablage.lade_zum_lesen(aktiv.id))
+        except (FileNotFoundError, ValueError):
+            pass  # ein Profil, das nicht (mehr) gespeichert ist, behaelt seine Stimmen
+
+    @app.get("/api/stimmen")
+    def stimmen_liste():
+        geladen = set(getattr(dienst.stimme, "namen", []) or [])
+        liste = brauche_stimmablage().liste()
+        for s in liste:
+            s["geladen"] = s["name"] in geladen
+        return {"stimmen": liste, "bereit": dienst.stimme is not None,
+                "standard": getattr(dienst.stimme, "standard", None)}
+
+    @app.post("/api/stimmen/{name}")
+    async def stimme_hochladen(name: str, request: Request):
+        """Eigene Stimme hochladen oder ersetzen. Rumpf: WAV 16 bit (der Browser wandelt um)."""
+        ablage = brauche_stimmablage()
+        stimme = brauche_stimme()
+        daten = await request.body()
+        laden = (lambda pfad: stimme.lade(name, pfad)) if hasattr(stimme, "lade") else None
+        try:
+            info = await run_in_threadpool(ablage.speichere, name, daten, laden)
+        except StimmFehler as e:
+            raise HTTPException(422, str(e)) from e
+        laufendes_profil_auffrischen()
+        dienst.vorleser.notiere("stimme", name=name, sekunden=info["sekunden"], neu=True)
+        return info
+
+    @app.delete("/api/stimmen/{name}")
+    def stimme_loeschen(name: str):
+        ablage = brauche_stimmablage()
+        try:
+            ablage.loesche(name)
+        except FileNotFoundError as e:
+            raise HTTPException(404, str(e)) from e
+        except StimmFehler as e:
+            raise HTTPException(422, str(e)) from e
+        if dienst.stimme is not None and hasattr(dienst.stimme, "entferne"):
+            dienst.stimme.entferne(name)
+        dienst.ablage.stimme_entfernt(name)
+        laufendes_profil_auffrischen()
+        dienst.vorleser.notiere("stimme", name=name, neu=False)
+        return {"geloescht": name}
+
+    @app.get("/api/stimmen/{name}/probe.wav")
+    def stimme_probe(name: str, text: str = "Hallo! Schön, dass du da bist. Wollen wir zusammen weiterspielen?"):
+        """Die Stimme im Browser anhoeren; der TV bleibt still."""
+        stimme = brauche_stimme()
+        if name not in (getattr(stimme, "namen", []) or []):
+            raise HTTPException(404, f"Stimme {name!r} ist nicht geladen")
+        text = text.strip()[:300] or "Hallo!"
+        try:
+            pcm, rate = dienst.sprecher.erzeuge(text, name)
+        except TimeoutError as e:
+            raise HTTPException(409, str(e)) from e
+        return Response(als_wav(pcm, rate), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    def zuordnung_daten(pid: str) -> dict:
+        roh = profil_oder_404(pid)
+        eigen = dienst.ablage.stimmzuordnung(pid)
+        p = mit_zuordnung(roh, eigen)
+        dienst_standard = getattr(dienst.stimme, "standard", None)
+        eigen_formen = {namensform(k): v for k, v in eigen["figuren"].items()}
+        zeilen: dict[str, dict] = {}
+
+        def zeile(name: str, anzahl: int = 0, zuletzt: str | None = None):
+            form = namensform(name)
+            if not form or form in zeilen:
+                return
+            stimme, grund = stimme_mit_grund(p, name)
+            zeilen[form] = {"name": name, "anzahl": anzahl, "zuletzt": zuletzt,
+                            "eigen": eigen_formen.get(form),
+                            "stimme": stimme or dienst_standard,
+                            "grund": "eigen" if form in eigen_formen else (grund or "dienst")}
+
+        for e in dienst.ablage.gehoerte_figuren(pid):
+            zeile(e["name"], e["anzahl"], e.get("zuletzt"))
+        for name in list(eigen["figuren"]) + list((roh.stimmen.figuren if roh.stimmen else {})):
+            zeile(name)
+        return {
+            "id": pid, "name": roh.name,
+            "standard": (p.stimmen.standard if p.stimmen else dienst_standard),
+            "standard_eigen": eigen["standard"],
+            "standard_profil": roh.stimmen.standard if roh.stimmen else None,
+            "figuren": list(zeilen.values()),
+            "muster": [{"muster": m, "stimme": s} for m, s in (p.stimmen.muster.items() if p.stimmen else [])],
+        }
+
+    @app.get("/api/zuordnung/{pid}")
+    def zuordnung(pid: str):
+        return zuordnung_daten(pid)
+
+    @app.post("/api/zuordnung/{pid}")
+    def zuordnen(pid: str, daten: dict = Body(...)):
+        """{"figur": Name, "stimme": Name oder null} oder {"standard": true, "stimme": ...}.
+        null heisst: keine eigene Zuordnung, es gilt wieder das Profil."""
+        p = profil_oder_404(pid)
+        stimme = (daten.get("stimme") or "").strip() or None
+        if stimme is not None and stimme not in brauche_stimmablage().namen():
+            raise HTTPException(422, f"Stimme {stimme!r} gibt es nicht")
+        try:
+            dienst.ablage.ordne_zu(pid, figur=daten.get("figur"), stimme=stimme,
+                                   standard=bool(daten.get("standard")))
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        laufendes_profil_auffrischen()
+        dienst.vorleser.notiere("zuordnung", profil=p.name, figur=None if daten.get("standard") else daten.get("figur"),
+                                stimme=stimme)
+        return zuordnung_daten(pid)
 
     @app.post("/api/aus")
     def aus():

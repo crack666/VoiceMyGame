@@ -24,6 +24,8 @@ services:
       # Galerie je Spiel aus der Web-Oberflaeche, zugleich Testfaelle (Issue #23)
       - ./testdaten:/app/testdaten
       - ./stimmen:/app/stimmen:ro
+      # Eigene Stimmen aus der Web-Oberflaeche (#33), gitignored
+      - ./eigene-stimmen:/app/eigene-stimmen
       # Der TV kennt nur diesen Schluessel; known_hosts streng (kein accept-new)
       - ${HOME}/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
       - ${HOME}/.ssh/known_hosts:/root/.ssh/known_hosts:ro

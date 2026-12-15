@@ -60,3 +60,16 @@ h3 { margin: 16px 0 4px; font-size: 16px; }
 .galerie figcaption { display: flex; align-items: center; gap: 6px; padding: 4px; font-size: 13px; }
 .galerie figcaption button { min-height: 32px; padding: 4px 8px; font-size: 13px; }
 .galerie figcaption button:last-child { margin-left: auto; }
+/* Stimmen je Figur (#33) */
+.feld { display: flex; align-items: center; gap: 6px; }
+.feld input[type=number] { width: 90px; }
+input.breit { flex: 1; min-width: 240px; }
+#neue-figur, #stimmname { flex: 1; min-width: 180px; }
+#figuren select { min-height: 36px; padding: 4px; max-width: 260px; }
+#neue-figur-stimme { max-width: 200px; }
+#figuren td button, .stimmliste button { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+#figuren .leise, .stimmliste .leise { color: var(--leise); font-size: 13px; }
+.stimmliste { display: flex; flex-wrap: wrap; gap: 6px; }
+.stimmliste .stimme { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px;
+  border: 1px solid var(--linie); border-radius: 8px; background: var(--grund); font-size: 14px; }
+.stimmliste .stimme.eigen { border-color: var(--f-sprecher); }

@@ -78,6 +78,51 @@
     <div id="galerie" class="galerie"></div>
   </section>
 
+  <section id="stimmen-teil">
+    <h2>Stimmen</h2>
+    <p class="hinweis">Welche Figur mit welcher Stimme spricht. „automatisch“ nimmt, was im
+      Spielprofil steht. Eine Änderung gilt sofort, auch während vorgelesen wird.</p>
+    <div class="zeile">
+      <select id="stimmprofil" aria-label="Spiel"></select>
+      <label class="feld">Standardstimme <select id="standardstimme"></select></label>
+    </div>
+    <div class="zeile">
+      <input id="probesatz" class="breit" aria-label="Satz für die Probe"
+             value="Hallo! Schön, dass du da bist. Wollen wir zusammen weiterspielen?">
+    </div>
+    <p class="hinweis">▶ spielt den Satz hier im Browser, der Fernseher bleibt still.
+      Oben stehen die Figuren, die am häufigsten vorgelesen wurden.</p>
+    <table id="figuren">
+      <thead><tr><th>Figur</th><th>gehört</th><th>Stimme</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="zeile">
+      <input id="neue-figur" placeholder="Figur, Name wie im Spiel">
+      <select id="neue-figur-stimme" aria-label="Stimme für die neue Figur"></select>
+      <button id="figur-dazu">Figur hinzufügen</button>
+    </div>
+
+    <h3>Stimmen zur Auswahl</h3>
+    <div id="stimmliste" class="stimmliste"></div>
+
+    <h3>Eigene Stimme hochladen</h3>
+    <p class="hinweis">Am besten ein Stück am Stück, 5–15 s, nur diese eine Stimme, ohne Musik und
+      Geräusche, nicht mitten im Wort abgeschnitten. Die Sprechweise geht mit: ruhig gesprochen
+      klingt ruhig, geschrien klingt geschrien. MP3, M4A, WAV und die meisten Videos gehen; der
+      Browser schneidet den Ausschnitt und wandelt ihn um. Mehr in <code>docs/05-stimmen.md</code>.</p>
+    <div class="zeile">
+      <input type="file" id="stimmdatei" accept="audio/*,video/*">
+      <input id="stimmname" placeholder="Name der Stimme, z. B. goku">
+    </div>
+    <div class="zeile">
+      <label class="feld">ab <input id="stimm-ab" type="number" min="0" step="0.1" value="0"> s</label>
+      <label class="feld">bis <input id="stimm-bis" type="number" min="0" step="0.1" placeholder="Ende"> s</label>
+      <button id="stimm-anhoeren">Ausschnitt anhören</button>
+      <button id="stimm-hochladen" class="haupt">Hochladen</button>
+    </div>
+    <p id="stimm-info" class="hinweis"></p>
+  </section>
+
   <section>
     <h2>Verlauf</h2>
     <ol id="verlauf"></ol>

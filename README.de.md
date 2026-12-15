@@ -42,7 +42,7 @@ Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
 eingehängt: Nach einer Änderung genügt `docker compose restart`. Ändert sich
-`docker-compose.yml` (zuletzt #22: `testdaten/` eingehängt), braucht es `docker compose up -d`.
+`docker-compose.yml` (zuletzt #33: `eigene-stimmen/` eingehängt), braucht es `docker compose up -d`.
 
 ## Ein neues Spiel einrichten
 
@@ -55,6 +55,9 @@ In der Web-Oberfläche unter „Profil einrichten“ (Einzelheiten: `docs/03-spi
 5. Tippt das Spiel den Text Buchstabe für Buchstabe, den Schalter „Text wird getippt“ setzen.
 6. Speichern. Profil und Galerie (`testdaten/<profil>/`) danach committen: Die Galerie ist
    zugleich Testfall.
+7. Unter „Stimmen“ je Figur eine Stimme wählen oder eine eigene Sprachprobe hochladen
+   (`docs/05-stimmen.md`). Die Zuordnung und eigene Proben bleiben lokal und kommen nicht ins
+   Repo.
 
 ## Prüfen
 
