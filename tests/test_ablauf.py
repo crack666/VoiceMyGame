@@ -6,7 +6,7 @@ from conftest import REPO, StimmeAttrappe, faelle, jpeg
 
 from vorleser.ablauf import Sprecher, Vorleser
 from vorleser.stimme import STILLE_SCHWELLE, stille_vorn_kappen
-from vorleser.tv import TvAttrappe
+from vorleser.tv import TvAttrappe, TvFehler
 
 A = "dragonball/oolong_wind.jpg"
 B = "dragonball/umlaute_kampfkuenstler.jpg"
@@ -125,6 +125,33 @@ def test_schleife_liest_am_hdmi_eingang(dragonball, ocr_attrappe):
     finally:
         v.aus()
     assert v.status == "aus" and v.profil is None
+
+
+class TvAus(TvAttrappe):
+    """Wie der TV im Standby: kein Kanal, jeder Zugriff scheitert mit dem kurzen Grund."""
+    verbunden = False
+    letzter_fehler = "aus oder im Standby (Connection timed out)"
+
+    def __init__(self):
+        super().__init__([jpeg(A)])
+        self.verbunden = False
+
+    def vordergrund(self, timeout=6.0):
+        raise TvFehler(self.letzter_fehler)
+
+    screenshot = vordergrund
+
+
+def test_tv_aus_wiederholt_den_grund_nicht(dragonball, ocr_attrappe):
+    """#29: Die Vorlesen-Kachel sagt nur, worauf sie wartet; den Grund nennt die Fernseher-Kachel."""
+    _, stimme, _, v = baue(ocr_attrappe, TvAus())
+    v.takt = 0.01
+    v.an(dragonball)
+    try:
+        assert warte(lambda: v.status == "wartet auf den Fernseher")
+    finally:
+        v.aus()
+    assert stimme.texte == []
 
 
 def test_schleife_ohne_hdmi_liest_nichts(dragonball, ocr_attrappe):
