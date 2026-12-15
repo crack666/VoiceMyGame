@@ -18,6 +18,7 @@ abgeschlossen (Reihenfolge nach `TheVault/Patterns/Spec-Driven-Kickoff.md`):
 | 2 Szenarien, der Mensch wählt | [docs/02-tradeoffs.md](docs/02-tradeoffs.md) |
 | 3 Spec-Lock: Architektur | [docs/04-architektur.md](docs/04-architektur.md) |
 | Spielprofil-Format | [docs/03-spielprofil.md](docs/03-spielprofil.md) |
+| Stimmen: Engines, Wechsel, Sprachproben | [docs/05-stimmen.md](docs/05-stimmen.md) |
 | Messwerte mit Datum | [docs/messungen.md](docs/messungen.md) |
 
 ## Starten

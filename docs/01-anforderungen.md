@@ -160,7 +160,8 @@ Issue #4.")
 5. ~~Sprechblasen und Untertitel auch vorlesen?~~ Entschieden 13.12.2026: **erst einmal
    nur die Dialogboxen.** Sprechblasen sind zu vernachlässigen, Untertitel braucht es auch
    nicht. (Bis zum Abend stand hier zu den Untertiteln: „bleiben außen vor, bis die Boxen
-   laufen".)
+   laufen".) Am 15.12.2026 bestätigt, nachdem der Vorleser am 14.12. beim Spielen zwei
+   Sprechblasen übergangen hatte: „die speech bubbles in Dragon Ball wollen wir nicht“.
 3. ~~Nur Dialoge oder auch Menüs, Aufträge, Tutorial-Hinweise?~~ Entschieden 13.12.2026:
    **nur Dialoge.** Weitere Bereiche lassen sich später als zusätzlicher Rahmen im
    Spielprofil anlegen. (Bis dahin stand hier der Vorschlag „v1 nur Dialoge und
