@@ -12,6 +12,7 @@ import struct
 import subprocess
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -20,6 +21,9 @@ HELFER = Path(__file__).with_name("tv_helfer.py")
 HELFER_TV = "/tmp/spiel_vorleser_helfer.py"
 SSH_OPTIONEN = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "LogLevel=ERROR",
                 "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=2"]
+# Fuer den stehenden Kanal LogLevel=INFO: ssh meldet "Timeout, server ... not responding" nur
+# auf INFO, mit ERROR riss der Kanal ohne Grund ab (Issue #21).
+KANAL_LOGLEVEL = "LogLevel=INFO"
 
 
 class TvFehler(RuntimeError):
@@ -72,6 +76,7 @@ class TvKanal:
         self.letzter_fehler: str | None = None
         self.ansage_laeuft = False  # bis der TV das Ende meldet, also auch waehrend er noch ausspielt
         self._ansage_id = None
+        self.letzte_fehlerausgabe: deque[str] = deque(maxlen=20)  # stderr von ssh und Helfer (#21)
 
     # --- Kanal ---
 
@@ -99,16 +104,33 @@ class TvKanal:
     def _verbinde(self):
         subprocess.run([*self.ssh, self.host, f"cat > {HELFER_TV}"], input=HELFER.read_bytes(),
                        capture_output=True, check=True, timeout=15)
-        self._proc = subprocess.Popen([*self.ssh, "-T", self.host, f"python3 -u {shlex.quote(HELFER_TV)}"],
+        kanal_ssh = [KANAL_LOGLEVEL if o.startswith("LogLevel=") else o for o in self.ssh]
+        self._proc = subprocess.Popen([*kanal_ssh, "-T", self.host, f"python3 -u {shlex.quote(HELFER_TV)}"],
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                      stderr=subprocess.DEVNULL, bufsize=0)
+                                      stderr=subprocess.PIPE, bufsize=0)
         bereit = threading.Event()
-        threading.Thread(target=self._lies, args=(self._proc, bereit), daemon=True).start()
+        fehler_gelesen = threading.Event()
+        threading.Thread(target=self._lies_fehler, args=(self._proc, fehler_gelesen), daemon=True).start()
+        threading.Thread(target=self._lies, args=(self._proc, bereit, fehler_gelesen), daemon=True).start()
         if not bereit.wait(10):
             raise TvFehler("TV-Helfer meldet sich nicht")
         log.info("TV-Kanal steht")
 
-    def _lies(self, proc: subprocess.Popen, bereit: threading.Event):
+    def _lies_fehler(self, proc: subprocess.Popen, fertig: threading.Event):
+        """Jede Zeile auf stderr (ssh selbst und der Helfer) ins Log, sonst ist ein Abriss nicht zu deuten (#21)."""
+        try:
+            for roh in iter(proc.stderr.readline, b""):
+                zeile = roh.decode("utf-8", "replace").rstrip()
+                if zeile:
+                    self.letzte_fehlerausgabe.append(zeile)
+                    log.warning("TV-Helfer: %s", zeile)
+        except (OSError, ValueError) as e:
+            log.warning("TV-Helfer: stderr nicht lesbar: %s", e)
+        finally:
+            fertig.set()
+
+    def _lies(self, proc: subprocess.Popen, bereit: threading.Event,
+              fehler_gelesen: threading.Event | None = None):
         strom = proc.stdout
         while True:
             kopf = _lies_genau(strom, 8)
@@ -129,7 +151,7 @@ class TvKanal:
             if warter is not None:
                 warter["antwort"] = (ereignis, d)
                 warter["fertig"].set()
-        log.warning("TV-Kanal beendet")
+        log.warning("TV-Kanal beendet (%s)", _ende_grund(proc, fehler_gelesen))
         for w in list(self._warten.values()):
             w["fertig"].set()
 
@@ -206,6 +228,22 @@ class TvKanal:
             self.ansage_laeuft = False
         elif self.verbunden:
             self._sende(b"A")
+
+
+def _ende_grund(proc: subprocess.Popen, fehler_gelesen: threading.Event | None) -> str:
+    """Exit-Code von ssh: 255 = ssh selbst (Netz, Zeitueberschreitung), sonst der des Helfers.
+    Ist ssh nach 5 s noch nicht beendet, endete nur die Ausgabe."""
+    try:
+        rc = proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        return "ssh laeuft noch, Ausgabe zu"
+    if fehler_gelesen is not None:
+        fehler_gelesen.wait(2)  # letzte stderr-Zeilen stehen vor dieser Meldung im Log
+    if rc == 255:
+        return "ssh rc=255: Verbindung"
+    if rc is not None and rc < 0:
+        return f"ssh rc={rc}: vom Dienst beendet"
+    return f"ssh rc={rc}: Helfer"
 
 
 def _lies_genau(strom, n: int) -> bytes | None:

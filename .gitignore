@@ -25,3 +25,6 @@ eigene-stimmen/
 profile/stimmen.json
 profile/figuren.json
 profile/.*.tmp
+
+# Protokoll des TV-Kanals (#21): Zustand, kein Inhalt
+protokoll/

@@ -14,10 +14,13 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
     VORLESER_EINGANG      Vorlesen nur, wenn die Vordergrund-App so beginnt; leer = immer
                           (com.webos.app.hdmi)
+    VORLESER_PROTOKOLL    Ordner fuer tv.log: TV-Kanal und Fehlerausgabe des Helfers, rotierend
+                          1 MB x 5; leer = keine Datei (<repo>/protokoll)
 """
 from __future__ import annotations
 
 import logging
+import logging.handlers
 import os
 import sys
 from pathlib import Path
@@ -31,6 +34,26 @@ from .tv import TvKanal
 from .web import Dienst, erzeuge_app
 
 REPO = Path(__file__).resolve().parent.parent
+FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+
+def protokoll_einrichten(ordner: Path | None) -> Path | None:
+    """TV-Kanal und Fehlerausgabe des Helfers zusaetzlich in <ordner>/tv.log, rotierend (#21).
+
+    Das Container-Log geht bei jedem Neuaufbau verloren; die Datei bleibt im eingehaengten Ordner."""
+    if ordner is None:
+        return None
+    try:
+        ordner.mkdir(parents=True, exist_ok=True)
+        datei = ordner / "tv.log"
+        handler = logging.handlers.RotatingFileHandler(datei, maxBytes=1_000_000, backupCount=5,
+                                                       encoding="utf-8")
+    except OSError as e:
+        logging.getLogger(__name__).warning("Protokoll %s nicht beschreibbar: %s", ordner, e)
+        return None
+    handler.setFormatter(logging.Formatter(FORMAT))
+    logging.getLogger("vorleser.tv").addHandler(handler)
+    return datei
 
 
 def aus_env_datei(name: str, datei: Path = REPO / ".env") -> str | None:
@@ -49,7 +72,9 @@ def aus_env_datei(name: str, datei: Path = REPO / ".env") -> str | None:
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=logging.INFO, format=FORMAT)
+    ordner = os.environ.get("VORLESER_PROTOKOLL", str(REPO / "protokoll"))
+    protokoll_einrichten(Path(ordner) if ordner else None)
     stimmen = Path(os.environ.get("VORLESER_STIMMEN", REPO / "stimmen"))
     eigene_stimmen = Path(os.environ.get("VORLESER_EIGENE_STIMMEN", REPO / "eigene-stimmen"))
     standardstimme = os.environ.get("VORLESER_STANDARDSTIMME", "mann")
