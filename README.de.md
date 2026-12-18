@@ -43,7 +43,12 @@ Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
 eingehängt: Nach einer Änderung genügt `docker compose restart`. Ändert sich
-`docker-compose.yml` (zuletzt #33: `eigene-stimmen/` eingehängt), braucht es `docker compose up -d`.
+`docker-compose.yml` (zuletzt #21: `protokoll/` eingehängt), braucht es `docker compose up -d`.
+
+Reißt der TV-Kanal ab, steht der Grund in `protokoll/tv.log` (rotierend, 1 MB × 5, gitignored)
+und im Container-Log: jede Zeile, die ssh oder der Helfer auf stderr schreiben (`TV-Helfer: …`),
+dann `TV-Kanal beendet (ssh rc=…)`. `rc=255` heißt, ssh selbst hat aufgegeben (Netz,
+Zeitüberschreitung); jeder andere Wert kommt vom Helfer, der dann vorher sagt, warum er endete.
 
 ## Ein neues Spiel einrichten
 

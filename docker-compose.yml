@@ -26,6 +26,8 @@ services:
       - ./stimmen:/app/stimmen:ro
       # Eigene Stimmen aus der Web-Oberflaeche (#33), gitignored
       - ./eigene-stimmen:/app/eigene-stimmen
+      # tv.log: TV-Kanal und Fehlerausgabe des Helfers, rotierend (#21), gitignored
+      - ./protokoll:/app/protokoll
       # Der TV kennt nur diesen Schluessel; known_hosts streng (kein accept-new)
       - ${HOME}/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
       - ${HOME}/.ssh/known_hosts:/root/.ssh/known_hosts:ro
