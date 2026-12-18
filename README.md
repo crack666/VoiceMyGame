@@ -70,9 +70,17 @@ picture. The PS5 sends HDCP copy protection by default; that case is untested.
 - **A PC or home server with Docker** in the same network. A CPU is enough.
 - **An SSH key** for root on the TV, at `~/.ssh/id_ed25519`, with the TV in
   `~/.ssh/known_hosts`.
-- **Pocket-TTS** in the Hugging Face cache. The model is gated: accept the terms on
+- **Pocket-TTS** in the Hugging Face cache of the Docker host. The container runs offline and
+  loads the German model from one repo and its tokenizer from a second one, both at the
+  revisions pinned by `pocket-tts==4.0.1`. The first repo is gated: accept the terms on
   [kyutai/pocket-tts](https://huggingface.co/kyutai/pocket-tts), then
-  `hf download kyutai/pocket-tts`.
+
+  ```bash
+  hf download kyutai/pocket-tts languages/german/model.safetensors \
+      --revision 3e82814a68665eec246ff649b14c71331f955c06
+  hf download kyutai/pocket-tts-without-voice-cloning languages/german/tokenizer.json \
+      --revision 4e1e0a3e611c51c0b4ed8174fc10f32a54644303
+  ```
 
 ## Setup
 
