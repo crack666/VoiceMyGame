@@ -5,7 +5,8 @@ TV ging, und die Ansagen, die am weitesten vom Text abweichen, stehen oben.
 
 Nur CPU (int8), nichts wird vorgelesen. Verglichen werden Buchstaben und Ziffern, nicht Satzzeichen
 und Abstaende. Namen wie „Skulltula“ schreibt Whisper anders und stehen deshalb auch mit oben:
-Die Liste ist ein Hinweis, wo man in der Web-Oberflaeche hinhoert, kein Urteil.
+Die Liste ist ein Hinweis, wo man in der Web-Oberflaeche hinhoert, kein Urteil. Ansagen, die
+jemand weggedrueckt hat, bevor der ganze Text erzeugt war, bleiben aussen vor.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ def main():
     for tag in [args.tag] if args.tag else [p.name for p in tagesordner(args.ordner)]:
         for e in lies_tag(args.ordner, tag):
             wav = args.ordner / tag / f"{e['id']}.wav"
-            if wav.is_file() and (not args.profil or e["profil"] == args.profil):
+            if wav.is_file() and not e.get("ton_unvollstaendig") and (not args.profil or e["profil"] == args.profil):
                 ansagen.append((e, wav))
     if not ansagen:
         sys.exit("Keine Ansage mit Ton im Protokoll")

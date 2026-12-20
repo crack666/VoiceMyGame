@@ -15,6 +15,9 @@
 - Messwerte nur mit Datum, in `docs/messungen.md`.
 - **Box stumm?** Zuerst `python -m vorleser.diagnose`, nicht von Hand nachrechnen. Den
   Vorschlag gegen alle Testfälle prüfen (`pytest`), das Bild als Testfall aufnehmen.
+- **Falsch vorgelesen?** Zuerst ins Protokoll (Web-Oberfläche oder `protokoll/<Tag>/`): Dort
+  liegen Screenshot, gelesener Text und der Ton von damals. Stimmt der Text, lag es an der Stimme
+  (`docs/05-stimmen.md` § „Protokoll“).
 - **Liest ein Menü mit?** Bild in die Galerie des Spiels (`testdaten/<profil>/galerie.yaml`,
   Web-Oberfläche „In Galerie: keine Box“), dann einen Ausschluss suchen. Bei halb
   durchsichtigen Boxen Kanten statt Farbe (`docs/03-spielprofil.md` § Merkmal-Arten).

@@ -621,6 +621,47 @@ Beide als Übersichten von Hand gesichtet.
   („wohlstecken“, „scheint,als“), die Aussprache leidet kaum.
 - **Grenze:** Wer weiterdrückt, bevor der fertige Text etwa eine Sekunde steht, hört ihn nicht.
 
+## 20.12.2026, 19:07–19:45 — Falsch gesprochene Texte: drei Punkte, Ziffern, Buchstabe am Ende (Issue #42)
+
+Anlass: In Ocarina klangen Texte „falsch“, vor allem mit drei Punkten. Geprüft an Sätzen aus dem
+Verlauf von 12:39–13:13 und an nachgebauten. Pocket (Stimme `mann`, im Container) sprach jeden Satz
+mehrfach, Whisper large-v3-turbo (CPU, int8) las ihn zurück, zusammen 716 Proben vor der Änderung.
+Auffällige Ansagen sind einzeln nachgelesen. Namen wie „Skulltula“ schreibt Whisper anders, das
+zählt nicht als Fehler.
+
+**Was Pocket falsch macht:**
+
+| Eingabe | Ergebnis | Abhilfe | danach |
+|---|---|---|---|
+| Ziffern: „7 Symbole“, „6 Symbole“, „20 Bomben“, „150 Rubine“ | 64 von 64 Ansagen falsch: „Kombole“, „Gaskörbomben“, „Crude Corp.“, oder die Zahl fehlt | Zahl als Wort | 40 von 40 richtig |
+| drei Punkte vor einem kleinen Wort: „Also... ich... weiß nicht so recht...“ | 9 von 12 brechen ab („Also.“) | Komma | 0 von 12 |
+| dasselbe: „Einen... gruseligen Hinweis, vielleicht?“ | 7 von 24 brechen nach „Einen“ ab | Komma | 0 von 24 |
+| drei Punkte vor einem großen Buchstaben, sechs Sätze: „Das ist... Ganondorf!“ | 1 von 90 bricht ab | bleibt so; Komma verschluckte dafür 1-mal das erste Wort | – |
+| drei Punkte am Ende: „unseren Fluch zu lösen...“ | unauffällig | bleibt so | – |
+| das Zeichen „…“ statt drei Punkten | „Einen… gruseligen Hinweis“ bricht 6 von 6 Mal ab, „mit dem Chef…“ wird „Schäfek“, „Scheffernschirm“ | drei einzelne Punkte | wie oben |
+| „Hm? Ich heiß doch Bodo...“ | „Hm“ fehlt meist oder wird „Mich“, „Nee“ | keine gefunden: weder „Hm,“ noch „Hmm?“ hilft | – |
+
+Der Tokenizer von Pocket zerlegt „...“ in drei einzelne Punkte und „…“ in drei unbekannte Bytes.
+
+**Was die Texterkennung falsch macht** (47 Ansagen im Verlauf):
+- 6-mal ein einzelnes „C“ oder „G“ hinter dem letzten Satz, zu hören als „C“ oder „Geh“ (8 von 12
+  Ansagen). Woher das Zeichen kommt, ist offen: Der Pfeil unter dem Kasten ist es nicht, ihn liest
+  die Erkennung als „V“ oder „Y“. In den Mitschnitten vom Vormittag kommt es nicht vor.
+- 3-mal „..“ statt „...“, je 1-mal fehlt das Leerzeichen nach einem Komma und vor einem
+  Großbuchstaben („derSuche“). Alles glättet jetzt `saeubern` (`vorleser/ocr.py`). Verschluckte
+  Leerzeichen vor kleinen Buchstaben („dirgelingen“) bleiben.
+- 13:10–13:12: drei Ansagen einer Einblendung des Fernsehers („… die Taste … auf der
+  Fernbedienung … Anzeigen/verbergen“) als Dialogbox. Offen, weil es kein Bild davon gibt. Beim
+  nächsten Mal steht es im Protokoll.
+
+**Nachher, mit dem echten Code** von der rohen Erkennung bis zum Ton, 7 Sätze je 12-mal: 0 von 84
+brechen ab, alle 36 Zahlen richtig, kein Buchstabe mehr am Ende (0 von 12). „Hach... Man hat's nicht
+leicht mit dem Chef...“ klingt in 3 von 12 Ansagen noch verwaschen.
+
+**Protokoll:** Ein Probedienst bekam statt des Fernsehers 112 und 70 Bilder aus den Mitschnitten, mit
+echter Erkennung und Stimme. Je Ansage 0,3 MB Bild und 0,05 MB Ton je Sekunde. „Angezeigte neu
+lesen“ las 11 von 11 Bildern gleich.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

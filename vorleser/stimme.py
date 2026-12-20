@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .sprechtext import sprechtext
+
 log = logging.getLogger(__name__)
 
 STILLE_SCHWELLE = 0.02
@@ -88,6 +90,11 @@ class PocketStimme:
             raise ValueError(f"{name!r} ist die Standardstimme des Dienstes")
         self._zustaende.pop(name, None)
 
+    @staticmethod
+    def sprechtext(text: str) -> str:
+        """So geht der Text wirklich ans Modell, fuer das Protokoll (#42)."""
+        return sprechtext(text)
+
     def sprich(self, text: str, stimme: str | None = None) -> Iterator[bytes]:
         """PCM s16le mono in Stuecken, so wie Pocket sie liefert (copy_state: Zustand bleibt heil).
         Eine unbekannte Stimme faellt auf die Standardstimme zurueck (einmal im Log gemeldet)."""
@@ -95,6 +102,6 @@ class PocketStimme:
             self._unbekannt_gemeldet.add(stimme)
             log.warning("Stimme %r gibt es nicht, nehme %r", stimme, self.standard)
         zustand = self._zustaende.get(stimme or self.standard, self._zustaende[self.standard])
-        roh = (st.numpy() for st in self._modell.generate_audio_stream(zustand, text))
+        roh = (st.numpy() for st in self._modell.generate_audio_stream(zustand, self.sprechtext(text)))
         for s in stille_vorn_kappen(roh, self.rate):
             yield pcm16(s)

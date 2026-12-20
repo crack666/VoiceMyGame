@@ -87,13 +87,16 @@ braucht:
 | `rate: int` | Abtastrate der Ausgabe, etwa 24000 |
 | `namen: list[str]` | die Stimmen, die es kennt; die Oberfläche zeigt sie |
 | `sprich(text, stimme=None) -> Iterator[bytes]` | PCM s16le mono in Stücken. Das erste Stück so früh wie möglich, denn danach richtet sich der erste Ton. Eine unbekannte Stimme fällt auf die Standardstimme zurück. |
+| `sprechtext(text) -> str` | nur wenn die Engine Text umschreiben muss. Pocket spricht Ziffern falsch und bricht an „...“ mitten im Satz ab (`vorleser/sprechtext.py`, gemessen am 20.12.2026). Das Protokoll hält die Umschrift fest. |
 
 Alles Weitere erledigt `Sprecher` in `vorleser/ablauf.py`: Ansage zum TV schicken, abbrechen,
 wenn die Box weg ist, die nächste Box vorziehen. In Tests ersetzt `StimmeAttrappe`
 (`tests/conftest.py`) die Engine.
 
 Messen mit denselben Werkzeugen wie am 13.12.2026:
-- `experimente/stimmen_vergleich.py`: erster Ton und fertiger Satz je Engine.
+- `experimente/stimmen_vergleich.py`: erster Ton und fertiger Satz je Engine. Mit
+  `--protokoll <Tag> --suche <Ausdruck>` spricht jede Engine Sätze, die im Spiel wirklich
+  vorkamen (§ „Protokoll“).
 - `experimente/stimmen_pruefen.py`: Whisper liest die Hörproben zurück.
 - `experimente/tonweg_messen.py`: Tonweg in den TV, nur nach Bescheid im Chat.
 
@@ -150,6 +153,39 @@ Gemessen am 15.12.2026 am Container:
 - Eine Browser-Probe von 1,6 s Ton dauerte 0,35 s.
 - Whisper large-v3-turbo las einen Satz mit der hochgeladenen Stimme wortgenau zurück. Nur
   „Capsule Corporation“ wurde zu „Capsule-Korporation“.
+
+## Protokoll: Ansagen nachhören und nachspielen
+
+Seit dem 20.12.2026 (#42) liegt jede Ansage in `protokoll/<Tag>/`: der Screenshot (`.jpg`), der
+Ton, so wie er zum TV ging (`.wav`), und eine Zeile in `ansagen.jsonl` mit Zeit, Spiel, Bereich,
+Figur, Stimme und Text. Nur lokal, gitignored.
+
+In der Web-Oberfläche, Abschnitt „Protokoll“, je Ansage:
+
+| Knopf | Was |
+|---|---|
+| ▶ Gehört | der Ton von damals. Klingt er falsch, obwohl der Text stimmt, lag es an der Stimme. |
+| ▶ Neu sprechen | derselbe Text mit der oben gewählten Stimme |
+| Neu lesen | das Bild mit dem heutigen Profil. „Angezeigte neu lesen“ prüft alle auf einmal, etwa nach einer Änderung am Profil. |
+| In Galerie | Bild als Testfall behalten: „Box“ = richtig vorgelesen, „keine Box“ = hätte still bleiben sollen |
+
+Alles davon spielt im Browser, der Fernseher bleibt still.
+
+Für mehr als eine Ansage auf einmal, in WSL:
+
+```bash
+# Versprecher suchen: Whisper liest den Ton zurück, die auffälligsten Ansagen stehen oben
+~/.venvs/jarvis/bin/python experimente/protokoll_pruefen.py --tag 2026-12-20
+
+# andere Engines mit Sätzen aus dem Spiel, hier alle mit drei Punkten
+~/.venvs/spiel-vorleser-tts/bin/python experimente/stimmen_vergleich.py \
+    --protokoll 2026-12-20 --suche '\.\.\.' --nur piper kokoro pocket_klein_int8
+```
+
+OmniVoice und Fish brauchen die GPU: vorher das Tor fragen (`D:\ai\CrackAgent\gpu-tor.ps1`).
+
+Aufbewahrung in `.env`: `VORLESER_PROTOKOLL_TAGE` (7; 0 schaltet das Protokoll ab) und
+`VORLESER_PROTOKOLL_MB` (2000; darüber gehen die ältesten Tage zuerst, der heutige nie).
 
 ## Fertige Stimmen von Kyutai
 

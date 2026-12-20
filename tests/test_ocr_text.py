@@ -10,6 +10,7 @@ from vorleser.ocr import saeubern
     ("Geht sofort los! Du wirst stolz sein! C", "Geht sofort los! Du wirst stolz sein!"),
     ("Wie ich sehe, besitzt du bereits 7 Symbole.. C", "Wie ich sehe, besitzt du bereits 7 Symbole..."),
     ("Hm? Ich heiß doch Bodo..", "Hm? Ich heiß doch Bodo..."),
+    ("Noch nicht …", "Noch nicht..."),
     ("Halte nach seltsamen Orten Ausschau.. Goldene Skulltulas verstecken sich gern!",
      "Halte nach seltsamen Orten Ausschau... Goldene Skulltulas verstecken sich gern!"),
     ("dich darum zu bitten,auf deinen Abenteuern", "dich darum zu bitten, auf deinen Abenteuern"),

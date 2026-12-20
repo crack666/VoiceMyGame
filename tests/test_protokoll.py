@@ -156,6 +156,14 @@ def test_jede_ansage_steht_im_protokoll(umgebung, bilder):
         assert w.getnframes() * 2 == tv.ansagen[-1]["bytes"]  # genau das, was zum TV ging
 
 
+def test_umschrift_der_stimme_steht_dabei(umgebung, bilder):
+    client, dienst, _, stimme, _ = umgebung
+    stimme.sprechtext = str.upper
+    vorlesen(dienst, bilder)
+    e, = client.get("/api/protokoll").json()["ansagen"]
+    assert e["gesprochen"] == e["text"].upper() != e["text"]
+
+
 def test_abbruch_steht_dabei(umgebung, bilder):
     client, dienst, *_ = umgebung
     vorlesen(dienst, bilder)
@@ -163,6 +171,22 @@ def test_abbruch_steht_dabei(umgebung, bilder):
     dienst.protokoll.warte()
     e, = client.get("/api/protokoll").json()["ansagen"]
     assert 0 <= e["abgebrochen_nach_s"] < 5 and e["ton_s"] == 0.3
+    assert "ton_unvollstaendig" not in e  # schon ganz erzeugt, nur nicht zu Ende gehoert
+
+
+def test_weggedrueckt_waehrend_der_ton_noch_entsteht(umgebung, bilder):
+    client, dienst, _, stimme, _ = umgebung
+    sprich = stimme.sprich
+
+    def langsam(text, name=None):
+        for i, stueck in enumerate(sprich(text, name)):
+            if i == 1:
+                dienst.sprecher.abbrechen()
+            yield stueck
+    stimme.sprich = langsam
+    vorlesen(dienst, bilder)
+    e, = client.get("/api/protokoll").json()["ansagen"]
+    assert e["ton_unvollstaendig"] and e["ton_s"] == 0.2 and "abgebrochen_nach_s" in e
 
 
 def test_nachsprechen_bleibt_am_tv_still(umgebung, bilder):

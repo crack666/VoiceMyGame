@@ -451,7 +451,7 @@ async function protokollLaden(mehr) {
   profilwahl.value = profil;
   ansagen = mehr ? ansagen.concat(r.ansagen) : r.ansagen;
   $("#protokoll-stand").textContent =
-    `${r.treffer} Ansagen. Bleibt ${r.tage_max} Tage, höchstens ${r.mb_max} MB (jetzt ${Math.round(r.mb)} MB).`;
+    `${r.treffer} ${r.treffer === 1 ? "Ansage" : "Ansagen"}. Bleibt ${r.tage_max} Tage, höchstens ${r.mb_max} MB (jetzt ${Math.round(r.mb)} MB).`;
   $("#protokoll-ergebnis").hidden = true;
   const liste = $("#protokoll");
   if (!mehr) liste.replaceChildren();
@@ -509,6 +509,12 @@ function zeichneAnsage(e) {
   const text = document.createElement("p");
   if (e.sprecher) { const b = document.createElement("b"); b.textContent = e.sprecher + ": "; text.append(b); }
   text.append(e.text);
+  if (e.gesprochen) {
+    const um = document.createElement("span");
+    um.className = "leise umschrift";
+    um.textContent = `gesprochen als „${e.gesprochen}“`;
+    text.append(um);
+  }
   const neu = document.createElement("div");
   neu.className = "neu";
   const knoepfe = document.createElement("div");

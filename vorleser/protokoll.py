@@ -72,9 +72,12 @@ class Mitschnitt:
     def __init__(self, protokoll: "Protokoll", kennung: str):
         self._protokoll, self.kennung = protokoll, kennung
 
-    def ton(self, pcm: bytes, rate: int):
+    def ton(self, pcm: bytes, rate: int, gesprochen: str | None = None, ganz: bool = True):
+        """gesprochen: nur, wenn die Stimme den Text umgeschrieben hat (Zahlen als Woerter).
+        ganz: False, wenn die Ansage abbrach, bevor der ganze Text erzeugt war."""
+        zusatz = {**({"gesprochen": gesprochen} if gesprochen else {}), **({} if ganz else {"ton_unvollstaendig": True})}
         if pcm:
-            self._protokoll._reihe(self._protokoll._schreibe_ton, self.kennung, pcm, rate)
+            self._protokoll._reihe(self._protokoll._schreibe_ton, self.kennung, pcm, rate, zusatz)
 
     def abgebrochen(self, nach_s: float):
         self._protokoll._reihe(self._protokoll._schreibe_zeile,
@@ -144,11 +147,11 @@ class Protokoll:
         if self._bytes > self.max_mb * MB:
             self.aufraeumen()
 
-    def _schreibe_ton(self, kennung: str, pcm: bytes, rate: int):
+    def _schreibe_ton(self, kennung: str, pcm: bytes, rate: int, zusatz: dict):
         wav = als_wav(pcm, rate)
         self._pfad(kennung, ".wav").write_bytes(wav)
         self._bytes += len(wav)
-        self._schreibe_zeile({"id": kennung, "ton_s": round(len(pcm) / 2 / rate, 2)})
+        self._schreibe_zeile({"id": kennung, "ton_s": round(len(pcm) / 2 / rate, 2), **zusatz})
 
     def _schreibe_zeile(self, zeile: dict):
         pfad = self.ordner / tag_aus(zeile["id"]) / "ansagen.jsonl"

@@ -114,6 +114,7 @@ class Sprecher:
                 return
             gestartet = False
             ton: list[bytes] = []
+            ganz = False
             try:
                 stuecke = stimme.sprich(text, stimme_name) if stimme_name else stimme.sprich(text)
                 for pcm in stuecke:
@@ -126,6 +127,7 @@ class Sprecher:
                             gestartet = True
                             self.aktiv["beginn"] = time.monotonic()
                         self.tv.ansage_daten(pcm)
+                ganz = True
                 with self._lock:
                     if self._gilt(nr):
                         if gestartet:
@@ -140,7 +142,9 @@ class Sprecher:
                         self.aktiv = None
             finally:
                 if mitschnitt is not None:
-                    mitschnitt.ton(b"".join(ton), stimme.rate)
+                    umschrift = getattr(stimme, "sprechtext", None)
+                    gesprochen = umschrift(text) if umschrift else text
+                    mitschnitt.ton(b"".join(ton), stimme.rate, gesprochen if gesprochen != text else None, ganz)
 
 
 @dataclass
