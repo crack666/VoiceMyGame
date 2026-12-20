@@ -79,7 +79,7 @@ class Bereich:
 @dataclass
 class Stimmen:
     """Welche Stimme (Datei stimmen/<name>.wav) fuer welche Figur spricht (Issue #18)."""
-    standard: str = "mann"
+    standard: str | None = "mann"  # None: die Standardstimme des Dienstes (nur aus mit_zuordnung)
     figuren: dict[str, str] = field(default_factory=dict)  # Name wie im Spiel -> Stimme
     muster: dict[str, str] = field(default_factory=dict)   # Regex auf den Namen -> Stimme, der Reihe nach
 
@@ -221,11 +221,12 @@ def mit_zuordnung(profil: Profil, zuordnung: dict | None) -> Profil:
     eigene = {str(k): str(v) for k, v in (zuordnung.get("figuren") or {}).items()}
     if not eigene and not zuordnung.get("standard"):
         return profil
-    alt = profil.stimmen or Stimmen()
+    # Legt das Profil nichts fest, bleibt es bei der Standardstimme des Dienstes.
+    alt = profil.stimmen or Stimmen(standard=None)
     formen = {_namensform(k) for k in eigene}
     figuren = {k: v for k, v in alt.figuren.items() if _namensform(k) not in formen}
     figuren.update(eigene)
-    stimmen = Stimmen(standard=str(zuordnung.get("standard") or alt.standard),
+    stimmen = Stimmen(standard=zuordnung.get("standard") or alt.standard,
                       figuren=figuren, muster=dict(alt.muster))
     return replace(profil, stimmen=stimmen)
 
