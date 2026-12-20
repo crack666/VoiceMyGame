@@ -193,3 +193,13 @@ def test_fehler_der_endpunkte(umgebung):
     assert client.post("/api/stimmen/kaputt", content=wav(8, anhang=b"kaputt")).status_code == 422
     assert client.delete("/api/stimmen/mann").status_code == 422
     assert client.get("/api/stimmen/gibtsnicht/probe.wav").status_code == 404
+
+
+def test_zuordnung_erfindet_keine_standardstimme(dragonball):
+    """Ohne stimmen: im Profil gilt die Standardstimme des Dienstes (VORLESER_STANDARDSTIMME), auch
+    nachdem eine einzelne Figur zugeordnet wurde."""
+    from dataclasses import replace
+    p = mit_zuordnung(replace(dragonball, stimmen=None), {"figuren": {"Bulma": "frau"}})
+    assert stimme_fuer(p, "Bulma") == "frau"
+    assert stimme_fuer(p, "Krillin") is None
+    assert stimme_fuer(p, None) is None

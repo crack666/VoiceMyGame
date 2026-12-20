@@ -79,7 +79,7 @@ class Bereich:
 @dataclass
 class Stimmen:
     """Welche Stimme (Datei stimmen/<name>.wav) fuer welche Figur spricht (Issue #18)."""
-    standard: str = "mann"
+    standard: str | None = "mann"  # None: die Standardstimme des Dienstes (nur aus mit_zuordnung)
     figuren: dict[str, str] = field(default_factory=dict)  # Name wie im Spiel -> Stimme
     muster: dict[str, str] = field(default_factory=dict)   # Regex auf den Namen -> Stimme, der Reihe nach
 
@@ -221,15 +221,17 @@ def mit_zuordnung(profil: Profil, zuordnung: dict | None) -> Profil:
     eigene = {str(k): str(v) for k, v in (zuordnung.get("figuren") or {}).items()}
     if not eigene and not zuordnung.get("standard"):
         return profil
-    alt = profil.stimmen or Stimmen()
+    # Legt das Profil nichts fest, bleibt es bei der Standardstimme des Dienstes.
+    alt = profil.stimmen or Stimmen(standard=None)
     formen = {_namensform(k) for k in eigene}
     figuren = {k: v for k, v in alt.figuren.items() if _namensform(k) not in formen}
     figuren.update(eigene)
-    stimmen = Stimmen(standard=str(zuordnung.get("standard") or alt.standard),
+    stimmen = Stimmen(standard=zuordnung.get("standard") or alt.standard,
                       figuren=figuren, muster=dict(alt.muster))
     return replace(profil, stimmen=stimmen)
 
 
+SCHALTERDATEI = "schalter.json"
 STIMMDATEI = "stimmen.json"
 FIGURENDATEI = "figuren.json"
 _JSON_LOCK = threading.Lock()  # Vorleser-Faden und Web-Anfragen schreiben dieselben Dateien
@@ -251,13 +253,18 @@ class Profilablage:
         for p in sorted(self.ordner.glob("*.yaml")):
             try:
                 profile.append(self.lade(p.stem))
-            except (ValueError, KeyError, TypeError, yaml.YAMLError):
+            except ValueError:
                 continue  # kaputtes Profil nicht anbieten; die Web-Oberflaeche zeigt nur gueltige
         return profile
 
     def lade(self, pid: str) -> Profil:
+        """Wirft FileNotFoundError, wenn es fehlt, und ValueError, wenn es kaputt ist, auch bei
+        Tippfehlern im YAML: Antwortlisten stehen dort von Hand, und die Aufrufer fangen nur das."""
         pfad = self._pfad(pid)
-        return Profil.aus_dict(pid, yaml.safe_load(pfad.read_text(encoding="utf-8")) or {})
+        try:
+            return Profil.aus_dict(pid, yaml.safe_load(pfad.read_text(encoding="utf-8")) or {})
+        except (yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
+            raise ValueError(f"Profil {pid} ist kaputt: {type(e).__name__}: {e}") from e
 
     def speichere(self, profil: Profil) -> Path:
         """Schreibt das Profil. Der Kommentarblock am Dateianfang bleibt erhalten, Kommentare
@@ -278,30 +285,20 @@ class Profilablage:
 
     # Schalter je Bereich (Issue #25): eigene Datei, damit das Umschalten die Kommentare im
     # Profil nicht anfasst. Fehlt ein Eintrag, ist der Bereich an.
-    def _schalterdatei(self) -> Path:
-        return self.ordner / "schalter.json"
-
     def abgeschaltet(self, pid: str) -> set[str]:
         self._pfad(pid)
-        try:
-            daten = json.loads(self._schalterdatei().read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
-            return set()
-        return set(daten.get(pid) or [])
+        return set(self._json(SCHALTERDATEI).get(pid) or [])
 
     def schalte(self, pid: str, bereich: str, an: bool) -> set[str]:
-        aus = self.abgeschaltet(pid)
-        aus.discard(bereich) if an else aus.add(bereich)
-        try:
-            daten = json.loads(self._schalterdatei().read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
-            daten = {}
-        if aus:
-            daten[pid] = sorted(aus)
-        else:
-            daten.pop(pid, None)
-        self.ordner.mkdir(parents=True, exist_ok=True)
-        self._schalterdatei().write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        with _JSON_LOCK:
+            aus = self.abgeschaltet(pid)
+            aus.discard(bereich) if an else aus.add(bereich)
+            daten = self._json(SCHALTERDATEI)
+            if aus:
+                daten[pid] = sorted(aus)
+            else:
+                daten.pop(pid, None)
+            self._json_schreiben(SCHALTERDATEI, daten)
         return aus
 
     # --- Stimmen aus der Web-Oberflaeche (Issue #33) ---

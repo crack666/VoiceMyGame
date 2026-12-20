@@ -421,7 +421,7 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             zeile(name)
         return {
             "id": pid, "name": roh.name,
-            "standard": (p.stimmen.standard if p.stimmen else dienst_standard),
+            "standard": (p.stimmen.standard if p.stimmen else None) or dienst_standard,
             "standard_eigen": eigen["standard"],
             "standard_profil": roh.stimmen.standard if roh.stimmen else None,
             "figuren": list(zeilen.values()),

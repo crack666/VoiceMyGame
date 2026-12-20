@@ -227,3 +227,21 @@ def test_stimme_je_figur(dragonball, bilder, ocr_attrappe):
     gelesen = [(e["sprecher"], e["stimme"]) for e in reversed(v.verlauf) if e["art"] == "vorgelesen"]
     assert gelesen == [("Dr. Briefs", "alt"), ("Frau mit Angst vor Bevölkerungsschwund", "frau"),
                        ("Oolong", "mann"), ("Yajirobi", "mann")]
+
+
+def test_fehler_der_stimme_sperrt_die_naechste_ansage_nicht():
+    """Wirft die Engine mitten im Satz, gilt die Ansage als beendet. Sonst wartete eine Antwortliste
+    (#25) ewig auf sie, und niemand saehe den Grund."""
+    class Kaputt:
+        rate = 24000
+
+        def sprich(self, text, stimme=None):
+            yield b"\0\0" * 100
+            raise RuntimeError("Modell kaputt")
+
+    tv = TvAttrappe()
+    sprecher = Sprecher(tv, lambda: Kaputt())
+    sprecher.sprich("Hallo", bereich="Dialogbox", warten=True)
+    assert not sprecher.beschaeftigt(ausser="Antworten")
+    assert "Modell kaputt" in sprecher.letzter_fehler
+    assert tv.ansagen[0]["abgebrochen"]  # der TV wartet nicht auf den Rest

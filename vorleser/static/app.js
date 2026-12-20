@@ -159,6 +159,7 @@ async function profilWaehlen(id) {
   $("#getippt").checked = (bereich().stabil_bilder || 1) >= 2;
   $("#name-vorn").checked = !!bereich().sprecher_im_text;
   letztePruefung = null;
+  letzterText = "";
   $("#ergebnis").textContent = "";
   zeichneMerkmale();
   zeichne();
@@ -292,6 +293,7 @@ async function bildAnzeigen() {
   await new Promise((ok, fehler) => { img.onload = ok; img.onerror = () => fehler(new Error("Bild lädt nicht")); img.src = "/api/screenshot.jpg?t=" + Date.now(); });
   bild = img;
   letztePruefung = null;
+  letzterText = "";  // sonst spraeche "Probe vorlesen" den Text des vorigen Bildes
   zeichneMerkmale();
   zeichne();
 }
