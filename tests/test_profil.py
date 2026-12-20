@@ -94,3 +94,14 @@ def test_kaputtes_stimmen_muster():
         Profil.aus_dict("x", {"bereiche": [{"name": "b", "text": [0, 0, 10, 10],
                                             "merkmale": [{"name": "m", "rechteck": [0, 0, 5, 5], "farbe": [1, 2, 3]}]}],
                               "stimmen": {"muster": {"(kaputt": "frau"}}})
+
+
+@pytest.mark.parametrize("inhalt", ["name: [offen", "- nur\n- eine Liste\n",
+                                    "bereiche:\n  - {name: A, text: [1, 2, 3, 4], merkmale: [{tippfehler: 1}]}\n"])
+def test_kaputtes_yaml_ist_ein_wertfehler(tmp_path, inhalt):
+    """Antwortlisten stehen von Hand im YAML. Ein Tippfehler muss als ValueError ankommen, den die
+    Web-Oberflaeche abfaengt, statt als HTTP 500."""
+    (tmp_path / "x.yaml").write_text(inhalt, encoding="utf-8")
+    with pytest.raises(ValueError):
+        Profilablage(tmp_path).lade("x")
+    assert Profilablage(tmp_path).liste() == []

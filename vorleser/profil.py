@@ -251,13 +251,18 @@ class Profilablage:
         for p in sorted(self.ordner.glob("*.yaml")):
             try:
                 profile.append(self.lade(p.stem))
-            except (ValueError, KeyError, TypeError, yaml.YAMLError):
+            except ValueError:
                 continue  # kaputtes Profil nicht anbieten; die Web-Oberflaeche zeigt nur gueltige
         return profile
 
     def lade(self, pid: str) -> Profil:
+        """Wirft FileNotFoundError, wenn es fehlt, und ValueError, wenn es kaputt ist, auch bei
+        Tippfehlern im YAML: Antwortlisten stehen dort von Hand, und die Aufrufer fangen nur das."""
         pfad = self._pfad(pid)
-        return Profil.aus_dict(pid, yaml.safe_load(pfad.read_text(encoding="utf-8")) or {})
+        try:
+            return Profil.aus_dict(pid, yaml.safe_load(pfad.read_text(encoding="utf-8")) or {})
+        except (yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
+            raise ValueError(f"Profil {pid} ist kaputt: {type(e).__name__}: {e}") from e
 
     def speichere(self, profil: Profil) -> Path:
         """Schreibt das Profil. Der Kommentarblock am Dateianfang bleibt erhalten, Kommentare
