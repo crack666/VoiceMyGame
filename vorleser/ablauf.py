@@ -15,6 +15,7 @@ from PIL import Image
 from .ocr import vergleichstext
 from .profil import (Profil, auswahl_finden, ausschnitt, box_da, fingerabdruck, gleich_aussehend,
                      name_vorn, stimme_fuer)
+from .protokoll import Mitschnitt, Protokoll
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
@@ -38,12 +39,14 @@ class Sprecher:
         self.faden: threading.Thread | None = None  # letzte Ansage, fuer Tests zum Abwarten
 
     def sprich(self, text: str, bereich: str | None = None, warten: bool = False,
-               stimme: str | None = None) -> threading.Thread:
+               stimme: str | None = None, mitschnitt: Mitschnitt | None = None) -> threading.Thread:
+        """mitschnitt: bekommt den erzeugten Ton und einen Abbruch fuer das Protokoll (#42)."""
         with self._lock:
             self._abbrechen()
             self._nr += 1
-            self.aktiv = {"nr": self._nr, "text": text, "bereich": bereich, "erzeugt": False}
-            faden = threading.Thread(target=self._lauf, args=(self._nr, text, stimme), daemon=True)
+            self.aktiv = {"nr": self._nr, "text": text, "bereich": bereich, "erzeugt": False,
+                          "mitschnitt": mitschnitt, "beginn": None}
+            faden = threading.Thread(target=self._lauf, args=(self._nr, text, stimme, mitschnitt), daemon=True)
             self.faden = faden
         faden.start()
         if warten:
@@ -90,12 +93,15 @@ class Sprecher:
             self.tv.ansage_abbruch()
         except TvFehler as e:
             log.warning("Abbruch nicht zugestellt: %s", e)
+        if a["mitschnitt"] is not None:
+            a["mitschnitt"].abgebrochen(time.monotonic() - a["beginn"] if a["beginn"] else 0.0)
         return True
 
     def _gilt(self, nr: int) -> bool:
         return self.aktiv is not None and self.aktiv["nr"] == nr
 
-    def _lauf(self, nr: int, text: str, stimme_name: str | None = None):
+    def _lauf(self, nr: int, text: str, stimme_name: str | None = None,
+              mitschnitt: Mitschnitt | None = None):
         with self._erzeugung:
             if not self._gilt(nr):
                 return
@@ -107,16 +113,21 @@ class Sprecher:
                         self.aktiv = None
                 return
             gestartet = False
+            ton: list[bytes] = []
+            ganz = False
             try:
                 stuecke = stimme.sprich(text, stimme_name) if stimme_name else stimme.sprich(text)
                 for pcm in stuecke:
+                    ton.append(pcm)
                     with self._lock:
                         if not self._gilt(nr):
                             return
                         if not gestartet:
                             self.tv.ansage_start(stimme.rate)
                             gestartet = True
+                            self.aktiv["beginn"] = time.monotonic()
                         self.tv.ansage_daten(pcm)
+                ganz = True
                 with self._lock:
                     if self._gilt(nr):
                         if gestartet:
@@ -129,6 +140,11 @@ class Sprecher:
                 with self._lock:
                     if self._gilt(nr):
                         self.aktiv = None
+            finally:
+                if mitschnitt is not None:
+                    umschrift = getattr(stimme, "sprechtext", None)
+                    gesprochen = umschrift(text) if umschrift else text
+                    mitschnitt.ton(b"".join(ton), stimme.rate, gesprochen if gesprochen != text else None, ganz)
 
 
 @dataclass
@@ -165,6 +181,7 @@ class Vorleser:
         self._lock = threading.Lock()
         # Bekommt (Profil-ID, Name) jeder gelesenen Figur, um wiederkehrende zu zaehlen (#33).
         self.figur_gehoert: Callable[[str, str], None] | None = None
+        self.protokoll: Protokoll | None = None  # Text, Bild und Ton jeder Ansage (#42)
 
     # --- Schalten ---
 
@@ -218,7 +235,8 @@ class Vorleser:
 
     # --- Ein Bild verarbeiten ---
 
-    def schritt(self, rgb: np.ndarray):
+    def schritt(self, rgb: np.ndarray, jpeg: bytes | None = None):
+        """jpeg: dasselbe Bild, wie es vom TV kam, fuer das Protokoll."""
         profil = self.profil
         if profil is None:
             return
@@ -276,7 +294,12 @@ class Vorleser:
             stimme = stimme_fuer(profil, name)
             ms = round((time.perf_counter() - t0) * 1000)
             z.gelesen_text = text
-            self.sprecher.sprich(text, bereich=b.name, stimme=stimme)
+            mitschnitt = None
+            if self.protokoll is not None:
+                mitschnitt = self.protokoll.beginne(
+                    jpeg, profil=profil.id, bereich=b.name, text=text, sprecher=name or None,
+                    stimme=stimme, ocr_ms=ms, rechteck=[int(v) for v in textrechteck])
+            self.sprecher.sprich(text, bereich=b.name, stimme=stimme, mitschnitt=mitschnitt)
             self.notiere("vorgelesen", bereich=b.name, text=text, ocr_ms=ms, sprecher=name or None,
                          stimme=stimme)
 
@@ -305,11 +328,12 @@ class Vorleser:
                     self.status = f"pausiert: vorne ist {app or 'nichts'}"
                 else:
                     pausiert = False
-                    rgb = jpeg_zu_rgb(self.tv.screenshot())
+                    jpeg = self.tv.screenshot()
+                    rgb = jpeg_zu_rgb(jpeg)
                     if halt.is_set():
                         break
                     self.status = "liest mit"
-                    self.schritt(rgb)
+                    self.schritt(rgb, jpeg)
                     self.letzte_takt_ms = round((self.uhr() - t0) * 1000)
             except TvFehler as e:
                 # Ist der Kanal weg, nennt die Fernseher-Kachel den Grund schon (#29).

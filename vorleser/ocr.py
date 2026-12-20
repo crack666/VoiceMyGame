@@ -18,9 +18,16 @@ def zeilen_text(stuecke) -> str:
 
 
 def saeubern(text: str) -> str:
-    """Kleinigkeiten, die beim Vorlesen stoeren: Leerzeichen vor Satzzeichen, "lch" statt "Ich"."""
-    text = re.sub(r"\s+", " ", text or "").strip()
-    text = re.sub(r"\s+([.,!?;:…])", r"\1", text)
+    """Kleinigkeiten, die beim Vorlesen stoeren: Leerzeichen vor Satzzeichen, "lch" statt "Ich".
+    Dazu Lesefehler aus Ocarina of Time (#42): ein Symbol neben dem Text, das als einzelner
+    Buchstabe hinter dem letzten Satz landet („Du wirst stolz sein! C“), zwei statt drei Punkte
+    und verschluckte Leerzeichen („bitten,auf“, „derSuche“)."""
+    text = re.sub(r"\s+", " ", (text or "").replace("…", "...")).strip()
+    text = re.sub(r"\s+([.,!?;:])", r"\1", text)
+    text = re.sub(r"(?<=[.!?])\s+[A-ZÄÖÜ]$", "", text)
+    text = re.sub(r"(?<!\.)\.\.(?!\.)", "...", text)
+    text = re.sub(r",(?=[A-Za-zÄÖÜäöü])", ", ", text)
+    text = re.sub(r"(?<=[a-zäöüß])(?=[A-ZÄÖÜ])", " ", text)
     text = re.sub(r"(?<![A-Za-zÄÖÜäöüß])lch(?![A-Za-zÄÖÜäöüß])", "Ich", text)
     return text
 

@@ -43,7 +43,7 @@ Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
 eingehängt: Nach einer Änderung genügt `docker compose restart`. Ändert sich
-`docker-compose.yml` (zuletzt #33: `eigene-stimmen/` eingehängt), braucht es `docker compose up -d`.
+`docker-compose.yml` (zuletzt #42: `protokoll/` eingehängt), braucht es `docker compose up -d`.
 
 ## Ein neues Spiel einrichten
 
@@ -72,6 +72,14 @@ Die Tests nehmen Attrappen für TV und Stimme, es kommt kein Ton am TV. Der Test
 echten Texterkennung lädt PP-OCRv6 beim ersten Lauf herunter. Der Durchlauf über den
 Mitschnitt läuft nur, wenn `aufnahmen/20261213-163154/` lokal vorhanden ist.
 
+## Wenn etwas falsch vorgelesen wurde
+
+In der Web-Oberfläche unter „Protokoll“ steht jede Ansage der letzten 7 Tage mit Screenshot, Text
+und Ton (#42). „▶ Gehört“ spielt ab, was am TV zu hören war, „▶ Neu sprechen“ dasselbe mit einer
+anderen Stimme, „Neu lesen“ erkennt den Text mit dem heutigen Profil noch einmal. Alles spielt im
+Browser, der TV bleibt still. Mehr, auch der Vergleich mit anderen Engines: `docs/05-stimmen.md`
+§ „Protokoll“.
+
 ## Wenn eine Box stumm bleibt
 
 Steht die Box am TV, wird aber nicht vorgelesen:
@@ -99,6 +107,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 | `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Dazu je Spiel die Galerie aus der Web-Oberfläche, `testdaten/<profil>/galerie.yaml`. Spielbilder nur für private Tests. |
 | `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
 | `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche; `diagnose.py` gleicht ein Bild mit dem Profil ab |
+| `protokoll/` | Screenshot, Text und Ton jeder Ansage, 7 Tage und höchstens 2 GB (`.env`). Nur lokal, gitignored |
 | `tests/` | pytest mit Attrappen für TV und Stimme |
 | `stimmen/` | Stimmvorlagen für Pocket-TTS, je Datei eine Stimme. `mann.wav` ist mit Piper `de_DE-thorsten-high` gerendert (Thorsten-Voice, CC0). `frau`, `kind` und `alt` sind mit OmniVoice entworfen (`experimente/stimmen_entwerfen.py`). Welche Figur welche Stimme bekommt, steht im Profil |
 | `experimente/` | Spikes der Spec-Phase |

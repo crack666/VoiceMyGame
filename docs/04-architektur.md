@@ -41,6 +41,7 @@ LG C2 (root)                              crackdesk, Docker-Container „spiel-v
 | Halbsätze | Wartet `stabil_bilder` Bilder (Profilfeld, Standard 1) mit gleichem Fingerabdruck | Dragon Ball blendet ganze Boxen ein, die Merkmale fehlen dabei (#7). Zelda tippt den Text in 1–2 s und setzt 2: Während des Tippens springt der Fingerabdruck um 10–24 je Bild, danach bleibt er unter 2,5 (Ausreißer 8). Ohne das kamen bis zu vier Ansagen je Box (#22). |
 | Nur auf Wunsch | Nach dem Start ist das Vorlesen **aus**; es läuft nur, solange die Vordergrund-App mit `com.webos.app.hdmi` beginnt (alle 10 s geprüft) | Muss 7 |
 | Verlauf | die letzten 50 Ereignisse im Speicher | reicht für „was wurde eben gelesen" (Muss 9) |
+| Protokoll | jede Ansage mit Screenshot, Text und dem erzeugten Ton in `protokoll/` (gitignored), 7 Tage und höchstens 2 GB, beides in `.env` einstellbar | Wunsch des Menschen (#42). Ob falsch gelesen oder falsch gesprochen wurde, war aus dem Verlauf nicht zu klären: kein Bild, nach 50 Ereignissen oder einem Neustart weg. Der Ton gehört dazu, weil Pocket bei jeder Ansage anders würfelt. Eine Ansage braucht etwa 0,3 MB Bild und 0,05 MB Ton je Sekunde. Geschrieben wird in einem eigenen Faden; ein Schreibfehler landet im Log und hält das Vorlesen nicht auf. |
 | Profile | YAML unter `profile/`, eingehängt mit Schreibrecht | Die Web-Oberfläche speichert dorthin, Git versioniert sie. |
 | Galerie | `testdaten/` eingehängt mit Schreibrecht | Die Web-Oberfläche legt Galeriebilder dorthin, Git versioniert sie. Nach dem Ziehen dieses Stands `docker compose up -d` statt `restart`, weil der Mount neu ist. |
 | Zugang | ohne Anmeldung, nur im Heimnetz | wie die anderen Hausdienste. Wer im WLAN ist, kann eine Ansage am TV auslösen, mehr nicht. |
@@ -76,6 +77,11 @@ Faden.
 | `GET/PUT/DELETE /api/galerie/{id}/{bild}` | ein Galeriebild (`?klein=1`: Vorschau), `erwartet` ändern, löschen |
 | `POST /api/galerie/{id}/{bild}/laden` | macht das Galeriebild zum letzten Screenshot, zum Aufziehen von Merkmalen |
 | `POST /api/galerie/{id}/pruefen` | Profil (auch ungespeichert) gegen alle Galeriebilder, ohne OCR |
+| `GET /api/protokoll?tag=&profil=&suche=&ab=&anzahl=` | Ansagen, die neueste zuerst, dazu Tage, Zahl der Treffer und Platzbedarf (#42) |
+| `GET /api/protokoll/{id}/bild.jpg`, `…/ton.wav` | der Screenshot (`?klein=1`: Vorschau) und der Ton, der zum TV ging |
+| `GET /api/protokoll/{id}/neu.wav?stimme=&text=` | denselben Text noch einmal sprechen, als WAV für den Browser; der TV bleibt still |
+| `POST /api/protokoll/{id}/lesen` | das Bild mit dem heutigen Profil neu lesen: Box da, Text, gleich wie damals |
+| `POST /api/protokoll/{id}/galerie` | Bild in die Galerie des Spiels legen, `box: true` oder `false`; dort bleibt es über das Aufräumen hinaus |
 | `POST /api/probe` | spricht einen Text am TV |
 | `POST /api/an`, `POST /api/aus` | Vorlesen mit einem Profil ein- bzw. ausschalten |
 | `POST /api/bereich` | einen Bereich eines Profils an- oder abschalten (`id`, `bereich`, `an`), sofort und über Neustarts (`profile/schalter.json`) |

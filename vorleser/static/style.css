@@ -8,7 +8,8 @@ body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: var(--grund)
 header { padding: 12px 16px; background: var(--flaeche); border-bottom: 1px solid var(--linie); }
 h1 { margin: 0 0 8px; font-size: 20px; }
 h2 { margin: 0 0 8px; font-size: 17px; }
-main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+main { max-width: 1100px; margin: 0 auto; padding: 12px; display: grid; gap: 12px;
+  grid-template-columns: minmax(0, 1fr); } /* sonst zieht die breiteste Tabelle am Handy die ganze Seite auf */
 section { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; padding: 12px; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .kachel { border-radius: 8px; padding: 6px 10px; background: var(--grund); border-left: 5px solid var(--aus); }
@@ -39,6 +40,7 @@ canvas { width: 100%; height: auto; display: block; border-radius: 6px; backgrou
 #leer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   text-align: center; padding: 20px; color: #ddd; margin: 0; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
+@media (max-width: 620px) { table { display: block; overflow-x: auto; } }
 th, td { text-align: left; padding: 4px; border-bottom: 1px solid var(--linie); }
 td input { width: 80px; min-height: 36px; padding: 4px; }
 td input.name { width: 140px; }
@@ -73,3 +75,17 @@ input.breit { flex: 1; min-width: 240px; }
 .stimmliste .stimme { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px;
   border: 1px solid var(--linie); border-radius: 8px; background: var(--grund); font-size: 14px; }
 .stimmliste .stimme.eigen { border-color: var(--f-sprecher); }
+/* Protokoll der Ansagen (#42) */
+#protokoll-suche { min-width: 200px; }
+#protokoll-teil .zeile { margin-bottom: 8px; }
+.protokoll article { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 10px 0;
+  border-bottom: 1px solid var(--linie); }
+.protokoll img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #222; }
+.protokoll p { margin: 2px 0; }
+.protokoll .leise { color: var(--leise); font-size: 13px; }
+.protokoll .neu { font-size: 14px; }
+.protokoll .umschrift { display: block; }
+.knopfreihe.klein { gap: 6px; margin: 6px 0 0; }
+.knopfreihe.klein button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+#protokoll-mehr { margin-top: 10px; }
+@media (max-width: 620px) { .protokoll article { grid-template-columns: 1fr; gap: 6px; } }

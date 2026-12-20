@@ -29,6 +29,10 @@ shows on its HDMI input.
   names to voices.
 - **Speaks into the TV.** The speech goes into the TV's own audio, so there's no extra speaker
   in the living room.
+- **Keeps a log you can replay.** For a week, everything it read is kept with the screenshot,
+  the text and the sound. In the web page you can listen again, try the same line with another
+  voice, or run the text recognition again. Nothing plays on the TV, and the log stays on your
+  machine (`VORLESER_PROTOKOLL_TAGE` and `VORLESER_PROTOKOLL_MB` in `.env`).
 - **New games without code.** You draw a profile on a screenshot in the web page. A gallery of
   saved screenshots doubles as a test: "Check gallery" shows whether the profile reads every
   dialogue and stays silent in every menu.

@@ -129,6 +129,25 @@
     <h2>Verlauf</h2>
     <ol id="verlauf"></ol>
   </section>
+
+  <section id="protokoll-teil">
+    <h2>Protokoll</h2>
+    <p class="hinweis">Jede Ansage mit Bild, Text und Ton. Anhören spielt hier im Browser, der
+      Fernseher bleibt still. <span id="protokoll-stand"></span></p>
+    <div class="zeile">
+      <select id="protokoll-tag" aria-label="Tag"></select>
+      <select id="protokoll-profil" aria-label="Spiel"></select>
+      <input id="protokoll-suche" class="breit" type="search" placeholder="Text oder Figur suchen">
+    </div>
+    <div class="zeile">
+      <label class="feld">Nachsprechen mit <select id="protokoll-stimme"></select></label>
+      <button id="protokoll-aktualisieren">Aktualisieren</button>
+      <button id="protokoll-lesen" title="Alle angezeigten Bilder mit dem heutigen Profil neu lesen">Angezeigte neu lesen</button>
+    </div>
+    <div id="protokoll-ergebnis" class="ergebnis" hidden></div>
+    <div id="protokoll" class="protokoll"></div>
+    <button id="protokoll-mehr" hidden>Mehr zeigen</button>
+  </section>
 </main>
 <div id="meldung" role="status"></div>
 <script src="/static/app.js"></script>

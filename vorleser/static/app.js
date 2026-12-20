@@ -434,6 +434,116 @@ async function speichern() {
   await profileLaden(p.id);
 }
 
+// --- Protokoll: nachsehen und nachspielen (Issue #42) ---
+
+let ansagen = [];          // angezeigte Eintraege, die neueste zuerst
+
+async function protokollLaden(mehr) {
+  const tagwahl = $("#protokoll-tag"), profilwahl = $("#protokoll-profil");
+  const frage = new URLSearchParams({ tag: tagwahl.value, profil: profilwahl.value,
+    suche: $("#protokoll-suche").value.trim(), ab: mehr ? ansagen.length : 0 });
+  const r = await api("/api/protokoll?" + frage);
+  const tag = tagwahl.value, profil = profilwahl.value;
+  tagwahl.replaceChildren(new Option("Alle Tage", ""), ...r.tage.map((t) => new Option(t.split("-").reverse().join("."), t)));
+  tagwahl.value = r.tage.includes(tag) ? tag : "";
+  const spiele = [...$("#profilwahl").options].filter((o) => o.value !== "neu");
+  profilwahl.replaceChildren(new Option("Alle Spiele", ""), ...spiele.map((o) => new Option(o.text, o.value)));
+  profilwahl.value = profil;
+  ansagen = mehr ? ansagen.concat(r.ansagen) : r.ansagen;
+  $("#protokoll-stand").textContent =
+    `${r.treffer} ${r.treffer === 1 ? "Ansage" : "Ansagen"}. Bleibt ${r.tage_max} Tage, höchstens ${r.mb_max} MB (jetzt ${Math.round(r.mb)} MB).`;
+  $("#protokoll-ergebnis").hidden = true;
+  const liste = $("#protokoll");
+  if (!mehr) liste.replaceChildren();
+  if (!ansagen.length) liste.textContent = "Noch keine Ansagen.";
+  for (const e of r.ansagen) liste.append(zeichneAnsage(e));
+  $("#protokoll-mehr").hidden = ansagen.length >= r.treffer;
+}
+
+function tonHoeren(adresse) {
+  if (probeAudio) probeAudio.pause();
+  probeAudio = new Audio(adresse);
+  return probeAudio.play();
+}
+
+async function ansageNeuLesen(e) {
+  const r = await api(`/api/protokoll/${e.id}/lesen`, {});
+  const zeile = document.getElementById("ansage-" + e.id).querySelector(".neu");
+  zeile.className = "neu " + (r.gleich ? "ok" : "nein");
+  zeile.textContent = r.gleich ? "Heute genauso gelesen" : !r.box_da ? "Heute still: keine Box erkannt" : `Heute: „${r.text}“`;
+  return r;
+}
+
+async function protokollAllesLesen() {
+  const feld = $("#protokoll-ergebnis");
+  let anders = 0, n = 0, fehler = 0;
+  feld.hidden = false;
+  for (const e of [...ansagen]) {
+    try { if (!(await ansageNeuLesen(e)).gleich) anders++; } catch (x) { fehler++; }
+    n++;
+    feld.textContent = `${n} von ${ansagen.length} neu gelesen, ${anders} anders als damals`
+      + (fehler ? `, ${fehler} ohne Ergebnis` : "") + ".";
+  }
+}
+
+function zeichneAnsage(e) {
+  const zeile = document.createElement("article");
+  zeile.id = "ansage-" + e.id;
+  const wo = `/api/protokoll/${e.id}`;
+  const bildlink = document.createElement("a");
+  bildlink.href = wo + "/bild.jpg";
+  bildlink.target = "_blank";
+  const img = document.createElement("img");
+  img.loading = "lazy";
+  img.src = wo + "/bild.jpg?klein=1";
+  img.alt = "Screenshot zu dieser Ansage";
+  bildlink.append(img);
+  const inhalt = document.createElement("div");
+  const kopf = document.createElement("div");
+  kopf.className = "leise";
+  const zeit = e.zeit.slice(8, 10) + "." + e.zeit.slice(5, 7) + ". " + e.zeit.slice(11, 19);
+  const spiel = [...$("#protokoll-profil").options].find((o) => o.value === e.profil);
+  kopf.textContent = [zeit, spiel ? spiel.text : e.profil, e.bereich, e.stimme && "Stimme " + e.stimme,
+    e.abgebrochen_nach_s !== undefined && `nach ${String(e.abgebrochen_nach_s).replace(".", ",")} s abgebrochen`]
+    .filter(Boolean).join(" · ");
+  const text = document.createElement("p");
+  if (e.sprecher) { const b = document.createElement("b"); b.textContent = e.sprecher + ": "; text.append(b); }
+  text.append(e.text);
+  if (e.gesprochen) {
+    const um = document.createElement("span");
+    um.className = "leise umschrift";
+    um.textContent = `gesprochen als „${e.gesprochen}“`;
+    text.append(um);
+  }
+  const neu = document.createElement("div");
+  neu.className = "neu";
+  const knoepfe = document.createElement("div");
+  knoepfe.className = "knopfreihe klein";
+  const knopf = (titel, hinweis, arbeit) => {
+    const b = document.createElement("button");
+    b.textContent = titel;
+    b.title = hinweis;
+    b.onclick = () => mitMeldung(b, arbeit);
+    knoepfe.append(b);
+    return b;
+  };
+  const gehoert = knopf("▶ Gehört", "Der Ton, der damals zum Fernseher ging", () => tonHoeren(wo + "/ton.wav"));
+  if (e.ton_s === undefined) { gehoert.disabled = true; gehoert.title = "Kein Ton aufgezeichnet"; }
+  knopf("▶ Neu sprechen", "Denselben Text jetzt noch einmal, mit der oben gewählten Stimme", () =>
+    tonHoeren(wo + "/neu.wav?" + new URLSearchParams({ stimme: $("#protokoll-stimme").value })));
+  knopf("Neu lesen", "Das Bild mit dem heutigen Profil und der heutigen Texterkennung lesen", () => ansageNeuLesen(e));
+  const inGalerie = (box) => async () => {
+    await api(wo + "/galerie", { box });
+    if (galerieId() === e.profil) await galerieLaden();
+    melde(`In der Galerie: ${box ? "Box" : "keine Box"}`);
+  };
+  knopf("In Galerie: Box", "Bild behalten: hier soll vorgelesen werden", inGalerie(true));
+  knopf("In Galerie: keine Box", "Bild behalten: hier hätte nichts vorgelesen werden sollen", inGalerie(false));
+  inhalt.append(kopf, text, neu, knoepfe);
+  zeile.append(bildlink, inhalt);
+  return zeile;
+}
+
 // --- Stimmen je Figur (Issue #33) ---
 
 let stimmen = [];          // [{name, herkunft, sekunden, geladen}]
@@ -526,6 +636,9 @@ function zeichneZuordnung() {
 }
 
 function zeichneStimmliste() {
+  const nach = $("#protokoll-stimme"), gewaehlt = nach.value;
+  nach.replaceChildren(...stimmAuswahl(gewaehlt, "wie damals").options);
+  nach.value = [...nach.options].some((o) => o.value === gewaehlt) ? gewaehlt : "";
   const neuWahl = $("#neue-figur-stimme"), vorher = neuWahl.value;
   neuWahl.innerHTML = "";
   for (const s of stimmen) neuWahl.append(new Option(s.herkunft === "eigen" ? `${s.name} (eigene)` : s.name, s.name));
@@ -680,8 +793,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#stimmdatei").onchange = () => stimmdateiGewaehlt().catch((x) => { $("#stimm-info").textContent = ""; melde(x.message); });
   $("#stimm-anhoeren").onclick = (e) => mitMeldung(e.target, ausschnittAnhoeren);
   $("#stimm-hochladen").onclick = (e) => mitMeldung(e.target, stimmeHochladen);
+  const neuLaden = () => protokollLaden().catch((x) => melde(x.message));
+  $("#protokoll-tag").onchange = neuLaden;
+  $("#protokoll-profil").onchange = neuLaden;
+  $("#protokoll-suche").onchange = neuLaden;
+  $("#protokoll-aktualisieren").onclick = (e) => mitMeldung(e.target, () => protokollLaden());
+  $("#protokoll-mehr").onclick = (e) => mitMeldung(e.target, () => protokollLaden(true));
+  $("#protokoll-lesen").onclick = (e) => mitMeldung(e.target, protokollAllesLesen);
   document.querySelectorAll("input[name=werkzeug]").forEach((r) => (r.onchange = zeichne));
   try { await profileLaden(); } catch (e) { melde(e.message); }
+  neuLaden();
   zeichne();
   zustand();
   setInterval(zustand, 2000);
