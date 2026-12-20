@@ -136,6 +136,14 @@ bereiche:
         toleranz: 28
         mindestanteil: 0.2
         ausschluss: true
+      # Der goldene Kasten hat denselben Pfeil, nur 17 Pixel höher. Beim Wippen überlappen sich die
+      # Stellen, dann käme derselbe Satz zweimal (Mitschnitt -1145-, Bild 1410).
+      - name: Knopf Ausblenden
+        rechteck: [1580, 1034, 24, 26]
+        farbe: [217, 220, 206]
+        toleranz: 60
+        mindestanteil: 0.3
+        ausschluss: true
       # Linker Rand der Minikarte. Bei Fundtexten ist sie immer ausgeblendet.
       - name: Minikarte
         rechteck: [1599, 760, 10, 230]
