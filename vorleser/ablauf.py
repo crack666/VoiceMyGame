@@ -140,6 +140,13 @@ class Sprecher:
                 with self._lock:
                     if self._gilt(nr):
                         self.aktiv = None
+            except Exception as e:  # noqa: BLE001 - ein Fehler der Engine darf nichts blockieren
+                # Bliebe die Ansage als "wird erzeugt" stehen, wartete eine Antwortliste ewig (#25).
+                self.letzter_fehler = f"{type(e).__name__}: {e}"
+                log.exception("Stimme gescheitert")
+                with self._lock:
+                    if self._gilt(nr):
+                        self._abbrechen()
             finally:
                 if mitschnitt is not None:
                     umschrift = getattr(stimme, "sprechtext", None)
