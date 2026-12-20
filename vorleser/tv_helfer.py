@@ -10,6 +10,7 @@ Befehle auf stdin: 1 Byte Art, 4 Byte Laenge (big endian), Nutzlast.
     A  Ansage sofort abbrechen                         -> ev "ansage_ende"
     Q  Ende
 Antworten auf stdout: 4 Byte Laenge Kopf, 4 Byte Laenge Daten, Kopf (JSON), Daten.
+stderr ist frei fuer Hinweise (notiere), tv.py schreibt jede Zeile ins Log (Issue #21).
 
 Ton geht ueber pacat an den Sprachausgang ptts; LG senkt dabei den Spielton ab.
 Screenshots per luna executeOneShot (method DISPLAY, auch vom HDMI-Eingang).
@@ -35,16 +36,28 @@ def melde(kopf, daten=b""):
         sys.stdout.buffer.flush()
 
 
+def notiere(text):
+    """Eine Zeile auf stderr; landet im Log des Dienstes. Nie stdout, das ist das Protokoll."""
+    try:
+        sys.stderr.write(text + "\n")
+        sys.stderr.flush()
+    except (OSError, ValueError):
+        pass
+
+
 def luna(url, payload, timeout=10.0):
     """stdin bleibt offen, bis die Antwort da ist: luna-send endet sonst bei stdin-EOF ohne Antwort."""
     p = subprocess.Popen(["luna-send", "-n", "1", url, payload], stdin=subprocess.PIPE,
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     bereit, _, _ = select.select([p.stdout], [], [], timeout)
     zeile = p.stdout.readline() if bereit else b""
+    if not bereit:
+        notiere("luna ohne Antwort nach %.0f s: %s" % (timeout, url))
     p.stdin.close()
     try:
         p.wait(timeout=2)
     except subprocess.TimeoutExpired:
+        notiere("luna-send haengt, beendet: %s" % url)
         p.kill()
         p.wait()
     return zeile.decode("utf-8", "replace").strip()
@@ -68,8 +81,11 @@ def luna_arbeiter(auftraege):
                     os.remove(BILD)
                 except OSError:
                     pass
+                ok = '"returnValue":true' in antwort and bool(daten)
+                if not ok:
+                    notiere("Screenshot ohne Bild: %s" % (antwort[:200] or "keine Antwort"))
                 melde({"ev": "bild", "id": auftrag.get("id"), "ms": round((time.time() - t0) * 1000),
-                       "ok": '"returnValue":true' in antwort and bool(daten)}, daten)
+                       "ok": ok}, daten)
             elif art == b"V":
                 antwort = luna("luna://com.webos.applicationManager/getForegroundAppInfo", "{}")
                 try:
@@ -78,6 +94,7 @@ def luna_arbeiter(auftraege):
                     app = ""
                 melde({"ev": "vordergrund", "id": auftrag.get("id"), "app": app})
         except Exception as e:  # noqa: BLE001 - der Kanal soll stehen bleiben
+            notiere("Fehler bei %s: %r" % (art.decode(), e))
             melde({"ev": "fehler", "id": auftrag.get("id"), "text": repr(e)})
 
 
@@ -142,13 +159,16 @@ def main():
     threading.Thread(target=luna_arbeiter, args=(auftraege,), daemon=True).start()
     ansage = None
     melde({"ev": "bereit", "pid": os.getpid()})
+    grund = "Ende"
     while True:
         kopf = lies_genau(eingang, 5)
         if kopf is None:
+            grund = "stdin zu"
             break
         art, laenge = kopf[:1], struct.unpack(">I", kopf[1:])[0]
         last = lies_genau(eingang, laenge) if laenge else b""
         if last is None:
+            grund = "stdin zu mitten in %s" % art.decode("ascii", "replace")
             break
         if art in (b"B", b"V"):
             auftraege.put((art, json.loads(last or b"{}")))
@@ -164,11 +184,15 @@ def main():
         elif art == b"A" and ansage is not None:
             ansage.abbrechen()
         elif art == b"Q":
+            grund = "Q"
             break
+    # Bei Q still; sonst sagt die Zeile, dass der Helfer selbst ging und nicht abstuerzte
+    if grund != "Q":
+        notiere("Helfer %d endet: %s" % (os.getpid(), grund))
     if ansage is not None:
         ansage.abbrechen()
     auftraege.put((None, None))
 
 
 if __name__ == "__main__":
-    main()
+    main()  # ein Absturz schreibt den Traceback auf stderr, also ins Log des Dienstes

@@ -49,3 +49,101 @@ def test_kanal_merkt_sich_den_kurzen_grund(monkeypatch):
     # innerhalb von 5 s kein neuer Versuch, aber derselbe kurze Grund
     with pytest.raises(TvFehler, match=r"^aus oder im Standby \(Connection timed out\)$"):
         kanal.screenshot()
+
+
+# --- Fehlerausgabe des Helfers (Issue #21) ---------------------------------------------------
+# Ein falsches "ssh" als Python-Skript: Hochladen schluckt stdin, der Kanal startet je nach
+# Fall den echten Helfer lokal oder spielt den Abriss nach, den ssh selbst meldet.
+
+import logging  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from vorleser import tv as tv_modul  # noqa: E402
+from vorleser.__main__ import protokoll_einrichten  # noqa: E402
+
+FALSCHES_SSH = r'''
+import struct, subprocess, sys
+args = sys.argv[1:]
+befehl = args[-1]
+if befehl.startswith("cat > "):
+    sys.stdin.buffer.read()
+    sys.exit(0)
+loglevel = [a for a in args if a.startswith("LogLevel=")]
+sys.stderr.write("loglevel=%s\n" % ",".join(loglevel)); sys.stderr.flush()
+if FALL == "helfer":
+    sys.exit(subprocess.call([sys.executable, "-u", HELFER]))
+k = b'{"ev": "bereit", "pid": 1}'
+sys.stdout.buffer.write(struct.pack(">II", len(k), 0) + k); sys.stdout.buffer.flush()
+sys.stdin.buffer.read(1)  # wartet auf den ersten Befehl, dann "reisst" die Verbindung
+sys.stderr.write("Timeout, server 192.0.2.1 not responding.\r\n"); sys.stderr.flush()
+sys.exit(255)
+'''
+
+
+def falscher_kanal(tmp_path: Path, fall: str) -> TvKanal:
+    skript = tmp_path / "ssh.py"
+    skript.write_text(f"FALL = {fall!r}\nHELFER = {str(tv_modul.HELFER)!r}\n" + FALSCHES_SSH, encoding="utf-8")
+    kanal = TvKanal("root@192.0.2.1")
+    kanal.ssh = [sys.executable, str(skript), *tv_modul.SSH_OPTIONEN]
+    return kanal
+
+
+def warte_auf(caplog, text: str, sekunden: float = 10) -> str:
+    ende = time.monotonic() + sekunden
+    while time.monotonic() < ende:
+        if text in caplog.text:
+            return caplog.text
+        time.sleep(0.05)
+    raise AssertionError(f"{text!r} nicht im Log:\n{caplog.text}")
+
+
+def test_abriss_mit_grund_und_exit_code_im_log(tmp_path, caplog):
+    caplog.set_level(logging.INFO, logger="vorleser.tv")
+    kanal = falscher_kanal(tmp_path, "abriss")
+    with pytest.raises(TvFehler):
+        kanal.screenshot(timeout=5)
+    log = warte_auf(caplog, "TV-Kanal beendet")
+    assert "TV-Helfer: Timeout, server 192.0.2.1 not responding." in log
+    assert "TV-Kanal beendet (ssh rc=255: Verbindung)" in log
+    # stderr steht vor der Abriss-Meldung, sonst liest man den Grund erst nach der Folge
+    assert log.index("not responding") < log.index("TV-Kanal beendet")
+    # der stehende Kanal laeuft mit LogLevel=INFO, sonst verschweigt ssh den Timeout
+    assert "TV-Helfer: loglevel=LogLevel=INFO" in log
+    assert list(kanal.letzte_fehlerausgabe)[-1] == "Timeout, server 192.0.2.1 not responding."
+
+
+def test_echter_helfer_meldet_sein_ende(tmp_path, caplog):
+    caplog.set_level(logging.INFO, logger="vorleser.tv")
+    kanal = falscher_kanal(tmp_path, "helfer")
+    kanal._sicher()
+    assert "TV-Kanal steht" in caplog.text
+    kanal._proc.stdin.close()  # wie ein Abriss auf dem Weg zum TV
+    log = warte_auf(caplog, "TV-Kanal beendet")
+    assert "endet: stdin zu" in log
+    assert "TV-Kanal beendet (ssh rc=0: Helfer)" in log
+
+
+def test_protokoll_datei_mit_zeitstempel(tmp_path):
+    datei = protokoll_einrichten(tmp_path / "protokoll")
+    logger = logging.getLogger("vorleser.tv")
+    handler = logger.handlers[-1]
+    try:
+        assert isinstance(handler, logging.handlers.RotatingFileHandler)
+        assert handler.maxBytes == 1_000_000 and handler.backupCount == 5
+        alt = logger.level
+        logger.setLevel(logging.INFO)
+        logger.warning("TV-Helfer: Probe")
+        logger.setLevel(alt)
+        handler.flush()
+        zeile = datei.read_text(encoding="utf-8").strip()
+        assert zeile.endswith("WARNING vorleser.tv: TV-Helfer: Probe")
+        assert zeile[:4].isdigit() and zeile[4] == "-"  # 2026-12-18 01:23:45,678 ...
+    finally:
+        logger.removeHandler(handler)
+        handler.close()
+
+
+def test_protokoll_leer_heisst_aus():
+    assert protokoll_einrichten(None) is None
