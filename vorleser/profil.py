@@ -230,6 +230,7 @@ def mit_zuordnung(profil: Profil, zuordnung: dict | None) -> Profil:
     return replace(profil, stimmen=stimmen)
 
 
+SCHALTERDATEI = "schalter.json"
 STIMMDATEI = "stimmen.json"
 FIGURENDATEI = "figuren.json"
 _JSON_LOCK = threading.Lock()  # Vorleser-Faden und Web-Anfragen schreiben dieselben Dateien
@@ -283,30 +284,20 @@ class Profilablage:
 
     # Schalter je Bereich (Issue #25): eigene Datei, damit das Umschalten die Kommentare im
     # Profil nicht anfasst. Fehlt ein Eintrag, ist der Bereich an.
-    def _schalterdatei(self) -> Path:
-        return self.ordner / "schalter.json"
-
     def abgeschaltet(self, pid: str) -> set[str]:
         self._pfad(pid)
-        try:
-            daten = json.loads(self._schalterdatei().read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
-            return set()
-        return set(daten.get(pid) or [])
+        return set(self._json(SCHALTERDATEI).get(pid) or [])
 
     def schalte(self, pid: str, bereich: str, an: bool) -> set[str]:
-        aus = self.abgeschaltet(pid)
-        aus.discard(bereich) if an else aus.add(bereich)
-        try:
-            daten = json.loads(self._schalterdatei().read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
-            daten = {}
-        if aus:
-            daten[pid] = sorted(aus)
-        else:
-            daten.pop(pid, None)
-        self.ordner.mkdir(parents=True, exist_ok=True)
-        self._schalterdatei().write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        with _JSON_LOCK:
+            aus = self.abgeschaltet(pid)
+            aus.discard(bereich) if an else aus.add(bereich)
+            daten = self._json(SCHALTERDATEI)
+            if aus:
+                daten[pid] = sorted(aus)
+            else:
+                daten.pop(pid, None)
+            self._json_schreiben(SCHALTERDATEI, daten)
         return aus
 
     # --- Stimmen aus der Web-Oberflaeche (Issue #33) ---

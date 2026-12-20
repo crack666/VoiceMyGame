@@ -105,3 +105,13 @@ def test_kaputtes_yaml_ist_ein_wertfehler(tmp_path, inhalt):
     with pytest.raises(ValueError):
         Profilablage(tmp_path).lade("x")
     assert Profilablage(tmp_path).liste() == []
+
+
+def test_gleichzeitiges_schalten_verliert_nichts(tmp_path):
+    """Zwei Haken schnell nacheinander sind zwei Anfragen in zwei Faeden."""
+    from concurrent.futures import ThreadPoolExecutor
+    ablage = Profilablage(tmp_path)
+    namen = {f"B{i}" for i in range(16)}
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: ablage.schalte("x", n, False), namen))
+    assert ablage.abgeschaltet("x") == namen
