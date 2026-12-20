@@ -9,7 +9,7 @@ und schlaegt ein Rechteck vor, erkennt den Text und speichert Rohbild und markie
     python -m vorleser.diagnose --profil dragonball --kein-ocr
 
 Screenshots sind am TV unsichtbar; es wird nichts vorgelesen.
-Exit-Code: 0 = alle Bereiche erkannt, 1 = mindestens einer nicht, 2 = kein Bild.
+Exit-Code: 0 = mindestens ein Bereich erkannt, 1 = keiner, 2 = kein Bild.
 """
 from __future__ import annotations
 
@@ -24,7 +24,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from .ablauf import jpeg_zu_rgb
-from .profil import Profilablage, auswahl_finden, ausschnitt, merkmal_suchen, merkmale_pruefen, skaliert
+from .profil import (Profilablage, auswahl_finden, ausschnitt, merkmal_suchen, merkmale_pruefen,
+                     name_vorn, skaliert)
 
 REPO = Path(__file__).resolve().parent.parent
 GRUEN, ROT, BLAU, GELB, LILA = (40, 200, 90), (230, 40, 40), (47, 95, 208), (255, 220, 0), (142, 68, 173)
@@ -126,8 +127,13 @@ def main(argv: list[str] | None = None) -> int:
         if ocr is not None and rechteck is not None:
             t0 = time.perf_counter()
             text = ocr.lies(ausschnitt(bild, rechteck, profil))
-            texte.append(text)
-            print(f"  Text ({(time.perf_counter() - t0) * 1000:.0f} ms): {text or '(nichts erkannt)'}")
+            dauer_ms = (time.perf_counter() - t0) * 1000
+            name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
+            if text not in texte:  # zwei Bereiche koennen dieselbe Box lesen (Pokemon, #35)
+                texte.append(text)
+            if name:
+                print(f"  Name (wird nicht vorgelesen): {name}")
+            print(f"  Text ({dauer_ms:.0f} ms): {text or '(nichts erkannt)'}")
             if text and not da:
                 print("  -> Text ist da, die Box gilt aber als nicht da: Merkmale anpassen (Vorschlag oben).")
 
