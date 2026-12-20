@@ -237,7 +237,7 @@ class Vorleser:
             z.da = True
             # Bei einer Antwortliste wird nur der gewaehlte Eintrag gelesen (#25).
             textrechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
-            fp = fingerabdruck(rgb, textrechteck, profil)
+            fp = fingerabdruck(rgb, textrechteck, profil, b.schrift_ab)
             if gleich_aussehend(fp, z.gelesen_fp):
                 z.kandidat_fp, z.kandidat_n = None, 0
                 continue

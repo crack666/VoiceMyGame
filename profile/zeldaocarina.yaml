@@ -1,46 +1,102 @@
 # Spielprofil The Legend of Zelda: Ocarina of Time, Remake für Switch 2. Format: docs/03-spielprofil.md
-# Angelegt am 20.12.2026 (Issue #40) am Mitschnitt aufnahmen/20261220-1130-ocarina aus Dodongos
-# Höhle, von Hand gesichtet. Prüfung: testdaten/zeldaocarina/galerie.yaml (pytest tests/test_galerie.py).
+# Angelegt am 20.12.2026 (Issue #40) an zwei Mitschnitten aus Dodongos Höhle und vom Gebirgspfad
+# (aufnahmen/20261220-1130-ocarina und -1145-ocarina), von Hand gesichtet.
+# Prüfung: testdaten/zeldaocarina/galerie.yaml (pytest tests/test_galerie.py).
 #
-# Zwei Bereiche, die sich nie zugleich zeigen, jeder einzeln abschaltbar (Haken unter den
-# Spielknöpfen):
-# - Dialogbox: dunkler, halb durchsichtiger Kasten mit goldenen Ecken (x 465–1462, y 772–1008).
-#   Gesehen an einer Steintafel; Gespräche mit Figuren kamen im Mitschnitt nicht vor.
+# Vier Bereiche, jeder einzeln abschaltbar (Haken unter den Spielknöpfen):
+# - Dialogbox: dunkler, halb durchsichtiger Kasten unten in der Mitte. Bei Gesprächen mit runden
+#   Enden und Namensschild, bei Tafeln eckig und ohne Schild.
+# - Antworten: Liste rechts neben dem Kasten, der gewählte Eintrag ist hell umrahmt.
+# - Zurufe: derselbe Kasten ohne Knopfhinweise, er läuft von selbst weiter („Warte mal, Link!“).
 # - Fundtexte: helle Schrift frei über dem Bild, ohne Kasten („Du hast einen Deku-Schild
 #   erhalten!“).
 #
-# Nicht gelesen werden Navis Blasen (wandern mit ihr), Hinweise oben („Dein Deku-Schild ist
-# verbrannt.“), das Item-Tutorial links unten, Ortsnamen und Menüs.
+# Das Spiel zeigt Schrift und Knöpfe in hellen Szenen heller als in dunklen (gemessen von 195 bis
+# 246). Die Farben unten liegen in der Mitte davon.
+#
+# Nicht gelesen werden die Untertitel der Zwischensequenzen: Sie sind deutsch vertont, der Vorleser
+# spräche dazwischen. Auch nicht gelesen werden Navis Blasen (wandern mit
+# ihr), Hinweise oben („Dein Deku-Schild ist verbrannt.“), das Item-Tutorial links unten,
+# Ortsnamen und Menüs.
 name: ZeldaOcarina
 aufloesung: [1920, 1080]
 bereiche:
   - name: Dialogbox
-    # Der Pfeil auf der Unterkante beginnt bei y 993: nicht mitlesen.
-    text: [500, 800, 930, 190]
-    # Den Pfeil nicht verlangen: Er kommt erst kurz nach dem letzten Buchstaben und fehlt
-    # vermutlich bei Fragen mit Auswahl. Getippten Text wartet stabil_bilder ab.
+    # Der Pfeil auf der Unterkante beginnt bei y 985: nicht mitlesen.
+    text: [500, 805, 930, 178]
+    # Namensschild links oben auf der Kante („Navi“: x 559–691). Längere Namen gehen nach rechts.
+    sprecher: [572, 758, 400, 36]
+    # Den Pfeil nicht verlangen: Bei Fragen mit Antwortliste fehlt er. Getippten Text wartet
+    # stabil_bilder ab.
     stabil_bilder: 2
-    merkmale:
+    # Hinter dem Kasten scheint das Bild durch. Ohne diese Zeile gälte bei jeder Kamerafahrt der
+    # Text als neu, und gelesen würde erst Sekunden später oder gar nicht.
+    schrift_ab: 160
+    merkmale: &kasten
       # Unten rechts steht bei jedem Kasten „Ausblenden (L)  Gesprächs-Log (Y)“, deckend und immer
-      # an derselben Stelle. Der runde Y-Knopf allein reicht nicht: In den Menüs sitzt dort der
-      # B-Knopf von „Zurück“ (gleicher Anteil 0,68). Der L-Stick steht nur beim Kasten.
+      # an derselben Stelle. Der Y-Knopf allein reicht nicht: In den Menüs sitzt dort der B-Knopf
+      # von „Zurück“ (gleicher Anteil 0,68). Der L-Stick steht nur beim Kasten.
       - name: Knopf Gesprächs-Log
         rechteck: [1848, 1034, 28, 28]
-        farbe: [200, 202, 188]
-        toleranz: 40
-        mindestanteil: 0.5
+        farbe: [217, 220, 206]
+        toleranz: 60
+        mindestanteil: 0.45
       - name: Knopf Ausblenden
         rechteck: [1580, 1034, 24, 26]
-        farbe: [200, 202, 188]
-        toleranz: 40
-        mindestanteil: 0.4
-      # Der Kasten dunkelt das Bild auf etwa ein Drittel ab.
+        farbe: [217, 220, 206]
+        toleranz: 60
+        mindestanteil: 0.38
+      # Ganz helle Bilder (Blitz, Überblendung) haben an beiden Knöpfen dieselbe Farbe, dann aber
+      # auch in der Lücke dazwischen.
+      - name: Hell neben den Knöpfen
+        rechteck: [1612, 1036, 38, 24]
+        farbe: [217, 220, 206]
+        toleranz: 60
+        mindestanteil: 0.6
+        ausschluss: true
+  - name: Antworten
+    # Nur der gewählte Eintrag wird gelesen, ohne den B-Knopf rechts unten am letzten Eintrag.
+    text: [1530, 780, 306, 160]
+    schrift_ab: 160
+    merkmale: *kasten
+    auswahl:
+      # Streifen über den Rahmen. Oberkante y 787, Unterkante y 848, der nächste Eintrag 78 tiefer.
+      spalte: [1640, 500, 180, 500]
+      hoehe: 61
+      hell: 175
+  - name: Zurufe
+    text: [500, 805, 930, 178]
+    sprecher: [572, 758, 400, 36]
+    stabil_bilder: 2
+    schrift_ab: 160
+    merkmale:
+      # Ohne Knöpfe bleibt der Kasten selbst: Er dunkelt das Bild auf etwa ein Drittel ab. Unten
+      # links und rechts vom Pfeil gemessen.
       - name: Oberkante
-        rechteck: [520, 760, 880, 24]
-        mindestanteil: 0.5
+        rechteck: [760, 735, 620, 90]
+        mindestanteil: 0.55
         art: kante
         dunkel: unten
         faktor: 0.8
+      - name: Unterkante links
+        rechteck: [520, 976, 400, 56]
+        mindestanteil: 0.55
+        art: kante
+        dunkel: oben
+        faktor: 0.8
+      - name: Unterkante rechts
+        rechteck: [1010, 976, 400, 56]
+        mindestanteil: 0.55
+        art: kante
+        dunkel: oben
+        faktor: 0.8
+      # Mit Knopf ist es eine Dialogbox, sonst läse der Vorleser sie doppelt.
+      - name: Knopf Ausblenden
+        rechteck: [1580, 1034, 24, 26]
+        farbe: [217, 220, 206]
+        toleranz: 60
+        mindestanteil: 0.3
+        ausschluss: true
   - name: Fundtexte
     # Zentriert um x 965, eine bis drei Zeilen. Der Pfeil darunter beginnt bei y 1010.
     text: [440, 835, 1050, 165]
@@ -56,15 +112,29 @@ bereiche:
       # Eine kurze Zeile kommt auf 1 % der Fläche, drei Zeilen auf 6 %.
       - name: Helle Schrift
         rechteck: [440, 835, 1050, 165]
-        farbe: [198, 200, 188]
-        toleranz: 40
+        farbe: [220, 223, 210]
+        toleranz: 55
         mindestanteil: 0.008
-      # Sandboden und Gras haben dieselbe Farbe wie der Pfeil, aber nicht nur an seiner Stelle.
-      - name: Gold neben dem Pfeil
-        rechteck: [890, 1012, 40, 36]
-        farbe: [149, 127, 81]
-        toleranz: 30
-        mindestanteil: 0.3
+      # Goldener Boden und die gelbe Haut der Goronen haben die Farbe des Pfeils, aber nicht nur an
+      # seiner Stelle. Direkt über dem Pfeil ist bei Fundtexten nie Gold.
+      - name: Gold über dem Pfeil
+        rechteck: [940, 996, 50, 8]
+        farbe: [155, 127, 78]
+        toleranz: 38
+        mindestanteil: 0.1
+        ausschluss: true
+      # Neben dem Pfeil darf Sand liegen (129,106,82), darum hier die sattere Farbe der Haut.
+      - name: Gelb links vom Pfeil
+        rechteck: [900, 1010, 30, 40]
+        farbe: [168, 138, 72]
+        toleranz: 28
+        mindestanteil: 0.2
+        ausschluss: true
+      - name: Gelb rechts vom Pfeil
+        rechteck: [1000, 1010, 30, 40]
+        farbe: [168, 138, 72]
+        toleranz: 28
+        mindestanteil: 0.2
         ausschluss: true
       # Linker Rand der Minikarte. Bei Fundtexten ist sie immer ausgeblendet.
       - name: Minikarte

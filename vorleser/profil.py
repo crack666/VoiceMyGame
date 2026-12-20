@@ -70,6 +70,10 @@ class Bereich:
     # Der Name steht vorn im Text, mit Doppelpunkt („Lukas: Hey …“, Pokémon Let's Go, #35).
     # Er wird abgetrennt: nie vorgelesen, aber wie sprecher fuer die Stimme genommen.
     sprecher_im_text: bool = False
+    # Nur Pixel vergleichen, deren hellster Farbkanal mindestens so hell ist, also die Schrift,
+    # auch farbige Woerter.
+    # Fuer halb durchsichtige Kaesten, hinter denen sich das Bild bewegt (Ocarina, #40).
+    schrift_ab: float | None = None
 
 
 @dataclass
@@ -105,7 +109,8 @@ class Profil:
             bereiche.append(Bereich(name=b["name"], text=_rechteck(b["text"]), merkmale=merkmale,
                                     sprecher=_rechteck(b["sprecher"]) if b.get("sprecher") else None,
                                     stabil_bilder=int(b.get("stabil_bilder", 1)), auswahl=auswahl,
-                                    sprecher_im_text=bool(b.get("sprecher_im_text", False))))
+                                    sprecher_im_text=bool(b.get("sprecher_im_text", False)),
+                                    schrift_ab=float(b["schrift_ab"]) if b.get("schrift_ab") else None))
         if not bereiche:
             raise ValueError("Profil ohne Bereich")
         for b in bereiche:
@@ -151,6 +156,8 @@ class Profil:
                 b.pop("auswahl")
             if not b["sprecher_im_text"]:
                 b.pop("sprecher_im_text")
+            if b["schrift_ab"] is None:
+                b.pop("schrift_ab")
         if d["stimmen"] is None:
             d.pop("stimmen")
         return d
@@ -561,9 +568,15 @@ def merkmal_suchen(bild: np.ndarray, merkmal: Merkmal, profil: Profil, spielraum
                                             "mindestanteil": round(max(0.1, 0.6 * anteil), 2)}}
 
 
-def fingerabdruck(bild: np.ndarray, rechteck: list[int], profil: Profil) -> np.ndarray:
+def fingerabdruck(bild: np.ndarray, rechteck: list[int], profil: Profil,
+                  schrift_ab: float | None = None) -> np.ndarray:
+    """Verkleinertes Graubild des Textbereichs. Mit schrift_ab zaehlt nur die helle Schrift."""
     teil = ausschnitt(bild, rechteck, profil)
-    grau = Image.fromarray(teil).convert("L").resize(FINGERABDRUCK_GROESSE, Image.BOX)
+    if schrift_ab is None:
+        grau = Image.fromarray(teil).convert("L")
+    else:
+        grau = Image.fromarray(((teil.max(axis=2) >= schrift_ab) * 255).astype(np.uint8))
+    grau = grau.resize(FINGERABDRUCK_GROESSE, Image.BOX)
     return np.asarray(grau, dtype=np.float32)
 
 

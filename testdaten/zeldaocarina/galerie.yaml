@@ -1,7 +1,8 @@
 # Galerie fuer das Spielprofil, gepflegt ueber die Web-Oberflaeche (Issue #23).
 # erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box;
 # eine Liste, wenn mehrere zugleich zu sehen sind (Dialog plus Antworten).
-# Erstausstattung aus dem Mitschnitt 20261220-1130-ocarina (Issue #40), von Hand gesichtet.
+# Erstausstattung aus den Mitschnitten 20261220-1130-ocarina und 20261220-1145-ocarina (Issue #40),
+# von Hand gesichtet.
 - bild: 20261220-112926.jpg
   erwartet: Fundtexte
   aufgenommen: '2026-12-20 11:29:26'
@@ -116,3 +117,110 @@
   erwartet: null
   aufgenommen: '2026-12-20 11:40:37'
   notiz: Menue System (Mitschnitt 20261220-1130-ocarina/0671)
+- bild: 20261220-114705.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:47:05'
+  notiz: Symbol Nummer 7, drei Zeilen (Mitschnitt 20261220-1145-ocarina/0142)
+- bild: 20261220-114906.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:49:06'
+  notiz: Diese Bomben explodieren ..., drei Zeilen (Mitschnitt 20261220-1145-ocarina/0247)
+- bild: 20261220-115321.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:53:21'
+  notiz: Titel Koenig Dodongo, Schrift so hell wie Text (Mitschnitt 20261220-1145-ocarina/0481)
+- bild: 20261220-115634.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:56:34'
+  notiz: Heller Lichtring an der Stelle des L-Knopfs (Mitschnitt 20261220-1145-ocarina/0658)
+- bild: 20261220-115636.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:56:36'
+  notiz: Navi im runden Kasten, helle Szene, Kamera faehrt (Mitschnitt 20261220-1145-ocarina/0660)
+- bild: 20261220-115637.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:56:37'
+  notiz: derselbe Text, anderes Bild hinter dem Kasten (Mitschnitt 20261220-1145-ocarina/0661)
+- bild: 20261220-115641.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:56:41'
+  notiz: derselbe Text, anderes Bild hinter dem Kasten (Mitschnitt 20261220-1145-ocarina/0664)
+- bild: 20261220-115725.jpg
+  erwartet:
+  - Dialogbox
+  - Antworten
+  aufgenommen: '2026-12-20 11:57:25'
+  notiz: 'Frage mit Antworten, gewaehlt: Auf geht''s! (Mitschnitt 20261220-1145-ocarina/0705)'
+- bild: 20261220-115805.jpg
+  erwartet:
+  - Dialogbox
+  - Antworten
+  aufgenommen: '2026-12-20 11:58:05'
+  notiz: Frage mit Antworten, Pfeil wippt nach links (Mitschnitt 20261220-1145-ocarina/0741)
+- bild: 20261220-120258.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 12:02:58'
+  notiz: Untertitel einer vertonten Szene, heller Boden (Mitschnitt 20261220-1145-ocarina/1007)
+- bild: 20261220-120340.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 12:03:40'
+  notiz: Untertitel einer vertonten Szene, gelber Bauch an der Stelle des Pfeils (Mitschnitt
+    20261220-1145-ocarina/1041)
+- bild: 20261220-120400.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 12:04:00'
+  notiz: 'Untertitel einer vertonten Szene, vor #40 als Fundtext gelesen (Mitschnitt
+    20261220-1145-ocarina/1060)'
+- bild: 20261220-120459.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 12:04:59'
+  notiz: Untertitel einer vertonten Szene, gelbe Haende am Pfeil (Mitschnitt 20261220-1145-ocarina/1112)
+- bild: 20261220-120501.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 12:05:01'
+  notiz: 'Weisse Blende mit Untertitel: beide Knoepfe zufaellig hell (Mitschnitt 20261220-1145-ocarina/1114)'
+- bild: 20261220-120518.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 12:05:18'
+  notiz: Heller Sand an der Stelle des Pfeils (0,68) (Mitschnitt 20261220-1145-ocarina/1129)
+- bild: 20261220-120530.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 12:05:30'
+  notiz: Dir wurde der Goronenrubin anvertraut!, Pfeil auf hellem Sand (Mitschnitt
+    20261220-1145-ocarina/1139)
+- bild: 20261220-120535.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 12:05:35'
+  notiz: Du besitzt bereits zwei heilige Steine, Pfeil auf hellem Sand (Mitschnitt
+    20261220-1145-ocarina/1143)
+- bild: 20261220-120544.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 12:05:44'
+  notiz: Darunia, Text wird noch getippt (Mitschnitt 20261220-1145-ocarina/1151)
+- bild: 20261220-120547.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 12:05:47'
+  notiz: Darunia, mit rotem Wort (Grosse Fee) (Mitschnitt 20261220-1145-ocarina/1153)
+- bild: 20261220-120605.jpg
+  erwartet: Zurufe
+  aufgenommen: '2026-12-20 12:06:05'
+  notiz: 'Darunia: Lasst uns unseren Bruder verabschieden!, ohne Knoepfe (Mitschnitt
+    20261220-1145-ocarina/1167)'
+- bild: 20261220-120612.jpg
+  erwartet: Zurufe
+  aufgenommen: '2026-12-20 12:06:12'
+  notiz: Danke fuer alles!, ohne Namensschild, gelber Bauch an der Oberkante (Mitschnitt
+    20261220-1145-ocarina/1173)
+- bild: 20261220-120615.jpg
+  erwartet: Zurufe
+  aufgenommen: '2026-12-20 12:06:15'
+  notiz: Du warst grossartig, Bruder!, gelber Bauch an der Stelle des Pfeils (Mitschnitt
+    20261220-1145-ocarina/1176)
+- bild: 20261220-120620.jpg
+  erwartet: Zurufe
+  aufgenommen: '2026-12-20 12:06:20'
+  notiz: 'Navi: Warte mal, Link! (Mitschnitt 20261220-1145-ocarina/1180)'
+- bild: 20261220-120636.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 12:06:36'
+  notiz: Navi, drei Zeilen, heller Sand (Mitschnitt 20261220-1145-ocarina/1195)
