@@ -77,8 +77,10 @@ def test_diagnose_trennt_den_namen_ab(tmp_path, capsys, monkeypatch):
 
     monkeypatch.setattr(ocr, "Texterkennung", Ocr)
     repo = Path(__file__).resolve().parent.parent
-    bild = next(iter(sorted((repo / "testdaten" / "pokemongopikachu").glob("*.jpg"))))
+    ordner = repo / "testdaten" / "pokemongopikachu"
+    galerie = yaml.safe_load((ordner / "galerie.yaml").read_text(encoding="utf-8"))
+    bild = ordner / next(e["bild"] for e in galerie if e["erwartet"] == "Dialogbox")
     main(["--profil", "pokemongopikachu", "--bild", str(bild), "--ausgabe", str(tmp_path)])
     aus = capsys.readouterr().out
     assert "Name (wird nicht vorgelesen): Lukas" in aus
-    assert "Lukas" not in aus.split("Als Testfall")[1]
+    assert 'text: "Hey, warte!"' in aus.split("Als Testfall")[1]  # nur der Bereich mit Box, einmal

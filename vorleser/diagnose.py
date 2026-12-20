@@ -129,22 +129,23 @@ def main(argv: list[str] | None = None) -> int:
             text = ocr.lies(ausschnitt(bild, rechteck, profil))
             dauer_ms = (time.perf_counter() - t0) * 1000
             name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
-            if text not in texte:  # zwei Bereiche koennen dieselbe Box lesen (Pokemon, #35)
-                texte.append(text)
+            texte.append((da, text))
             if name:
                 print(f"  Name (wird nicht vorgelesen): {name}")
             print(f"  Text ({dauer_ms:.0f} ms): {text or '(nichts erkannt)'}")
             if text and not da:
                 print("  -> Text ist da, die Box gilt aber als nicht da: Merkmale anpassen (Vorschlag oben).")
 
+    # Vorgelesen werden nur Bereiche mit Box; ist keine erkannt, hilft der Text aus allen weiter.
+    texte = [t for da, t in texte if t and (da or not alle_da)]
     pfad_markiert = args.ausgabe / f"{stempel}_markiert.jpg"
     markiert.save(pfad_markiert, quality=90)
     print(f"\nMarkiertes Bild: {pfad_markiert}")
     print("  blau = Textbereich, gruen/rot = Merkmal passt/faellt durch, gelb = gefundene Linie, lila = Name")
     print("\nAls Testfall: Bild nach testdaten/<spiel>/<name>.jpg kopieren und in testdaten/faelle.yaml:")
     print(f"- bild: <spiel>/<name>.jpg\n  aufgenommen: \"{time.strftime('%Y-%m-%d %H:%M')}\"\n"
-          f"  art: {'dialogbox' if texte and any(texte) else '<dialogbox|sprechblase|untertitel|uebergang|keine>'}\n"
-          f"  text: {json.dumps(' '.join(t for t in texte if t) or None, ensure_ascii=False)}")
+          f"  art: {'dialogbox' if texte else '<dialogbox|sprechblase|untertitel|uebergang|keine>'}\n"
+          f"  text: {json.dumps(' '.join(texte) or None, ensure_ascii=False)}")
     return 0 if alle_da else 1
 
 
