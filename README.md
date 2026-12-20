@@ -55,8 +55,9 @@ Ryzen 9 7950X3D, details in [docs/messungen.md](docs/messungen.md)).
 
 - LG OLED C2 with rooted webOS
 - Nintendo Switch: *Zelda: Tears of the Kingdom* (semi-transparent box, typed text, answer
-  choices, light and dark box), a *Dragon Ball* game (voices per character) and *Pokémon: Let's Go,
+  choices, light and dark box), a *Dragon Ball* game (voices per character), *Pokémon: Let's Go,
   Pikachu!* (conversations, game messages and battle text as separate areas, name inside the text)
+- Nintendo Switch 2: the *Ocarina of Time* remake (text without any box, found by its golden arrow)
 - German text and German voices
 
 Other consoles should work the same way, as long as the TV can take a screenshot of their
