@@ -46,6 +46,7 @@ stimmen:                                 # optional (Issue #18); fehlt es, spric
 | `sprecher_im_text` | nein, Standard aus | Der Name steht vorn im Text selbst, mit Doppelpunkt („Lukas: Hey …“, Pokémon, #35). Als Name gelten höchstens drei großgeschriebene Wörter vor dem Doppelpunkt („Prof. Eich“). Er wird vor dem Vergleich abgetrennt, nie vorgelesen, aber wie `sprecher` für die Stimme genommen und im Verlauf gezeigt. Statt `sprecher`, nicht zusätzlich: Ein fester Ausschnitt läse bei Zeilen ohne Namen deren Anfang („Klasse!“). In der Web-Oberfläche der Schalter „Der Name steht vorn im Text“. |
 | `stimmen` | nein | Stimme je Figur. Eine Stimme ist eine Datei `stimmen/<name>.wav`: `mann`, `frau`, `kind`, `alt`. Gesucht wird erst die Figur, ähnlich geschrieben reicht (85 %). Danach kommt das erste passende Muster, sonst `standard`. In der Web-Oberfläche (Abschnitt „Stimmen“, #33) lassen sich Figuren und Standardstimme überschreiben. Das landet in `profile/stimmen.json`, nicht im YAML, und gewinnt gegen das YAML. Beim Speichern des Profils bleibt `stimmen` im YAML erhalten. |
 | `stabil_bilder` | nein, Standard 1 | So viele Screenshots hintereinander muss der Textbereich gleich aussehen, bevor gelesen wird. 2 für Spiele, die Text Buchstabe für Buchstabe tippen (Muss 4), etwa Zelda: Dann kommt nur der fertige Text, etwa 1 s später. In der Web-Oberfläche der Schalter „Text wird getippt“. |
+| `schrift_ab` | nein, Standard aus | Nur für helle Schrift auf halb durchsichtigem Kasten (Ocarina, #40). Beim Vergleich „gleich oder neu?“ zählen dann nur Pixel, deren hellster Farbkanal mindestens diesen Wert hat, also die Schrift, auch farbige Wörter. Ohne das Feld gilt der Text bei jeder Kamerafahrt als neu: `stabil_bilder` wartet dann auf ein ruhiges Bild, und die Texterkennung läuft jedes Mal. Der Wert liegt zwischen dem Hintergrund im Kasten und der Schrift (Ocarina: 160, stabil von 150 bis 185). Nur im YAML, nicht in der Web-Oberfläche. |
 
 Mehrere `bereiche` sind erlaubt, etwa für ein Spiel mit Dialogbox und eigener Hinweisbox. Jeder lässt sich einzeln abschalten (§ „Antwortliste“, letzter Punkt). Darum lohnt es, Text, der nicht vorgelesen werden soll, in einen eigenen Bereich zu legen, auch wenn er in derselben Box steht: Pokémon trennt Gespräche und Meldungen („Ein wildes Rattfratz erscheint!“) am lila Rand der Meldungen, ein Ausschluss-Merkmal im einen Bereich, ein Pflicht-Merkmal im anderen (#35).
 
@@ -112,6 +113,31 @@ merkmale:
     mindestanteil: 0.5
     ausschluss: true
 ```
+
+## Text ohne Kasten
+
+Manche Spiele schreiben frei über das Bild, etwa die Fundtexte im Remake von *Ocarina of Time*
+(#40). Dann gibt es keinen Rahmen als Merkmal. Was trotzdem trägt (`profile/zeldaocarina.yaml`):
+
+- **Der Weiter-Pfeil** unter dem Text, deckend und immer an derselben Stelle. Erscheint er erst,
+  wenn der Text fertig getippt ist, sagt er beides: Text ist da, und er ist vollständig. Dann
+  genügt `stabil_bilder: 1`.
+  - Wippt der Pfeil, das Rechteck so klein ziehen, dass es in jeder Lage ganz im Pfeil liegt.
+- **Helle Schrift** im Textbereich als zweites Merkmal mit kleinem Anteil (eine kurze Zeile
+  füllt etwa 1 %).
+- **Ausschlüsse**, weil ein so kleines Rechteck zufällig passen kann, etwa auf gelbem Boden oder
+  einem goldgelben Goronenbauch:
+  - dieselbe Farbe direkt über oder neben dem Pfeil;
+  - eine Anzeige, die bei Text nie zu sehen ist, hier die Minikarte.
+- **Untertitel** vertonter Zwischensequenzen stehen oft an derselben Stelle, aber ohne Pfeil. So
+  bleiben sie stumm, und der Vorleser redet nicht über die Sprecher.
+
+Deckende Knopfhinweise wie „Gesprächs-Log (Y)“ sind ebenfalls gute Merkmale. Ein Knopf allein
+reicht aber nicht: In den Menüs desselben Spiels sitzt an genau der Stelle „Zurück (B)“.
+
+**Farben in hellen und dunklen Szenen messen.** Dasselbe Weiß lag in Ocarina zwischen (195, 196,
+181) in der Höhle und (244, 246, 252) im Licht. Ein Profil aus nur einer Szene trifft die andere
+nicht. Die Farbe in die Mitte legen, die Toleranz so weit wie nötig.
 
 ## Galerie: Bilder zum Schärfen
 

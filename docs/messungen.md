@@ -566,6 +566,61 @@ zwischen 15:52 und 16:00 keine einzige Box.
   Halbsätze sicher ausschließen. Er fehlt aber vermutlich bei Ja/Nein-Fragen, und die
   neue Regel reicht im Mitschnitt. Meldungen und Kampfbox haben keinen solchen Ball.
 
+## 20.12.2026, 11:29–12:12 — Zelda: Ocarina of Time, Remake für Switch 2 (Issue #40)
+
+Zwei Mitschnitte (nicht versioniert), im Takt 1,0 s über den Dienst, beim echten Spielen:
+`aufnahmen/20261220-1130-ocarina` (888 Bilder) und `-1145-ocarina` (die ersten 1.505 Bilder).
+Beide als Übersichten von Hand gesichtet.
+
+- **Treffer des Profils** (2.393 Bilder, `merkmale_pruefen` auf jedem Bild): kein Fehlgriff, kein
+  fertiger Text übersehen.
+
+  | Bereich | Bilder | Beispiele |
+  |---|---|---|
+  | Dialogbox | 423 | Steintafel, Navi, Darunia, Kepora Gebora |
+  | Antworten | 274 | „Auf geht's!“ / „Noch nicht…“ |
+  | Zurufe (Kasten ohne Knöpfe) | 12 | „Danke für alles!“, „Warte mal, Link!“ |
+  | Fundtexte (ohne Kasten) | 39 | Bombentasche, Deku-Schild, Goronenrubin |
+
+- **Abstände der Merkmale:**
+
+  | Merkmal | Treffer | sonst höchstens |
+  |---|---|---|
+  | Knopf Ausblenden (L) | 0,41–0,74 | 0,18 in Menüs; 1,0 bei weißer Blende, dann ist auch die Lücke daneben hell |
+  | Knopf Gesprächs-Log (Y) | 0,53–0,74 | 0,70 in den Menüs: dort sitzt „Zurück (B)“ an derselben Stelle |
+  | Ober- und Unterkante zusammen (Zurufe) | ab 0,76 | 0,34 |
+  | Pfeil der Fundtexte | 0,66–0,99 | 1,0 auf Goronenhaut und goldenem Boden, darum die Ausschlüsse |
+  | Gold über oder gelbe Haut neben dem Pfeil | 0,0 | schließt alle 22 Verwechslungen des zweiten Mitschnitts aus |
+
+- **Helligkeit schwankt mit der Szene:** Der Y-Knopf misst (195, 196, 181) in der Höhle und
+  (238, 244, 229) im Licht, Text bis (244, 246, 252). Das erste Profil, nur aus der Höhle,
+  verpasste Navis Kasten in heller Umgebung ganz.
+- **Bewegtes Bild hinter dem Kasten:** Vergleich desselben fertigen Textes mit dem ersten Bild,
+  42 Bilder in Navis Gespräch, während die Kamera fährt:
+
+  | Verglichen wird | gleich | Tippschritte als neu erkannt |
+  |---|---|---|
+  | ganzer Ausschnitt (bisher) | 0 von 42 | alle |
+  | nur Pixel ab 130 im hellsten Kanal | 0 von 42 | alle |
+  | ab 150 | 42 von 42 | alle |
+  | ab 170 | 42 von 42 | alle |
+  | ab 185 | 42 von 42 | alle |
+
+  Daraus `schrift_ab: 160`. Im Nachspiel mit echter Texterkennung kam Navis erster Satz 1 statt 6
+  Bilder nach dem fertigen Text, die Steintafel 1 statt 4 Bilder nach dem Erscheinen.
+- **Live am Fernseher:** 11:47–12:11 gab es 17 Ansagen, 16 davon gewollt. Kepora Geboras 7 Sätze
+  (12:10:25–12:11:21) kamen je genau einmal, trotz Kameraschnitten. Die Antwort kam nach der Frage
+  (12:00:24 und 12:00:29).
+- **Ein Fehlgriff live, behoben:** Um 12:04:00 las der Vorleser einen Untertitel („Dieser
+  vermaledeite Gerudo …“), weil Darunias Bart und Bauch an der Stelle des Pfeils dessen Farbe
+  hatten.
+- **Zwischensequenzen:** Laut Nintendos Produktseite vollständig vertont, auch auf Deutsch. Ihre
+  Untertitel haben weder Kasten noch Pfeil noch Knöpfe und bleiben stumm. Ob einzelne Szenen
+  unvertont sind, ist nicht geprüft; der Dienst hört den Spielton nicht.
+- **Erkennung (RapidOCR im Container):** 66–378 ms. Gelegentlich fehlt ein Leerzeichen
+  („wohlstecken“, „scheint,als“), die Aussprache leidet kaum.
+- **Grenze:** Wer weiterdrückt, bevor der fertige Text etwa eine Sekunde steht, hört ihn nicht.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
