@@ -1,0 +1,75 @@
+# Spielprofil The Legend of Zelda: Ocarina of Time, Remake für Switch 2. Format: docs/03-spielprofil.md
+# Angelegt am 20.12.2026 (Issue #40) am Mitschnitt aufnahmen/20261220-1130-ocarina aus Dodongos
+# Höhle, von Hand gesichtet. Prüfung: testdaten/zeldaocarina/galerie.yaml (pytest tests/test_galerie.py).
+#
+# Zwei Bereiche, die sich nie zugleich zeigen, jeder einzeln abschaltbar (Haken unter den
+# Spielknöpfen):
+# - Dialogbox: dunkler, halb durchsichtiger Kasten mit goldenen Ecken (x 465–1462, y 772–1008).
+#   Gesehen an einer Steintafel; Gespräche mit Figuren kamen im Mitschnitt nicht vor.
+# - Fundtexte: helle Schrift frei über dem Bild, ohne Kasten („Du hast einen Deku-Schild
+#   erhalten!“).
+#
+# Nicht gelesen werden Navis Blasen (wandern mit ihr), Hinweise oben („Dein Deku-Schild ist
+# verbrannt.“), das Item-Tutorial links unten, Ortsnamen und Menüs.
+name: ZeldaOcarina
+aufloesung: [1920, 1080]
+bereiche:
+  - name: Dialogbox
+    # Der Pfeil auf der Unterkante beginnt bei y 993: nicht mitlesen.
+    text: [500, 800, 930, 190]
+    # Den Pfeil nicht verlangen: Er kommt erst kurz nach dem letzten Buchstaben und fehlt
+    # vermutlich bei Fragen mit Auswahl. Getippten Text wartet stabil_bilder ab.
+    stabil_bilder: 2
+    merkmale:
+      # Unten rechts steht bei jedem Kasten „Ausblenden (L)  Gesprächs-Log (Y)“, deckend und immer
+      # an derselben Stelle. Der runde Y-Knopf allein reicht nicht: In den Menüs sitzt dort der
+      # B-Knopf von „Zurück“ (gleicher Anteil 0,68). Der L-Stick steht nur beim Kasten.
+      - name: Knopf Gesprächs-Log
+        rechteck: [1848, 1034, 28, 28]
+        farbe: [200, 202, 188]
+        toleranz: 40
+        mindestanteil: 0.5
+      - name: Knopf Ausblenden
+        rechteck: [1580, 1034, 24, 26]
+        farbe: [200, 202, 188]
+        toleranz: 40
+        mindestanteil: 0.4
+      # Der Kasten dunkelt das Bild auf etwa ein Drittel ab.
+      - name: Oberkante
+        rechteck: [520, 760, 880, 24]
+        mindestanteil: 0.5
+        art: kante
+        dunkel: unten
+        faktor: 0.8
+  - name: Fundtexte
+    # Zentriert um x 965, eine bis drei Zeilen. Der Pfeil darunter beginnt bei y 1010.
+    text: [440, 835, 1050, 165]
+    # Ohne Kasten bleibt als Merkmal der goldene Pfeil. Er erscheint erst, wenn der Text fertig
+    # getippt ist, darum genügt ein Bild (stabil_bilder 1).
+    merkmale:
+      # Das innere Dreieck. Es wippt um 7 Pixel; das Rechteck liegt in jeder Lage ganz im Gold.
+      - name: Pfeil
+        rechteck: [955, 1018, 20, 8]
+        farbe: [149, 127, 81]
+        toleranz: 30
+        mindestanteil: 0.6
+      # Eine kurze Zeile kommt auf 1 % der Fläche, drei Zeilen auf 6 %.
+      - name: Helle Schrift
+        rechteck: [440, 835, 1050, 165]
+        farbe: [198, 200, 188]
+        toleranz: 40
+        mindestanteil: 0.008
+      # Sandboden und Gras haben dieselbe Farbe wie der Pfeil, aber nicht nur an seiner Stelle.
+      - name: Gold neben dem Pfeil
+        rechteck: [890, 1012, 40, 36]
+        farbe: [149, 127, 81]
+        toleranz: 30
+        mindestanteil: 0.3
+        ausschluss: true
+      # Linker Rand der Minikarte. Bei Fundtexten ist sie immer ausgeblendet.
+      - name: Minikarte
+        rechteck: [1599, 760, 10, 230]
+        farbe: [118, 86, 53]
+        toleranz: 30
+        mindestanteil: 0.4
+        ausschluss: true

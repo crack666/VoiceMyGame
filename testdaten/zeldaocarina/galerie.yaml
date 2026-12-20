@@ -1,0 +1,118 @@
+# Galerie fuer das Spielprofil, gepflegt ueber die Web-Oberflaeche (Issue #23).
+# erwartet: Name des Bereichs, dessen Box auf dem Bild zu sehen ist; null = keine Box;
+# eine Liste, wenn mehrere zugleich zu sehen sind (Dialog plus Antworten).
+# Erstausstattung aus dem Mitschnitt 20261220-1130-ocarina (Issue #40), von Hand gesichtet.
+- bild: 20261220-112926.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:29:26'
+  notiz: Bombentasche, drei Zeilen, Pfeil unten (Mitschnitt 20261220-1130-ocarina/0001)
+- bild: 20261220-112929.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:29:29'
+  notiz: Bombentasche, drei Zeilen, Pfeil 3 Pixel hoeher (Mitschnitt 20261220-1130-ocarina/0004)
+- bild: 20261220-112939.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:29:39'
+  notiz: 'Navis Blase: Bomben sind immer gut! (Mitschnitt 20261220-1130-ocarina/0014)'
+- bild: 20261220-112955.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:29:55'
+  notiz: Menue Sammlung mit Beschreibung der Bombentasche (Mitschnitt 20261220-1130-ocarina/0030)
+- bild: 20261220-113025.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:30:25'
+  notiz: Item-Tutorial Bombe links unten (Mitschnitt 20261220-1130-ocarina/0060)
+- bild: 20261220-113239.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:32:39'
+  notiz: Ortsname Dodongos Hoehle (Mitschnitt 20261220-1130-ocarina/0193)
+- bild: 20261220-113412.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:34:12'
+  notiz: Goldener Boden neben der Stelle des Pfeils (0,72) (Mitschnitt 20261220-1130-ocarina/0286)
+- bild: 20261220-113414.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:34:14'
+  notiz: Fundtext noch beim Tippen (... goldenen Skul), kein Pfeil (Mitschnitt 20261220-1130-ocarina/0288)
+- bild: 20261220-113416.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:34:16'
+  notiz: Symbol einer goldenen Skulltula, Pfeil unten (Mitschnitt 20261220-1130-ocarina/0290)
+- bild: 20261220-113419.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:34:19'
+  notiz: Symbol einer goldenen Skulltula, Pfeil 6 Pixel hoeher (Mitschnitt 20261220-1130-ocarina/0293)
+- bild: 20261220-113458.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:34:58'
+  notiz: Knopfhinweis Ansehen vor der Steintafel (Mitschnitt 20261220-1130-ocarina/0332)
+- bild: 20261220-113459.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:34:59'
+  notiz: Steintafel, Text fertig, Pfeil noch nicht da (Mitschnitt 20261220-1130-ocarina/0333)
+- bild: 20261220-113501.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:35:01'
+  notiz: Steintafel, Kamera auf Link, Guertel hinter dem Pfeil (Mitschnitt 20261220-1130-ocarina/0335)
+- bild: 20261220-113504.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:35:04'
+  notiz: Steintafel, heller Stein unter dem Kasten (Mitschnitt 20261220-1130-ocarina/0338)
+- bild: 20261220-113508.jpg
+  erwartet: Dialogbox
+  aufgenommen: '2026-12-20 11:35:08'
+  notiz: Steintafel, Pfeil schrumpft beim Weiterdruecken (Mitschnitt 20261220-1130-ocarina/0342)
+- bild: 20261220-113535.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:35:35'
+  notiz: Du hast einen Deku-Schild erhalten!, eine kurze Zeile (Mitschnitt 20261220-1130-ocarina/0369)
+- bild: 20261220-113541.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:35:41'
+  notiz: Fundtext noch beim Tippen (... faengt leicht Feu), kein Pfeil (Mitschnitt
+    20261220-1130-ocarina/0375)
+- bild: 20261220-113542.jpg
+  erwartet: Fundtexte
+  aufgenommen: '2026-12-20 11:35:42'
+  notiz: Dieser Schild schuetzt dich ..., zwei Zeilen (Mitschnitt 20261220-1130-ocarina/0376)
+- bild: 20261220-113649.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:36:49'
+  notiz: Felskante wirkt wie die Oberkante des Kastens (0,41) (Mitschnitt 20261220-1130-ocarina/0443)
+- bild: 20261220-113730.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:37:30'
+  notiz: 'Navis Blase: Jetzt reisst er das Maul auf! (Mitschnitt 20261220-1130-ocarina/0484)'
+- bild: 20261220-113748.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:37:48'
+  notiz: Goldener Boden genau an der Stelle des Pfeils (0,83) (Mitschnitt 20261220-1130-ocarina/0502)
+- bild: 20261220-113804.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:38:04'
+  notiz: Goldener Boden genau an der Stelle des Pfeils (0,72) (Mitschnitt 20261220-1130-ocarina/0518)
+- bild: 20261220-113813.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:38:13'
+  notiz: 'Goldener Boden (0,88) und Laser so hell wie Schrift: nur die Minikarte schliesst
+    aus (Mitschnitt 20261220-1130-ocarina/0527)'
+- bild: 20261220-113927.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:39:27'
+  notiz: 'Hinweis oben: Dein Deku-Schild ist verbrannt. (Mitschnitt 20261220-1130-ocarina/0601)'
+- bild: 20261220-113942.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:39:42'
+  notiz: Game Over mit Auswahl (Mitschnitt 20261220-1130-ocarina/0616)
+- bild: 20261220-114022.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:40:22'
+  notiz: Karte im Menue, Pergamentfarbe wie der Pfeil (Mitschnitt 20261220-1130-ocarina/0656)
+- bild: 20261220-114027.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:40:27'
+  notiz: 'Menue Inventar: B-Knopf genau an der Stelle des Y-Knopfs (Mitschnitt 20261220-1130-ocarina/0661)'
+- bild: 20261220-114037.jpg
+  erwartet: null
+  aufgenommen: '2026-12-20 11:40:37'
+  notiz: Menue System (Mitschnitt 20261220-1130-ocarina/0671)
