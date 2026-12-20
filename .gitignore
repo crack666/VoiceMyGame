@@ -16,6 +16,9 @@ __pycache__/
 aufnahmen/
 ausgabe/
 
+# Protokoll der Ansagen (#42): Screenshots, Texte und Ton, nur lokal
+protokoll/
+
 # Schalter je Bereich aus der Web-Oberflaeche: Zustand, kein Profil
 profile/schalter.json
 

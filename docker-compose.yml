@@ -15,6 +15,9 @@ services:
     environment:
       VORLESER_TON: ${VORLESER_TON:-an}
       VORLESER_TV: ${VORLESER_TV:?VORLESER_TV fehlt - .env aus .env.example anlegen}
+      # Protokoll der Ansagen: Tage und Groesse; 0 Tage = aus
+      VORLESER_PROTOKOLL_TAGE: ${VORLESER_PROTOKOLL_TAGE:-7}
+      VORLESER_PROTOKOLL_MB: ${VORLESER_PROTOKOLL_MB:-2000}
       # Uhrzeit im Verlauf in Ortszeit; POSIX-Form, weil das Slim-Image kein tzdata hat
       TZ: CET-1CEST,M3.5.0,M10.5.0/3
     volumes:
@@ -26,6 +29,8 @@ services:
       - ./stimmen:/app/stimmen:ro
       # Eigene Stimmen aus der Web-Oberflaeche (#33), gitignored
       - ./eigene-stimmen:/app/eigene-stimmen
+      # Text, Bild und Ton jeder Ansage (#42), gitignored
+      - ./protokoll:/app/protokoll
       # Der TV kennt nur diesen Schluessel; known_hosts streng (kein accept-new)
       - ${HOME}/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
       - ${HOME}/.ssh/known_hosts:/root/.ssh/known_hosts:ro

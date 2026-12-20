@@ -9,6 +9,10 @@ Laeuft in WSL mit der venv aus experimente/stimmen_umgebung.sh:
 
 Pocket, OmniVoice und Fish klonen eine Stimme. Als Vorlage dient ein mit Piper gerenderter
 Thorsten-Satz (Thorsten-Voice ist CC0), damit alle fuenf nach demselben Sprecher klingen.
+Mit --protokoll kommen die Saetze aus dem Protokoll der Ansagen (#42) statt aus SAETZE, etwa alles
+mit drei Punkten vom 20.12.:
+    ... experimente/stimmen_vergleich.py --protokoll 2026-12-20 --suche '\\.\\.\\.' --anzahl 10
+
 Ausgabe nach ausgabe/stimmen/ (gitignored): hoerprobe_<stimme>.wav mit allen Saetzen
 hintereinander, dazu ergebnis_<stempel>.json mit den Zeiten.
 """
@@ -19,6 +23,8 @@ import base64
 import io
 import json
 import os
+import re
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -27,6 +33,7 @@ import numpy as np
 import soundfile as sf
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
 AUS = REPO / "ausgabe" / "stimmen"
 PIPER_STIMME = Path.home() / ".cache" / "piper-voices" / "de_DE-thorsten-high.onnx"
 
@@ -58,6 +65,16 @@ def espeak_bereitstellen():
             EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
     except Exception as e:  # noqa: BLE001 - nur Hinweis, Kokoro meldet sich selbst
         print(f"  espeak-Hinweis: {e}")
+
+
+def saetze_aus_protokoll(tag: str, suche: str, profil: str | None, anzahl: int) -> dict[str, str]:
+    """Verschiedene Texte eines Tages, die zum regulaeren Ausdruck passen, die letzten zuerst."""
+    from vorleser.protokoll import lies_tag
+    saetze: dict[str, str] = {}
+    for e in reversed(lies_tag(REPO / "protokoll", tag)):
+        if (not profil or e["profil"] == profil) and re.search(suche, e["text"]) and e["text"] not in saetze.values():
+            saetze[e["id"]] = e["text"]
+    return dict(list(saetze.items())[:anzahl])
 
 
 # --- Stimmen: jede liefert (sample_rate, erzeuge(text) -> Iterator[np.ndarray]) ---
@@ -150,9 +167,16 @@ def hoerprobe(name, sr, stuecke):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nur", nargs="*", default=["piper", "kokoro", "pocket", "omnivoice", "fish"])
+    ap.add_argument("--protokoll", metavar="TAG", help="Saetze aus dem Protokoll dieses Tages, JJJJ-MM-TT")
+    ap.add_argument("--suche", default="", help="nur Saetze, auf die dieser regulaere Ausdruck passt")
+    ap.add_argument("--profil", help="nur dieses Spiel")
+    ap.add_argument("--anzahl", type=int, default=10)
     args = ap.parse_args()
     AUS.mkdir(parents=True, exist_ok=True)
-    ergebnis = {"datum": time.strftime("%Y-%m-%d %H:%M"), "stimmen": {}}
+    saetze = saetze_aus_protokoll(args.protokoll, args.suche, args.profil, args.anzahl) if args.protokoll else SAETZE
+    if not saetze:
+        sys.exit("Im Protokoll passt keine Ansage dazu")
+    ergebnis = {"datum": time.strftime("%Y-%m-%d %H:%M"), "saetze": saetze, "stimmen": {}}
 
     # Vorlage fuer die klonenden Stimmen: ein Piper-Thorsten-Satz
     sr_p, piper = lade_piper()
@@ -182,7 +206,7 @@ def main():
             laden = time.perf_counter() - t0
             miss(erzeuge, "Test.")  # Aufwaermen, Referenz-Cache fuellen
             zeilen, stuecke = {}, []
-            for key, text in SAETZE.items():
+            for key, text in saetze.items():
                 audio, erster, gesamt = miss(erzeuge, text)
                 rate = sr["sr"] if isinstance(sr, dict) else sr
                 dauer = len(audio) / rate

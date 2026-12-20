@@ -61,7 +61,7 @@ class Galerie:
         text = yaml.safe_dump(eintraege, allow_unicode=True, sort_keys=False)
         (ordner / "galerie.yaml").write_text(KOPF + text, encoding="utf-8")
 
-    def speichere(self, pid: str, jpeg: bytes, erwartet: str | None, notiz: str = "") -> dict:
+    def speichere(self, pid: str, jpeg: bytes, erwartet: str | list[str] | None, notiz: str = "") -> dict:
         with self._lock:
             ordner = self._ordner(pid)
             ordner.mkdir(parents=True, exist_ok=True)

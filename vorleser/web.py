@@ -18,6 +18,7 @@ from .galerie import Galerie, galerie_pruefen
 from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, kante_vorschlag,
                      merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, name_vorn, namensform, slug,
                      stimme_mit_grund)
+from .protokoll import Protokoll
 from .stimmablage import Stimmablage, StimmFehler, als_wav
 from .tv import TvFehler
 
@@ -31,7 +32,7 @@ class Dienst:
     def __init__(self, tv, ablage: Profilablage, ocr_fabrik: Callable[[], object],
                  stimme_fabrik: Callable[[], object], takt: float = 1.0,
                  eingang_praefix: str = "com.webos.app.hdmi", galerie: Galerie | None = None,
-                 stimmablage: Stimmablage | None = None):
+                 stimmablage: Stimmablage | None = None, protokoll: Protokoll | None = None):
         self.tv = tv
         self.ablage = ablage
         self.galerie = galerie
@@ -44,6 +45,7 @@ class Dienst:
         self.vorleser = Vorleser(tv, lambda: self.ocr, self.sprecher, takt=takt,
                                  eingang_praefix=eingang_praefix)
         self.vorleser.figur_gehoert = ablage.merke_figur  # wiederkehrende Figuren zaehlen (#33)
+        self.protokoll = self.vorleser.protokoll = protokoll  # Text, Bild und Ton je Ansage (#42)
         self.bild: tuple[bytes, np.ndarray, float] | None = None
         self._bild_lock = threading.Lock()
 
@@ -67,6 +69,14 @@ class Dienst:
             daten = self.tv.screenshot()
             self.bild = (daten, jpeg_zu_rgb(daten), time.time())
             return self.bild
+
+
+def bild_lesen(ocr, rgb: np.ndarray, b, profil: Profil) -> dict:
+    """Einen Bereich auf einem Bild lesen, ohne zu sprechen: Box da, Text, Figur."""
+    rechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
+    text = ocr.lies(ausschnitt(rgb, rechteck, profil)) if rechteck else ""
+    name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
+    return {"box_da": box_da(rgb, b, profil), "text": text, "sprecher": name or None}
 
 
 def _profil_aus(daten: dict, pid: str = "entwurf") -> Profil:
@@ -180,11 +190,8 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         bereiche = []
         for b in profil.bereiche:
             t0 = time.perf_counter()
-            rechteck = auswahl_finden(rgb, b, profil) if b.auswahl else b.text
-            text = dienst.ocr.lies(ausschnitt(rgb, rechteck, profil)) if rechteck else ""
-            name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
             bereiche.append({"name": b.name, "merkmale": merkmale_pruefen(rgb, b, profil),
-                             "box_da": box_da(rgb, b, profil), "text": text, "sprecher": name or None,
+                             **bild_lesen(dienst.ocr, rgb, b, profil),
                              "ocr_ms": round((time.perf_counter() - t0) * 1000)})
         return {"bereiche": bereiche}
 
@@ -442,6 +449,87 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         dienst.vorleser.notiere("zuordnung", profil=p.name, figur=None if daten.get("standard") else daten.get("figur"),
                                 stimme=stimme)
         return zuordnung_daten(pid)
+
+    # --- Protokoll der Ansagen: nachsehen und nachspielen (Issue #42) ---
+
+    def brauche_protokoll() -> Protokoll:
+        if dienst.protokoll is None:
+            raise HTTPException(503, "Das Protokoll ist abgeschaltet (VORLESER_PROTOKOLL_TAGE=0)")
+        return dienst.protokoll
+
+    def aus_protokoll(hole: Callable):
+        try:
+            return hole(brauche_protokoll())
+        except FileNotFoundError as e:
+            raise HTTPException(404, str(e)) from e
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+
+    @app.get("/api/protokoll")
+    def protokoll_liste(tag: str = "", profil: str = "", suche: str = "", ab: int = 0, anzahl: int = 50):
+        """Ansagen, die neueste zuerst, seitenweise. Ohne tag alle Tage."""
+        p = brauche_protokoll()
+        treffer = aus_protokoll(lambda x: x.liste(tag or None, profil or None, suche))
+        ab = max(0, ab)
+        return {"tage": p.tagesliste(), "treffer": len(treffer), **p.stand(),
+                "ansagen": treffer[ab:ab + min(max(1, anzahl), 500)]}
+
+    @app.get("/api/protokoll/{kennung}/bild.jpg")
+    def protokoll_bild(kennung: str, klein: bool = False):
+        daten = aus_protokoll(lambda x: x.vorschau(kennung) if klein else x.datei(kennung, ".jpg").read_bytes())
+        return Response(daten, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    @app.get("/api/protokoll/{kennung}/ton.wav")
+    def protokoll_ton(kennung: str):
+        """Was wirklich zum TV ging."""
+        return FileResponse(aus_protokoll(lambda x: x.datei(kennung, ".wav")), media_type="audio/wav")
+
+    @app.get("/api/protokoll/{kennung}/neu.wav")
+    def protokoll_neu_sprechen(kennung: str, stimme: str = "", text: str = ""):
+        """Denselben Text noch einmal sprechen, im Browser statt am TV. Ohne stimme die von damals,
+        mit text ein anderer Wortlaut, etwa der neu gelesene."""
+        e = aus_protokoll(lambda x: x.eintrag(kennung))
+        quelle = brauche_stimme()
+        wahl = stimme.strip() or e.get("stimme")
+        if stimme.strip() and wahl not in (getattr(quelle, "namen", []) or []):
+            raise HTTPException(404, f"Stimme {wahl!r} ist nicht geladen")
+        try:
+            pcm, rate = dienst.sprecher.erzeuge(text.strip()[:1000] or e["text"], wahl)
+        except TimeoutError as err:
+            raise HTTPException(409, str(err)) from err
+        return Response(als_wav(pcm, rate), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/protokoll/{kennung}/lesen")
+    def protokoll_neu_lesen(kennung: str):
+        """Das Bild mit dem heutigen Profil und der heutigen Texterkennung neu lesen. Spricht nichts."""
+        e = aus_protokoll(lambda x: x.eintrag(kennung))
+        daten = aus_protokoll(lambda x: x.datei(kennung, ".jpg").read_bytes())
+        profil = profil_oder_404(e["profil"])
+        b = next((b for b in profil.bereiche if b.name == e["bereich"]), None)
+        if b is None:
+            raise HTTPException(404, f"Bereich {e['bereich']!r} gibt es im Profil nicht mehr")
+        if dienst.ocr is None:
+            raise HTTPException(503, dienst.ladefehler.get("ocr", "Texterkennung laedt noch"))
+        neu = bild_lesen(dienst.ocr, jpeg_zu_rgb(daten), b, profil)
+        return {**neu, "gleich": neu["box_da"] and neu["text"] == e["text"]}
+
+    @app.post("/api/protokoll/{kennung}/galerie")
+    def protokoll_in_galerie(kennung: str, daten: dict = Body(...)):
+        """Das Bild in die Galerie des Spiels legen, dort ueberlebt es das Aufraeumen. box: true =
+        richtig vorgelesen, false = hier haette nichts vorgelesen werden sollen."""
+        e = aus_protokoll(lambda x: x.eintrag(kennung))
+        jpeg = aus_protokoll(lambda x: x.datei(kennung, ".jpg").read_bytes())
+        erwartet = None
+        if daten.get("box"):
+            # Frage und Antworten stehen oft zugleich auf dem Bild: dann beide Bereiche eintragen
+            profil, rgb = profil_oder_404(e["profil"]), jpeg_zu_rgb(jpeg)
+            namen = [b.name for b in profil.bereiche if b.name == e["bereich"] or box_da(rgb, b, profil)]
+            erwartet = namen if len(namen) > 1 else e["bereich"]
+        try:
+            eintrag = brauche_galerie().speichere(e["profil"], jpeg, erwartet, f"aus dem Protokoll, {kennung}")
+        except ValueError as err:
+            raise galerie_fehler(err) from err
+        return {"id": e["profil"], "eintrag": eintrag}
 
     @app.post("/api/aus")
     def aus():

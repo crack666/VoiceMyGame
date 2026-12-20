@@ -73,3 +73,16 @@ input.breit { flex: 1; min-width: 240px; }
 .stimmliste .stimme { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px;
   border: 1px solid var(--linie); border-radius: 8px; background: var(--grund); font-size: 14px; }
 .stimmliste .stimme.eigen { border-color: var(--f-sprecher); }
+/* Protokoll der Ansagen (#42) */
+#protokoll-suche { min-width: 200px; }
+#protokoll-teil .zeile { margin-bottom: 8px; }
+.protokoll article { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 10px 0;
+  border-bottom: 1px solid var(--linie); }
+.protokoll img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #222; }
+.protokoll p { margin: 2px 0; }
+.protokoll .leise { color: var(--leise); font-size: 13px; }
+.protokoll .neu { font-size: 14px; }
+.knopfreihe.klein { gap: 6px; margin: 6px 0 0; }
+.knopfreihe.klein button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+#protokoll-mehr { margin-top: 10px; }
+@media (max-width: 620px) { .protokoll article { grid-template-columns: 1fr; gap: 6px; } }
