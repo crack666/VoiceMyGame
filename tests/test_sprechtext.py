@@ -31,6 +31,7 @@ def test_umschrift(text, gesprochen):
 
 
 @pytest.mark.parametrize("text", ["Ein 3D-Bild.", "Um 10.30 Uhr.", "3/10 Sterne", "Route C3", "12345678 Punkte", "Hallo!",
+                                  "Du hast 1.000.000 Rubine!",
                                   "Das ist... Ganondorf!", "...Was war das?"])
 def test_bleibt_wie_es_ist(text):
     assert sprechtext(text) == text
