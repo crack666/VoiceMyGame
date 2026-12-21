@@ -11,14 +11,13 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_STIMMEN      Ordner der Stimmvorlagen, je Datei <name>.wav eine Stimme (<repo>/stimmen)
     VORLESER_STANDARDSTIMME  Stimme, wenn das Profil keine festlegt (mann)
     VORLESER_EIGENE_STIMMEN  Ordner fuer Stimmen aus der Web-Oberflaeche, gitignored (<repo>/eigene-stimmen)
-    VORLESER_PROTOKOLL    Ordner fuer Text, Bild und Ton jeder Ansage, gitignored (<repo>/protokoll)
+    VORLESER_PROTOKOLL    Ordner fuer Text, Bild und Ton jeder Ansage, dazu tv.log (TV-Kanal und
+                          Fehlerausgabe des Helfers, rotierend 1 MB x 5), gitignored (<repo>/protokoll)
     VORLESER_PROTOKOLL_TAGE  so viele Tage vor heute bleiben stehen; 0 = kein Protokoll (7)
     VORLESER_PROTOKOLL_MB    darueber gehen die aeltesten Tage zuerst (2000)
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
     VORLESER_EINGANG      Vorlesen nur, wenn die Vordergrund-App so beginnt; leer = immer
                           (com.webos.app.hdmi)
-    VORLESER_PROTOKOLL    Ordner fuer tv.log: TV-Kanal und Fehlerausgabe des Helfers, rotierend
-                          1 MB x 5; leer = keine Datei (<repo>/protokoll)
 """
 from __future__ import annotations
 

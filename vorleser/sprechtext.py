@@ -44,7 +44,10 @@ def zahlwort(n: int) -> str:
 
 
 def _zahl(m: re.Match) -> str:
-    wort = zahlwort(int(m[1].replace(".", "")))
+    n = int(m[1].replace(".", ""))
+    if n >= 1_000_000:
+        return m[0]  # „1.000.000“ passt in ZAHL, aber nicht in zahlwort: lieber Ziffern als keine Ansage
+    wort = zahlwort(n)
     if m[2]:
         return wort + " Komma " + " ".join(EINER[int(z)] for z in m[2])
     # „1 Rubin“: das Geschlecht ist unbekannt, „ein“ passt oefter als „eins“
