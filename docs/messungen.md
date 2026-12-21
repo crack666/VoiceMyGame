@@ -662,6 +662,60 @@ leicht mit dem Chef...“ klingt in 3 von 12 Ansagen noch verwaschen.
 echter Erkennung und Stimme. Je Ansage 0,3 MB Bild und 0,05 MB Ton je Sekunde. „Angezeigte neu
 lesen“ las 11 von 11 Bildern gleich.
 
+## 21.12.2026, 04:15–12:00 — Stimmproben der Hauptfiguren aus der Synchro (Issue #19)
+
+Sechs Folgen *Dragon Ball Z Kai* mit deutscher Tonspur (Folgen 2, 5, 16, 23, 26 und 36),
+`experimente/stimmproben_aus_folgen.py`, § „Stimmproben automatisch aus Folgen der Synchro“ in
+`docs/05-stimmen.md`. Das GPU-Tor war die ganze Zeit zu, weil ein Spiel lief. Darum lief alles auf
+der CPU, und Whisper über LiteLLM fiel aus.
+
+- **Dialog abtrennen:** `dialogue-extract --profile cpu --quality high` (BS-RoFormer), Prozess auf
+  Priorität „Leerlauf“: 7–10 min je Folge von 23 min.
+- **Text:** die deutschen Untertitel statt Whisper. Wie weit sie von der Synchro abweichen, zeigt
+  das Zurücklesen der Proben: inhaltlich gleich, im Wortlaut anders.
+- **Sprecher:** 1.582 Äußerungen ab 1 s, TitaNet auf der CPU, ein Lauf von rund 1,5 min.
+  Geclustert mit Cosinus-Abstand 0,6. Die sechs Figuren ließen sich an den Beispielsätzen
+  zuordnen, dazu Raditz, Erzähler, Bulma, Meister Kaio, Zarbon, Yajirobi, Gott, Chichi und
+  Namekianer als eigene Cluster. Den größten Cluster mit rund 410 s hat Vegeta.
+- **Proben**, je Figur ein durchgehender Take, WAV 24 kHz mono 16 bit, −20 dBFS RMS (Vegeta
+  −23 und Freezer −21 dBFS, weil die Spitze auf 0,9 begrenzt ist):
+
+| Figur | Folge | Länge | Musik unter der Stimme | Tonlage (Median) | Fenster der Figur (Probe) |
+|---|---|---|---|---|---|
+| Son-Goku | 2 | 10,4 s | −30,6 dB | 216 Hz | 12 von 12 |
+| Vegeta | 23 | 11,7 s | −11,4 dB | 147 Hz | 14 von 14 |
+| Piccolo | 5 | 12,3 s | −13,9 dB | 161 Hz | 15 von 15 |
+| Kuririn | 23 | 10,4 s | −19,4 dB | 183 Hz | 12 von 12 |
+| Son-Gohan (Kind) | 36 | 6,0 s | −13,7 dB | 385 Hz | 6 von 6 |
+| Freezer | 23 | 14,0 s | −8,8 dB | 153 Hz | 17 von 17 |
+
+  „Fenster der Figur“: 1,5-s-Fenster der Probe, deren TitaNet-Embedding der Mitte dieser Figur
+  am nächsten liegt, unter elf Sprecher-Mitten.
+- **Zurückgelesen** mit Whisper large-v3-turbo (CPU, int8, wie `stimmen_pruefen.py`): Jede Probe
+  ist ein Satz, der zur Figur passt, und endet auf einem ganzen Wort. Gokus Probe hört dabei
+  mitten im Satz auf, und er ist darin wütend.
+- **Klon:** Pocket sprach über `probe.wav` des Dienstes, TV still, je Stimme
+  „Hallo! Schön, dass du da bist. Wollen wir zusammen weiterspielen? Der nächste Kampf wartet
+  schon auf uns.“
+
+| Stimme | Wortfehlerrate | Fenster der Figur (Klon) |
+|---|---|---|
+| goku | 0,24 | 6 von 8 |
+| vegeta | 0,47 beim ersten Mal (bricht nach „Der“ ab), 0,18 beim zweiten | 6 von 6 (erstes Mal) |
+| piccolo | 0,24 | 8 von 8 |
+| krillin | 0,18 | 9 von 9 |
+| gohan | 0,35 | 6 von 8, der Rest bei Bulma |
+| freezer | 0,18 | 6 von 8 |
+| `mann` (Grundstimme, zum Vergleich) | 0,71 (wiederholt „Der Nen…“ sechsmal) | – |
+
+  Alle Klone machen aus „Schön, dass“ etwas wie „Schönen, dass“, und „nächste“ kommt selten
+  ganz. Das liegt am Satz, nicht an den Proben: `mann` scheitert an derselben Stelle.
+  Für Gohan und Freezer gewann je die zweitbeste Probe. Mit der besten lag der Klon in 3 von 9
+  bzw. 6 von 10 Fenstern bei der Figur.
+- **Nicht geprüft:** wie es am TV klingt, und ob das Spiel die Namen so schreibt. Gesehen sind
+  nur „Son-Gohan“ und „Son-Goten“. Zugeordnet sind darum auch „Goku“, „Gohan“, „Krillin“ und
+  „Kuririn“.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |
