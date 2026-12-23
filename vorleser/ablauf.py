@@ -37,6 +37,16 @@ class Sprecher:
         self.aktiv: dict | None = None
         self.letzter_fehler: str | None = None
         self.faden: threading.Thread | None = None  # letzte Ansage, fuer Tests zum Abwarten
+        self._ungehoert: set[str] = set()  # Bereiche, deren Ansage am TV-Kanal scheiterte
+
+    def bereit(self) -> bool:
+        return self._stimme() is not None
+
+    def ungehoert(self) -> set[str]:
+        """Bereiche, deren letzte Ansage den Fernseher nicht (ganz) erreicht hat. Leert die Liste."""
+        with self._lock:
+            u, self._ungehoert = self._ungehoert, set()
+            return u
 
     def sprich(self, text: str, bereich: str | None = None, warten: bool = False,
                stimme: str | None = None, mitschnitt: Mitschnitt | None = None) -> threading.Thread:
@@ -115,6 +125,7 @@ class Sprecher:
             gestartet = False
             ton: list[bytes] = []
             ganz = False
+            stuecke = None
             try:
                 stuecke = stimme.sprich(text, stimme_name) if stimme_name else stimme.sprich(text)
                 for pcm in stuecke:
@@ -139,6 +150,8 @@ class Sprecher:
                 log.warning("Ansage fehlgeschlagen: %s", e)
                 with self._lock:
                     if self._gilt(nr):
+                        if self.aktiv["bereich"] is not None:
+                            self._ungehoert.add(self.aktiv["bereich"])
                         self.aktiv = None
             except Exception as e:  # noqa: BLE001 - ein Fehler der Engine darf nichts blockieren
                 # Bliebe die Ansage als "wird erzeugt" stehen, wartete eine Antwortliste ewig (#25).
@@ -148,6 +161,10 @@ class Sprecher:
                     if self._gilt(nr):
                         self._abbrechen()
             finally:
+                # Hier, solange _erzeugung gehalten wird: Die Stimme hoert auf zu rechnen, bevor die
+                # naechste Ansage dasselbe Modell benutzt.
+                if hasattr(stuecke, "close"):
+                    stuecke.close()
                 if mitschnitt is not None:
                     umschrift = getattr(stimme, "sprechtext", None)
                     gesprochen = umschrift(text) if umschrift else text
@@ -161,6 +178,7 @@ class BereichZustand:
     gelesen_text: str | None = None
     kandidat_fp: np.ndarray | None = None
     kandidat_n: int = 0
+    wiederholt: str | None = None  # Text, der nach einem Abriss des TV-Kanals noch einmal drankam
 
 
 class Vorleser:
@@ -186,6 +204,9 @@ class Vorleser:
         self._halt = threading.Event()
         self._faden: threading.Thread | None = None
         self._lock = threading.Lock()
+        # an() und aus() nur nacheinander: Zwei gleichzeitige an() starteten zwei Schleifen, und nur
+        # die zweite liess sich noch beenden.
+        self._schalten = threading.RLock()
         # Bekommt (Profil-ID, Name) jeder gelesenen Figur, um wiederkehrende zu zaehlen (#33).
         self.figur_gehoert: Callable[[str, str], None] | None = None
         self.protokoll: Protokoll | None = None  # Text, Bild und Ton jeder Ansage (#42)
@@ -193,6 +214,10 @@ class Vorleser:
     # --- Schalten ---
 
     def an(self, profil: Profil, abgeschaltet=()):
+        with self._schalten:
+            self._an(profil, abgeschaltet)
+
+    def _an(self, profil: Profil, abgeschaltet):
         self.aus(notieren=False)
         with self._lock:
             self.profil = profil
@@ -225,6 +250,10 @@ class Vorleser:
         self._zustaende[name] = BereichZustand()
 
     def aus(self, notieren: bool = True):
+        with self._schalten:
+            self._aus(notieren)
+
+    def _aus(self, notieren: bool):
         with self._lock:
             war = self.profil
             self._halt.set()
@@ -247,6 +276,12 @@ class Vorleser:
         profil = self.profil
         if profil is None:
             return
+        # Riss der TV-Kanal mitten in der Ansage, noch einmal lesen, solange die Box steht. Je Text nur
+        # einmal, sonst finge ein Kanal, der an jeder Ansage scheitert, immer wieder von vorn an.
+        for name in self.sprecher.ungehoert():
+            z = self._zustaende.get(name)
+            if z is not None and z.gelesen_text != z.wiederholt:
+                self._zustaende[name] = BereichZustand(wiederholt=z.gelesen_text)
         # Antwortlisten zuletzt: Sie warten, bis die Frage gelesen ist (#25).
         offen = False  # eine andere Box ist neu, aber noch nicht gelesen (wartet auf stabil_bilder)
         for b in sorted(profil.bereiche, key=lambda x: x.auswahl is not None):
@@ -275,24 +310,32 @@ class Vorleser:
                 continue
             if b.auswahl and (offen or self.sprecher.beschaeftigt(ausser=b.name)):
                 continue  # die Frage erst ausreden lassen; im naechsten Takt wieder (#25)
-            z.gelesen_fp, z.kandidat_fp, z.kandidat_n = fp, None, 0
             ocr = self._ocr()
-            if ocr is None:
-                z.gelesen_fp = None  # spaeter noch einmal versuchen
-                self.status = "wartet auf die Texterkennung"
+            if ocr is None or not self.sprecher.bereit():  # im naechsten Takt noch einmal versuchen
+                self.status = "wartet auf die " + ("Texterkennung" if ocr is None else "Stimme")
                 continue
             t0 = time.perf_counter()
+            # Als gelesen gilt die Box erst nach der Erkennung: Wirft die, kommt sie wieder dran.
             text = ocr.lies(ausschnitt(rgb, textrechteck, profil))
             # Name vorn im Text (#35) vor dem Vergleich abtrennen, sonst gaelte dieselbe Box mit
             # und ohne Namen als neu
             name, text = name_vorn(text) if b.sprecher_im_text else ("", text)
-            if not vergleichstext(text):
+            leer = not vergleichstext(text)
+            bekannt = not leer and vergleichstext(text) == vergleichstext(z.gelesen_text)
+            if b.sprecher and not b.sprecher_im_text and not leer and not bekannt:
+                name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip()
+            z.gelesen_fp, z.kandidat_fp, z.kandidat_n = fp, None, 0
+            if leer:
                 self.notiere("leer", bereich=b.name, ocr_ms=round((time.perf_counter() - t0) * 1000))
                 continue
-            if vergleichstext(text) == vergleichstext(z.gelesen_text):
+            if bekannt:
                 continue  # gleiche Box, nur die Pixel haben sich bewegt (Muss 6)
-            if b.sprecher and not b.sprecher_im_text:
-                name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip()
+            # Waehrend der Erkennung ausgeschaltet oder das Spiel gewechselt: nicht mehr sprechen
+            jetzt = self.profil
+            if jetzt is None or jetzt.id != profil.id:
+                return
+            if b.name in self.abgeschaltet:
+                continue
             if name and self.figur_gehoert is not None:
                 try:
                     self.figur_gehoert(profil.id, name)
@@ -330,7 +373,11 @@ class Vorleser:
                 if not ok:
                     if not pausiert:
                         self.notiere("pausiert", grund=f"Vorne ist {app or 'nichts'}, kein HDMI-Eingang")
-                        self.sprecher.abbrechen()
+                        # Mitten in der Ansage weggeschaltet: Steht die Box danach noch da, wird sie
+                        # von vorn gelesen. Was zu Ende gehoert wurde, bleibt gelesen.
+                        bereich = (self.sprecher.aktiv or {}).get("bereich")
+                        if self.sprecher.abbrechen() and bereich is not None:
+                            self._zustaende[bereich] = BereichZustand()
                         pausiert = True
                     self.status = f"pausiert: vorne ist {app or 'nichts'}"
                 else:

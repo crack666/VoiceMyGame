@@ -163,6 +163,24 @@ def test_ansage_laeuft_bis_der_helfer_das_ende_meldet(tmp_path, caplog):
     warte_auf(caplog, "TV-Kanal beendet")  # sonst landet die Zeile im Log des naechsten Tests
 
 
+def test_rest_der_ansage_geht_nicht_an_den_neuen_kanal(tmp_path, caplog):
+    """Nach einem Abriss kennt der neue Helfer die Ansage nicht und verwirft ihren Rest. Der Sprecher
+    muss davon erfahren, sonst gilt sie als vorgelesen."""
+    kanal = falscher_kanal(tmp_path, "ansage")
+    kanal.ansage_start(24000)
+    kanal._proc.kill()
+    warte_auf(caplog, "TV-Kanal beendet")
+    kanal._letzter_versuch = float("-inf")  # die 5 s Sperre ist vorbei
+    kanal._sicher()  # der naechste Screenshot baut den Kanal neu auf
+    with pytest.raises(TvFehler):
+        kanal.ansage_daten(b"\0\0")
+    with pytest.raises(TvFehler):
+        kanal.ansage_ende()
+    caplog.clear()
+    kanal.schliessen()
+    warte_auf(caplog, "TV-Kanal beendet")
+
+
 def test_echter_helfer_meldet_sein_ende(tmp_path, caplog):
     caplog.set_level(logging.INFO, logger="vorleser.tv")
     kanal = falscher_kanal(tmp_path, "helfer")

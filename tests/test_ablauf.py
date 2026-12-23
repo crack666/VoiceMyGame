@@ -1,4 +1,5 @@
 import re
+import threading
 import time
 
 import pytest
@@ -245,3 +246,145 @@ def test_fehler_der_stimme_sperrt_die_naechste_ansage_nicht():
     assert not sprecher.beschaeftigt(ausser="Antworten")
     assert "Modell kaputt" in sprecher.letzter_fehler
     assert tv.ansagen[0]["abgebrochen"]  # der TV wartet nicht auf den Rest
+
+
+# --- Tiefenprüfung 23.12.2026: Boxen, die ohne diese Fälle stumm blieben ---
+
+def test_fehler_der_texterkennung_verschluckt_die_box_nicht(dragonball, bilder, ocr_attrappe):
+    """Scheitert die Erkennung einmal, wird die Box im nächsten Takt noch einmal gelesen."""
+    class EinmalKaputt:
+        fehler = 1
+
+        def lies(self, rgb):
+            if self.fehler:
+                self.fehler -= 1
+                raise RuntimeError("onnxruntime")
+            return ocr_attrappe.lies(rgb)
+
+    _, stimme, _, v = baue(EinmalKaputt())
+    with pytest.raises(RuntimeError):
+        schritte(v, dragonball, bilder, [A])
+    schritte(v, dragonball, bilder, [A, A])
+    assert stimme.texte == [soll(A)]
+
+
+def test_box_wartet_bis_die_stimme_geladen_ist(dragonball, bilder, ocr_attrappe):
+    """Die Erkennung ist nach dem Start 10-25 s vor der Stimme bereit. Die Box von dieser Zeit
+    galt als vorgelesen, obwohl nichts zu hören war."""
+    halter = {"stimme": None}
+    sprecher = Sprecher(TvAttrappe(), lambda: halter["stimme"])
+    v = Vorleser(sprecher.tv, lambda: ocr_attrappe, sprecher)
+    schritte(v, dragonball, bilder, [A, A])
+    assert v.status == "wartet auf die Stimme" and not v.verlauf
+    halter["stimme"] = stimme = StimmeAttrappe()
+    schritte(v, dragonball, bilder, [A, A])
+    assert stimme.texte == [soll(A)]
+
+
+class TvReisstAb(TvAttrappe):
+    """Der Kanal reisst bei den ersten `abrisse` Ansagen ab."""
+    abrisse = 1
+
+    def ansage_daten(self, pcm):
+        if self.abrisse:
+            self.abrisse -= 1
+            self.ansage_laeuft = False
+            raise TvFehler("TV-Kanal abgerissen")
+        super().ansage_daten(pcm)
+
+
+@pytest.mark.parametrize("abrisse, ansagen", [(1, 2), (99, 2)])
+def test_ansage_nach_abriss_noch_einmal(dragonball, bilder, ocr_attrappe, abrisse, ansagen):
+    """Riss der Kanal mitten in der Ansage, wird die stehende Box noch einmal gelesen, aber nur einmal."""
+    tv = TvReisstAb()
+    tv.abrisse = abrisse
+    _, stimme, _, v = baue(ocr_attrappe, tv)
+    schritte(v, dragonball, bilder, [A, A, A, A])
+    assert stimme.texte == [soll(A)] * ansagen
+
+
+@pytest.mark.parametrize("tat", ["bereich", "aus"])
+def test_abschalten_waehrend_der_erkennung(dragonball, bilder, ocr_attrappe, tat):
+    """Wer abschaltet, während gerade erkannt wird, hört die Box nicht mehr."""
+    class Langsam:
+        def lies(self, rgb):
+            if tat == "bereich":
+                v.bereich_schalten("Dialogbox", False)
+            else:
+                v.aus()
+            return ocr_attrappe.lies(rgb)
+
+    _, stimme, _, v = baue(Langsam())
+    schritte(v, dragonball, bilder, [A])
+    assert stimme.texte == []
+
+
+def test_zweimal_an_gibt_eine_schleife(dragonball, ocr_attrappe):
+    """Zwei Geräte tippen zugleich auf „an“: Die erste Schleife lief sonst ewig weiter."""
+    tv = TvAttrappe([jpeg(LEER)])
+    _, _, _, v = baue(ocr_attrappe, tv)
+    v.takt = 0.01
+    vorher = set(threading.enumerate())
+    v.an(dragonball)
+    faeden = [threading.Thread(target=v.an, args=(dragonball,)) for _ in range(8)]
+    for f in faeden:
+        f.start()
+    for f in faeden:
+        f.join(10)
+    v.aus()
+    time.sleep(0.1)
+    assert [f for f in threading.enumerate() if f.name == "vorleser" and f not in vorher] == []
+
+
+def test_pause_mitten_in_der_ansage(dragonball, ocr_attrappe):
+    """Home-Menü auf, Ansage bricht ab; zurück im Spiel steht dieselbe Box noch da und wird gelesen."""
+    tv = TvAttrappe([jpeg(A)])
+    _, stimme, _, v = baue(ocr_attrappe, tv)
+    v.takt, v.eingang_alle_s = 0.01, 0
+    v.an(dragonball)
+    try:
+        assert warte(lambda: len(stimme.texte) == 1)
+        tv.app = "com.webos.app.home"
+        assert warte(lambda: v.status.startswith("pausiert"))
+        tv.app = "com.webos.app.hdmi4"
+        assert warte(lambda: len(stimme.texte) == 2)
+        tv.ausgespielt()  # zu Ende gehört: Nach der nächsten Pause bleibt es still
+        tv.app = "com.webos.app.home"
+        assert warte(lambda: v.status.startswith("pausiert"))
+        tv.app = "com.webos.app.hdmi4"
+        assert warte(lambda: v.status == "liest mit")
+        time.sleep(0.2)
+    finally:
+        v.aus()
+    assert stimme.texte == [soll(A)] * 2
+
+
+def test_abbruch_stoppt_das_modell():
+    """Pocket rechnet in einem eigenen Faden weiter, wenn niemand mehr zuhört, und das neben der nächsten
+    Ansage im selben Modell, das dafür nicht gebaut ist. Die Attrappe rechnet wie Pocket 4.0.1."""
+    import numpy as np
+    from vorleser.stimme import PocketStimme
+
+    class Modell:
+        def __init__(self):
+            self.stops = []
+
+        def generate_audio_stream(self, zustand, text, stop=None):
+            stop = stop or threading.Event()
+            self.stops.append(stop)
+            for _ in range(500):
+                if stop.is_set():
+                    return
+                yield type("T", (), {"numpy": lambda s: np.full(240, 0.5, np.float32)})()
+                time.sleep(0.005)
+
+    stimme = PocketStimme.__new__(PocketStimme)
+    stimme._modell, stimme.rate, stimme.standard = Modell(), 24000, "mann"
+    stimme._zustaende, stimme._unbekannt_gemeldet = {"mann": object()}, set()
+    tv = TvAttrappe()
+    sprecher = Sprecher(tv, lambda: stimme)
+    faden = sprecher.sprich("Ein langer Text", bereich="Dialogbox")
+    assert warte(lambda: tv.ansagen)
+    sprecher.abbrechen()
+    faden.join(5)
+    assert stimme._modell.stops[0].is_set()
