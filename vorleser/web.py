@@ -1,15 +1,17 @@
 """Web-Oberflaeche und Schnittstelle (Muss 9). Tabelle der Pfade: docs/04-architektur.md."""
 from __future__ import annotations
 
+import ipaddress
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -19,11 +21,40 @@ from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, k
                      merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, name_vorn, namensform, slug,
                      stimme_mit_grund)
 from .protokoll import Protokoll
-from .stimmablage import Stimmablage, StimmFehler, als_wav
+from .stimmablage import MAX_BYTES, Stimmablage, StimmFehler, als_wav
 from .tv import TvFehler
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).with_name("static")
+# Endungen, die es nur in Heimnetzen gibt; niemand kann darunter eine Webseite anmelden
+HEIMNETZ = (".local", ".lan", ".home", ".internal", ".localhost", ".home.arpa", ".fritz.box")
+
+
+def host_erlaubt(host: str, weitere: Iterable[str] = ()) -> bool:
+    """Adresse, einfacher Rechnername oder Name aus dem Heimnetz, sonst nur, was in weitere steht. Eine
+    fremde Seite kann ihren eigenen Namen auf die Adresse im Heimnetz zeigen lassen (DNS-Rebinding)."""
+    try:
+        name = (urlsplit(f"//{host}").hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    if not name:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return "." not in name or name.endswith(HEIMNETZ) or name in weitere
+
+
+def herkunft_erlaubt(origin: str | None, host: str, weitere: Iterable[str] = ()) -> bool:
+    """Schreibende Anfragen eines Browsers nur von der eigenen Seite. Ohne Origin ist es kein Browser."""
+    if origin is None:
+        return True
+    try:
+        teile = urlsplit(origin)
+        return bool(teile.netloc) and (teile.netloc.lower() == host.lower() or teile.hostname in weitere)
+    except ValueError:
+        return False
 
 
 class Dienst:
@@ -86,15 +117,23 @@ def _profil_aus(daten: dict, pid: str = "entwurf") -> Profil:
         raise HTTPException(422, f"Profil ungueltig: {e}") from e
 
 
-def erzeuge_app(dienst: Dienst) -> FastAPI:
+def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
+    """hosts: weitere Namen, unter denen die Oberflaeche erreichbar ist (VORLESER_HOSTS)."""
+    hosts = {h.strip().lower() for h in hosts if h.strip()}
     app = FastAPI(title="spiel-vorleser", docs_url=None, redoc_url=None)
     app.state.dienst = dienst
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.middleware("http")
-    async def frisch_halten(request: Request, call_next):
+    async def zugang_und_cache(request: Request, call_next):
         # Ohne Cache-Control haelt der Browser app.js nach einem Update fest, und die Seite passt
         # nicht mehr zum Dienst (15.12.2026, #33). no-cache fragt per ETag nach, meist nur 304.
+        host = request.headers.get("host", "")
+        if not host_erlaubt(host, hosts):
+            return JSONResponse({"detail": f"Unbekannter Name {host!r}. Die IP-Adresse nehmen oder den Namen "
+                                           "in VORLESER_HOSTS eintragen"}, 403)
+        if request.method not in ("GET", "HEAD") and not herkunft_erlaubt(request.headers.get("origin"), host, hosts):
+            return JSONResponse({"detail": "Anfrage von einer fremden Webseite"}, 403)
         antwort = await call_next(request)
         if request.url.path.startswith("/static/"):
             antwort.headers["Cache-Control"] = "no-cache"
@@ -361,10 +400,14 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         """Eigene Stimme hochladen oder ersetzen. Rumpf: WAV 16 bit (der Browser wandelt um)."""
         ablage = brauche_stimmablage()
         stimme = brauche_stimme()
-        daten = await request.body()
+        daten = bytearray()
+        async for stueck in request.stream():  # nicht erst alles in den Speicher und dann messen
+            daten += stueck
+            if len(daten) > MAX_BYTES:
+                raise HTTPException(413, f"Datei zu gross (hoechstens {MAX_BYTES // 1024} KB)")
         laden = (lambda pfad: stimme.lade(name, pfad)) if hasattr(stimme, "lade") else None
         try:
-            info = await run_in_threadpool(ablage.speichere, name, daten, laden)
+            info = await run_in_threadpool(ablage.speichere, name, bytes(daten), laden)
         except StimmFehler as e:
             raise HTTPException(422, str(e)) from e
         laufendes_profil_auffrischen()
