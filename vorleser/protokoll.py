@@ -48,7 +48,8 @@ def lies_tag(ordner: Path, tag: str) -> list[dict]:
     if not pfad.is_file():
         return []
     eintraege: dict[str, dict] = {}
-    for zeile in pfad.read_text(encoding="utf-8").splitlines():
+    # Bytes, damit eine mitten im Umlaut abgerissene Zeile nur sich selbst kostet, nicht den ganzen Tag
+    for zeile in pfad.read_bytes().split(b"\n"):
         try:
             e = json.loads(zeile)
             eintraege.setdefault(e["id"], {}).update(e)
@@ -156,8 +157,10 @@ class Protokoll:
     def _schreibe_zeile(self, zeile: dict):
         pfad = self.ordner / tag_aus(zeile["id"]) / "ansagen.jsonl"
         pfad.parent.mkdir(parents=True, exist_ok=True)
-        with pfad.open("a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(zeile, ensure_ascii=False) + "\n")
+        with pfad.open("ab+") as f:
+            if f.tell() and f.seek(-1, io.SEEK_END) >= 0 and f.read(1) != b"\n":
+                f.write(b"\n")  # nach einem Absturz: nicht an die halbe Zeile anhaengen
+            f.write((json.dumps(zeile, ensure_ascii=False) + "\n").encode("utf-8"))
 
     # --- Aufraeumen ---
 
@@ -166,12 +169,20 @@ class Protokoll:
         heute = self._jetzt().date()
         self._aufgeraeumt = heute.isoformat()
         grenze = (heute - dt.timedelta(days=self.tage)).isoformat()
-        groesse = {p: sum(f.stat().st_size for f in p.iterdir() if f.is_file()) for p in tagesordner(self.ordner)}
+
+        def bytes_in(p: Path) -> int:
+            return sum(f.stat().st_size for f in p.iterdir() if f.is_file())
+
+        groesse = {p: bytes_in(p) for p in tagesordner(self.ordner)}
         weg = []
         for p in list(groesse):
             zu_gross = sum(groesse.values()) > self.max_mb * MB and p.name < heute.isoformat()
             if p.name < grenze or zu_gross:
-                shutil.rmtree(p)
+                shutil.rmtree(p, ignore_errors=True)
+                if p.exists():  # etwa eine Datei, die gerade jemand abspielt; naechstes Mal wieder
+                    log.warning("Protokoll: %s laesst sich nicht ganz loeschen", p.name)
+                    groesse[p] = bytes_in(p)
+                    continue
                 weg.append(p.name)
                 del groesse[p]
         self._bytes = sum(groesse.values())

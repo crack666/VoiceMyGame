@@ -12,7 +12,8 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_STANDARDSTIMME  Stimme, wenn das Profil keine festlegt (mann)
     VORLESER_EIGENE_STIMMEN  Ordner fuer Stimmen aus der Web-Oberflaeche, gitignored (<repo>/eigene-stimmen)
     VORLESER_PROTOKOLL    Ordner fuer Text, Bild und Ton jeder Ansage, dazu tv.log (TV-Kanal und
-                          Fehlerausgabe des Helfers, rotierend 1 MB x 5), gitignored (<repo>/protokoll)
+                          Fehlerausgabe des Helfers, rotierend 1 MB x 5), gitignored; leer = beides aus
+                          (<repo>/protokoll)
     VORLESER_PROTOKOLL_TAGE  so viele Tage vor heute bleiben stehen; 0 = kein Protokoll (7)
     VORLESER_PROTOKOLL_MB    darueber gehen die aeltesten Tage zuerst (2000)
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
@@ -74,6 +75,16 @@ def aus_env_datei(name: str, datei: Path = REPO / ".env") -> str | None:
     return None
 
 
+def protokoll_aus_umgebung() -> Protokoll | None:
+    """None, wenn abgeschaltet: VORLESER_PROTOKOLL leer oder VORLESER_PROTOKOLL_TAGE=0. Ein leerer Pfad
+    waere der Arbeitsordner, und dort loeschte das Aufraeumen Ordner mit Datum als Name."""
+    ordner = os.environ.get("VORLESER_PROTOKOLL", str(REPO / "protokoll"))
+    tage = int(os.environ.get("VORLESER_PROTOKOLL_TAGE") or 7)
+    if not ordner or tage <= 0:
+        return None
+    return Protokoll(Path(ordner), tage, int(os.environ.get("VORLESER_PROTOKOLL_MB") or 2000))
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format=FORMAT)
     ordner = os.environ.get("VORLESER_PROTOKOLL", str(REPO / "protokoll"))
@@ -95,9 +106,7 @@ def main():
         sys.exit("VORLESER_TV fehlt: .env aus .env.example anlegen und das SSH-Ziel des TVs eintragen")
     tv = TvKanal(tv_ziel,
                  stumm=os.environ.get("VORLESER_TON", "an").lower() in ("aus", "0", "nein"))
-    protokoll_tage = int(os.environ.get("VORLESER_PROTOKOLL_TAGE") or 7)
-    protokoll = Protokoll(Path(os.environ.get("VORLESER_PROTOKOLL", REPO / "protokoll")), protokoll_tage,
-                          int(os.environ.get("VORLESER_PROTOKOLL_MB") or 2000)) if protokoll_tage > 0 else None
+    protokoll = protokoll_aus_umgebung()
     dienst = Dienst(tv, Profilablage(Path(os.environ.get("VORLESER_PROFILE", REPO / "profile"))),
                     ocr_fabrik, stimme_fabrik, takt=float(os.environ.get("VORLESER_TAKT", "1.0")),
                     eingang_praefix=os.environ.get("VORLESER_EINGANG", "com.webos.app.hdmi"),

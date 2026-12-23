@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import difflib
 import json
+import logging
+import math
 import re
 import threading
 import time
@@ -12,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 from PIL import Image
+
+log = logging.getLogger(__name__)
 
 # Mittlere Abweichung (Grauwerte 0-255) zweier Fingerabdruecke, ab der eine Box als neu gilt.
 FINGERABDRUCK_SCHWELLE = 4.0
@@ -113,9 +117,16 @@ class Profil:
                                     schrift_ab=float(b["schrift_ab"]) if b.get("schrift_ab") else None))
         if not bereiche:
             raise ValueError("Profil ohne Bereich")
+        aufloesung = list(d.get("aufloesung") or [1920, 1080])
+        if len(aufloesung) != 2 or min(_zahl(v, "aufloesung") for v in aufloesung) < 1:
+            raise ValueError(f"aufloesung braucht Breite und Hoehe: {aufloesung}")
         for b in bereiche:
             for m in b.merkmale:
                 m.rechteck = _rechteck(m.rechteck)
+                for feld in ("toleranz", "mindestanteil", "faktor"):
+                    _zahl(getattr(m, feld), f"Merkmal {m.name!r}: {feld}")
+                for v in m.farbe or []:
+                    _zahl(v, f"Merkmal {m.name!r}: farbe")
                 if m.art not in ARTEN:
                     raise ValueError(f"Merkmal {m.name!r}: art {m.art!r} unbekannt, erlaubt {ARTEN}")
                 if m.art == "farbe" and (not m.farbe or len(m.farbe) != 3):
@@ -135,7 +146,7 @@ class Profil:
                     re.compile(m)
                 except re.error as e:
                     raise ValueError(f"Stimmen-Muster {m!r}: {e}") from None
-        return cls(id=pid, name=d.get("name") or pid, aufloesung=list(d.get("aufloesung") or [1920, 1080]),
+        return cls(id=pid, name=d.get("name") or pid, aufloesung=aufloesung,
                    bereiche=bereiche, stimmen=stimmen)
 
     def als_dict(self) -> dict:
@@ -207,8 +218,15 @@ def stimme_mit_grund(profil: Profil, name: str | None) -> tuple[str | None, str 
     return s.standard, "standard"
 
 
+def _zahl(wert, was: str) -> float:
+    """Eine endliche Zahl, sonst ValueError. Mit null oder NaN scheiterte erst die Schleife, in jedem Takt."""
+    if isinstance(wert, bool) or not isinstance(wert, (int, float)) or not math.isfinite(wert):
+        raise ValueError(f"{was}: {wert!r} ist keine Zahl")
+    return wert
+
+
 def _rechteck(r) -> list[int]:
-    r = [int(round(float(v))) for v in r]
+    r = [int(round(_zahl(float(v), "Rechteck"))) for v in r]
     if len(r) != 4 or r[2] <= 0 or r[3] <= 0:
         raise ValueError(f"Rechteck braucht [x, y, breite, hoehe] mit Breite und Hoehe > 0: {r}")
     return r
@@ -242,6 +260,16 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-") or "profil"
 
 
+def schreibe_ganz(pfad: Path, text: str):
+    """Erst daneben schreiben, dann tauschen: Bei voller Platte oder einem Absturz bleibt der alte Stand."""
+    tmp = pfad.with_name(f".{pfad.name}.tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(pfad)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 class Profilablage:
     """Profile als YAML-Dateien in einem Ordner, eine je Spiel."""
 
@@ -266,6 +294,9 @@ class Profilablage:
         except (yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
             raise ValueError(f"Profil {pid} ist kaputt: {type(e).__name__}: {e}") from e
 
+    def gibt_es(self, pid: str) -> bool:
+        return self._pfad(pid).exists()
+
     def speichere(self, profil: Profil) -> Path:
         """Schreibt das Profil. Der Kommentarblock am Dateianfang bleibt erhalten, Kommentare
         weiter unten gehen verloren (Git hat sie noch)."""
@@ -280,7 +311,7 @@ class Profilablage:
         kopf.append(f"# Gespeichert ueber die Web-Oberflaeche am {time.strftime('%d.%m.%Y %H:%M')}.")
         text = yaml.safe_dump(profil.als_dict(), allow_unicode=True, sort_keys=False, default_flow_style=None)
         self.ordner.mkdir(parents=True, exist_ok=True)
-        pfad.write_text("\n".join(kopf) + "\n" + text, encoding="utf-8")
+        schreibe_ganz(pfad, "\n".join(kopf) + "\n" + text)
         return pfad
 
     # Schalter je Bereich (Issue #25): eigene Datei, damit das Umschalten die Kommentare im
@@ -293,7 +324,7 @@ class Profilablage:
         with _JSON_LOCK:
             aus = self.abgeschaltet(pid)
             aus.discard(bereich) if an else aus.add(bereich)
-            daten = self._json(SCHALTERDATEI)
+            daten = self._json(SCHALTERDATEI, aendern=True)
             if aus:
                 daten[pid] = sorted(aus)
             else:
@@ -305,17 +336,27 @@ class Profilablage:
     # Wie die Schalter in eigenen Dateien: Die Zuordnung liegt ueber dem YAML und laesst dessen
     # Kommentare in Ruhe, die gehoerten Namen sind Beobachtung, kein Profil. Beide gitignored.
 
-    def _json(self, name: str) -> dict:
+    def _json(self, name: str, aendern: bool = False) -> dict:
+        """aendern: Der Aufrufer schreibt die Datei gleich neu. Ist sie kaputt (von Hand bearbeitet),
+        kommt sie vorher beiseite, sonst waere alles andere darin still weg."""
+        pfad = self.ordner / name
         try:
-            return json.loads((self.ordner / name).read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
+            daten = json.loads(pfad.read_text(encoding="utf-8-sig"))  # -sig: Windows-Editoren setzen ein BOM
+            if isinstance(daten, dict):
+                return daten
+        except FileNotFoundError:
             return {}
+        except ValueError:
+            pass
+        if aendern:
+            rest = pfad.with_name(f"{name}.kaputt-{time.strftime('%Y%m%d-%H%M%S')}")
+            pfad.replace(rest)
+            log.warning("%s ist nicht lesbar, liegt jetzt als %s daneben", name, rest.name)
+        return {}
 
     def _json_schreiben(self, name: str, daten: dict):
         self.ordner.mkdir(parents=True, exist_ok=True)
-        tmp = self.ordner / f".{name}.tmp"
-        tmp.write_text(json.dumps(daten, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        tmp.replace(self.ordner / name)
+        schreibe_ganz(self.ordner / name, json.dumps(daten, ensure_ascii=False, indent=1) + "\n")
 
     def stimmzuordnung(self, pid: str) -> dict:
         """{"standard": Stimme oder fehlt, "figuren": {Name: Stimme}} aus profile/stimmen.json."""
@@ -329,7 +370,7 @@ class Profilablage:
         stimme=None loescht die eigene Zuordnung, dann gilt wieder das Profil."""
         self._pfad(pid)
         with _JSON_LOCK:
-            daten = self._json(STIMMDATEI)
+            daten = self._json(STIMMDATEI, aendern=True)
             z = daten.setdefault(pid, {})
             if standard:
                 if stimme:
@@ -355,7 +396,7 @@ class Profilablage:
     def stimme_entfernt(self, stimme: str):
         """Eine geloeschte Stimme aus allen Zuordnungen nehmen; dort gilt dann wieder das Profil."""
         with _JSON_LOCK:
-            daten = self._json(STIMMDATEI)
+            daten = self._json(STIMMDATEI, aendern=True)
             for pid in list(daten):
                 z = daten[pid]
                 if z.get("standard") == stimme:
@@ -377,7 +418,7 @@ class Profilablage:
         if not form:
             return
         with _JSON_LOCK:
-            daten = self._json(FIGURENDATEI)
+            daten = self._json(FIGURENDATEI, aendern=True)
             figuren = daten.setdefault(pid, {})
             schluessel = form if form in figuren else next(
                 iter(difflib.get_close_matches(form, list(figuren), n=1, cutoff=0.85)), form)

@@ -245,6 +245,12 @@ function leinwandEinrichten() {
   });
 }
 
+// Auch mit Komma („0,5“). Number() macht daraus NaN, und das kommt beim Dienst als null an.
+function zahl(text) {
+  const t = text.trim().replace(",", ".");
+  return t !== "" && Number.isFinite(Number(t)) ? Number(t) : null;
+}
+
 function zeichneMerkmale() {
   const tbody = $("#merkmale tbody");
   tbody.innerHTML = "";
@@ -254,9 +260,14 @@ function zeichneMerkmale() {
     const feld = (wert, klasse, setze) => {
       const inp = document.createElement("input");
       inp.value = wert; if (klasse) inp.className = klasse;
-      inp.onchange = () => { setze(inp.value); zeichne(); };
+      inp.onchange = () => { inp.value = setze(inp.value); zeichne(); };
       const td = document.createElement("td"); td.append(inp); return td;
     };
+    const zahlfeld = (k) => feld(m[k], "", (v) => {
+      const z = zahl(v);
+      if (z === null) melde(`„${v}“ ist keine Zahl`); else m[k] = z;
+      return m[k];
+    });
     const muster = document.createElement("td");
     if (m.art === "kante") muster.textContent = `Kante, ${m.dunkel} dunkler`;
     else muster.innerHTML = `<span class="muster" style="background: rgb(${m.farbe.join(",")})"></span>`;
@@ -276,9 +287,7 @@ function zeichneMerkmale() {
     knopf.onclick = () => { bereich().merkmale.splice(i, 1); letztePruefung = null; zeichneMerkmale(); zeichne(); };
     weg.append(knopf);
     tr.append(feld(m.name, "name", (v) => (m.name = v)), muster,
-              m.art === "kante" ? feld(m.faktor, "", (v) => (m.faktor = Number(v)))
-                                : feld(m.toleranz, "", (v) => (m.toleranz = Number(v))),
-              feld(m.mindestanteil, "", (v) => (m.mindestanteil = Number(v))), aus, jetzt, weg);
+              zahlfeld(m.art === "kante" ? "faktor" : "toleranz"), zahlfeld("mindestanteil"), aus, jetzt, weg);
     tbody.append(tr);
   });
 }

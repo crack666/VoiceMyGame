@@ -160,6 +160,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     def profil_speichern(pid: str, daten: dict = Body(...)):
         if pid == "neu":
             pid = slug(daten.get("name") or "")
+            if pid == "neu" or dienst.ablage.gibt_es(pid):
+                raise HTTPException(409, f"Ein Profil {pid!r} gibt es schon. Bitte einen anderen Namen, "
+                                         "oder das vorhandene oben auswählen und ändern")
         p = _profil_aus(daten, pid)
         try:
             dienst.ablage.speichere(p)

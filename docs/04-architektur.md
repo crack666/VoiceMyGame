@@ -43,7 +43,7 @@ LG C2 (root)                              crackdesk, Docker-Container „spiel-v
 | Halbsätze | Wartet `stabil_bilder` Bilder (Profilfeld, Standard 1) mit gleichem Fingerabdruck | Dragon Ball blendet ganze Boxen ein, die Merkmale fehlen dabei (#7). Zelda tippt den Text in 1–2 s und setzt 2: Während des Tippens springt der Fingerabdruck um 10–24 je Bild, danach bleibt er unter 2,5 (Ausreißer 8). Ohne das kamen bis zu vier Ansagen je Box (#22). |
 | Nur auf Wunsch | Nach dem Start ist das Vorlesen **aus**; es läuft nur, solange die Vordergrund-App mit `com.webos.app.hdmi` beginnt (alle 10 s geprüft) | Muss 7 |
 | Verlauf | die letzten 50 Ereignisse im Speicher | reicht für „was wurde eben gelesen" (Muss 9) |
-| Protokoll | jede Ansage mit Screenshot, Text und dem erzeugten Ton in `protokoll/` (gitignored), 7 Tage und höchstens 2 GB, beides in `.env` einstellbar | Wunsch des Menschen (#42). Ob falsch gelesen oder falsch gesprochen wurde, war aus dem Verlauf nicht zu klären: kein Bild, nach 50 Ereignissen oder einem Neustart weg. Der Ton gehört dazu, weil Pocket bei jeder Ansage anders würfelt. Eine Ansage braucht etwa 0,3 MB Bild und 0,05 MB Ton je Sekunde. Geschrieben wird in einem eigenen Faden; ein Schreibfehler landet im Log und hält das Vorlesen nicht auf. |
+| Protokoll | jede Ansage mit Screenshot, Text und dem erzeugten Ton in `protokoll/` (gitignored), 7 Tage und höchstens 2 GB, beides in `.env` einstellbar | Wunsch des Menschen (#42). Ob falsch gelesen oder falsch gesprochen wurde, war aus dem Verlauf nicht zu klären: kein Bild, nach 50 Ereignissen oder einem Neustart weg. Der Ton gehört dazu, weil Pocket bei jeder Ansage anders würfelt. Eine Ansage braucht etwa 0,3 MB Bild und 0,05 MB Ton je Sekunde. Geschrieben wird in einem eigenen Faden; ein Schreibfehler landet im Log und hält das Vorlesen nicht auf. Das Container-Log ist auf 3 × 10 MB begrenzt (seit 23.12.2026, wirkt ab dem nächsten `docker compose up -d`). |
 | Profile | YAML unter `profile/`, eingehängt mit Schreibrecht | Die Web-Oberfläche speichert dorthin, Git versioniert sie. |
 | Galerie | `testdaten/` eingehängt mit Schreibrecht | Die Web-Oberfläche legt Galeriebilder dorthin, Git versioniert sie. Nach dem Ziehen dieses Stands `docker compose up -d` statt `restart`, weil der Mount neu ist. |
 | Zugang | ohne Anmeldung, nur im Heimnetz | wie die anderen Hausdienste. Wer im WLAN ist, kann eine Ansage am TV auslösen, mehr nicht. |
@@ -72,7 +72,7 @@ Faden.
 | `GET /` | die Seite |
 | `GET /api/zustand` | aktives Profil, TV erreichbar, Vordergrund-App, Verlauf |
 | `POST /api/screenshot` | holt ein Bild vom TV; `GET /api/screenshot.jpg` liefert es |
-| `GET /api/profile`, `GET/PUT /api/profile/{id}` | Profile lesen und speichern |
+| `GET /api/profile`, `GET/PUT /api/profile/{id}` | Profile lesen und speichern; `PUT …/neu` legt eins an und antwortet mit 409, wenn es den Namen schon gibt |
 | `POST /api/merkmal` | mittlere Farbe eines Rechtecks im letzten Bild, Vorschlag für Toleranz und Mindestanteil; mit `art: kante` stattdessen dunkle Hälfte und Faktor |
 | `POST /api/pruefen` | Profil (auch ungespeichert) gegen das letzte Bild: Merkmale, Box da, erkannter Text, Dauer |
 | `GET/POST /api/galerie/{id}` | Galerie eines Profils lesen; den letzten Screenshot mit `erwartet` (Bereich oder `null`) ablegen |
