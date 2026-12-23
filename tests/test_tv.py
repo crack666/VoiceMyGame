@@ -62,9 +62,10 @@ from pathlib import Path  # noqa: E402
 
 from vorleser import tv as tv_modul  # noqa: E402
 from vorleser.__main__ import protokoll_einrichten  # noqa: E402
+from vorleser.ablauf import Sprecher  # noqa: E402
 
 FALSCHES_SSH = r'''
-import struct, subprocess, sys
+import json, struct, subprocess, sys
 args = sys.argv[1:]
 befehl = args[-1]
 if befehl.startswith("cat > "):
@@ -76,6 +77,17 @@ if FALL == "helfer":
     sys.exit(subprocess.call([sys.executable, "-u", HELFER]))
 k = b'{"ev": "bereit", "pid": 1}'
 sys.stdout.buffer.write(struct.pack(">II", len(k), 0) + k); sys.stdout.buffer.flush()
+if FALL == "ansage":  # erst bei "E" (Eingabe zu) das Ende der Ansage melden, der Kanal bleibt stehen
+    while True:
+        art, n = struct.unpack(">cI", sys.stdin.buffer.read(5))
+        last = sys.stdin.buffer.read(n)
+        if art == b"S":
+            aid = json.loads(last)["id"]
+        elif art == b"E":
+            k = json.dumps({"ev": "ansage_ende", "id": aid}).encode()
+            sys.stdout.buffer.write(struct.pack(">II", len(k), 0) + k); sys.stdout.buffer.flush()
+        elif art == b"Q":
+            sys.exit(0)
 sys.stdin.buffer.read(1)  # wartet auf den ersten Befehl, dann "reisst" die Verbindung
 sys.stderr.write("Timeout, server 192.0.2.1 not responding.\r\n"); sys.stderr.flush()
 sys.exit(255)
@@ -112,6 +124,43 @@ def test_abriss_mit_grund_und_exit_code_im_log(tmp_path, caplog):
     # der stehende Kanal laeuft mit LogLevel=INFO, sonst verschweigt ssh den Timeout
     assert "TV-Helfer: loglevel=LogLevel=INFO" in log
     assert list(kanal.letzte_fehlerausgabe)[-1] == "Timeout, server 192.0.2.1 not responding."
+
+
+def test_abriss_beendet_die_ansage(tmp_path, caplog):
+    """Der Helfer kann das Ende nicht mehr melden. Bliebe die Ansage stehen, wartete die Antwortliste
+    weiter auf sie (#25), und die Web-Oberflaeche zeigte „spricht“."""
+    kanal = falscher_kanal(tmp_path, "abriss")
+    sprecher = Sprecher(kanal, lambda: None)
+    kanal.ansage_start(24000)
+    sprecher.aktiv = {"nr": 1, "text": "Hallo", "bereich": "Dialog", "erzeugt": True}
+    warte_auf(caplog, "TV-Kanal beendet")
+    assert not kanal.ansage_laeuft
+    assert not sprecher.beschaeftigt(ausser="Antworten")
+
+
+def test_ansage_ohne_verbindung_laeuft_nicht(monkeypatch):
+    kanal = TvKanal("root@192.0.2.1")
+
+    def scheitert():
+        raise ssh_fehler(b"ssh: connect to host 192.0.2.1 port 22: No route to host\n")
+
+    monkeypatch.setattr(kanal, "_verbinde", scheitert)
+    with pytest.raises(TvFehler):
+        kanal.ansage_start(24000)
+    assert not kanal.ansage_laeuft
+
+
+def test_ansage_laeuft_bis_der_helfer_das_ende_meldet(tmp_path, caplog):
+    kanal = falscher_kanal(tmp_path, "ansage")
+    kanal.ansage_start(24000)
+    assert kanal.ansage_laeuft
+    kanal.ansage_ende()
+    ende = time.monotonic() + 10
+    while kanal.ansage_laeuft and time.monotonic() < ende:
+        time.sleep(0.02)
+    assert kanal.verbunden and not kanal.ansage_laeuft
+    kanal.schliessen()
+    warte_auf(caplog, "TV-Kanal beendet")  # sonst landet die Zeile im Log des naechsten Tests
 
 
 def test_echter_helfer_meldet_sein_ende(tmp_path, caplog):
