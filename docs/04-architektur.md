@@ -10,7 +10,7 @@ stützen, stehen mit Datum in [messungen.md](messungen.md). Arbeitspaket: Issue 
 LG C2 (root)                              crackdesk, Docker-Container „spiel-vorleser"
 ┌──────────────────────┐   ein SSH-Kanal  ┌──────────────────────────────────────────┐
 │ tv_helfer.py         │◄────────────────►│ tv.py        Kanal, Neuaufbau bei Abbruch │
-│  Screenshot (luna)   │                  │ vorleser.py  Takt, Merkmal, Änderung,     │
+│  Screenshot (luna)   │                  │ ablauf.py    Takt, Merkmal, Änderung,     │
 │  Vordergrund-App     │                  │              Abbruch, Verlauf             │
 │  pacat → ptts        │                  │ ocr.py       PP-OCRv6 small (RapidOCR)    │
 └──────────────────────┘                  │ stimme.py    Pocket-TTS klein, int8       │
@@ -84,6 +84,7 @@ Faden.
 | `POST /api/protokoll/{id}/lesen` | das Bild mit dem heutigen Profil neu lesen: Box da, Text, gleich wie damals |
 | `POST /api/protokoll/{id}/galerie` | Bild in die Galerie des Spiels legen, `box: true` oder `false`; dort bleibt es über das Aufräumen hinaus |
 | `POST /api/probe` | spricht einen Text am TV |
+| `POST /api/still` | bricht die laufende Ansage ab, das Vorlesen bleibt an |
 | `POST /api/an`, `POST /api/aus` | Vorlesen mit einem Profil ein- bzw. ausschalten |
 | `POST /api/bereich` | einen Bereich eines Profils an- oder abschalten (`id`, `bereich`, `an`), sofort und über Neustarts (`profile/schalter.json`) |
 | `GET /api/stimmen` | Grundstimmen und eigene Stimmen mit Länge und ob Pocket sie geladen hat |
@@ -102,7 +103,8 @@ Faden.
 
 ## Nicht in der ersten Version
 
-- Sprecher erkennen und eigene Stimmen je Figur (Soll).
+- Stimmen je Figur gibt es inzwischen (#18, #33), siehe die Tabelle oben. (Bis 23.12.2026 stand hier
+  noch „Sprecher erkennen und eigene Stimmen je Figur (Soll)“.)
 - Profil von selbst vorschlagen (Soll).
 - Schalten per Jarvis oder Home Assistant (Soll). Die Schnittstelle `POST /api/an` ist dafür
   schon da.
