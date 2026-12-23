@@ -31,7 +31,7 @@ class TvFehler(RuntimeError):
 
 
 # ssh meldet den Grund als letzte Zeile auf stderr, etwa
-# "ssh: connect to host 192.168.178.59 port 22: Connection timed out" (gemessen 15.12.2026, TV aus).
+# "ssh: connect to host 192.0.2.1 port 22: Connection timed out" (gemessen 15.12.2026, TV aus).
 SSH_GRUENDE = [
     (("Connection timed out", "No route to host", "Host is down", "Network is unreachable"),
      "aus oder im Standby"),

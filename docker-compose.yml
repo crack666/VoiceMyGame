@@ -21,6 +21,8 @@ services:
     environment:
       VORLESER_TON: ${VORLESER_TON:-an}
       VORLESER_TV: ${VORLESER_TV:?VORLESER_TV fehlt - .env aus .env.example anlegen}
+      # Weitere Namen der Web-Oberflaeche, etwa hinter einem Reverse Proxy
+      VORLESER_HOSTS: ${VORLESER_HOSTS:-}
       # Protokoll der Ansagen: Tage und Groesse; 0 Tage = aus
       VORLESER_PROTOKOLL_TAGE: ${VORLESER_PROTOKOLL_TAGE:-7}
       VORLESER_PROTOKOLL_MB: ${VORLESER_PROTOKOLL_MB:-2000}

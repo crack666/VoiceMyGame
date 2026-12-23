@@ -6,6 +6,8 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_TV           SSH-Ziel des Fernsehers, etwa root@192.168.0.50 (Pflicht; sonst aus .env)
     VORLESER_TON          an | aus; aus = Ansagen nur zaehlen, nichts am TV abspielen (an)
     VORLESER_PORT         Port der Web-Oberflaeche (8770)
+    VORLESER_HOSTS        weitere Namen der Web-Oberflaeche, mit Komma getrennt; IP-Adressen, einfache
+                          Rechnernamen und Heimnetz-Namen (.local, .fritz.box, ...) gehen immer (leer)
     VORLESER_PROFILE      Ordner der Spielprofile (<repo>/profile)
     VORLESER_GALERIE      Ordner der Galerien je Spiel, testdaten/<profil>/ (<repo>/testdaten)
     VORLESER_STIMMEN      Ordner der Stimmvorlagen, je Datei <name>.wav eine Stimme (<repo>/stimmen)
@@ -114,8 +116,8 @@ def main():
                     stimmablage=Stimmablage(stimmen, eigene_stimmen), protokoll=protokoll)
     dienst.lade_modelle()
     try:
-        uvicorn.run(erzeuge_app(dienst), host="0.0.0.0", port=int(os.environ.get("VORLESER_PORT", "8770")),
-                    log_level="warning")
+        app = erzeuge_app(dienst, os.environ.get("VORLESER_HOSTS", "").split(","))
+        uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("VORLESER_PORT", "8770")), log_level="warning")
     finally:
         dienst.vorleser.aus()
         tv.schliessen()
