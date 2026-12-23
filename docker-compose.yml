@@ -10,6 +10,12 @@ services:
     image: spiel-vorleser:latest
     container_name: spiel-vorleser
     restart: unless-stopped
+    # Docker begrenzt das Container-Log von sich aus nicht; ein Fehler je Takt schriebe ueber 100 MB am Tag
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "8770:8770"
     environment:

@@ -28,3 +28,5 @@ eigene-stimmen/
 profile/stimmen.json
 profile/figuren.json
 profile/.*.tmp
+# Nicht lesbare Zustandsdateien, vor dem Neuschreiben beiseitegelegt
+profile/*.json.kaputt-*
