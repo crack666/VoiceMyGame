@@ -74,8 +74,9 @@ class TvKanal:
         self._ids = itertools.count(1)
         self._letzter_versuch = 0.0
         self.letzter_fehler: str | None = None
-        self.ansage_laeuft = False  # bis der TV das Ende meldet, also auch waehrend er noch ausspielt
+        self._ansage_an = False
         self._ansage_id = None
+        self._ansage_proc: subprocess.Popen | None = None  # der Kanal, ueber den die Ansage laeuft
         self.letzte_fehlerausgabe: deque[str] = deque(maxlen=20)  # stderr von ssh und Helfer (#21)
 
     # --- Kanal ---
@@ -83,6 +84,15 @@ class TvKanal:
     @property
     def verbunden(self) -> bool:
         return self._proc is not None and self._proc.poll() is None
+
+    @property
+    def ansage_laeuft(self) -> bool:
+        """Bis der TV das Ende meldet, also auch waehrend er noch ausspielt. Reisst der Kanal ab, endet
+        die Ansage mit ihm: Der Helfer bricht sie ab, seine Meldung kommt nicht mehr an. Bliebe sie als
+        laufend stehen, wartete eine Antwortliste weiter auf ihr Ende (#25)."""
+        if not self._ansage_an or self.stumm:
+            return self._ansage_an
+        return self._ansage_proc is self._proc and self.verbunden
 
     def _sicher(self):
         if self.verbunden:
@@ -146,7 +156,7 @@ class TvKanal:
             if ev == "bereit":
                 bereit.set()
             elif ev == "ansage_ende" and ereignis.get("id") == self._ansage_id:
-                self.ansage_laeuft = False
+                self._ansage_an = False
             warter = self._warten.get(ereignis.get("id")) if ev in ("bild", "vordergrund", "fehler") else None
             if warter is not None:
                 warter["antwort"] = (ereignis, d)
@@ -209,9 +219,10 @@ class TvKanal:
 
     def ansage_start(self, rate: int, latenz_ms: int = 200):
         self._ansage_id = next(self._ids)
-        self.ansage_laeuft = True
+        self._ansage_an = True
         if not self.stumm:
             self._sende(b"S", json.dumps({"id": self._ansage_id, "rate": rate, "latenz_ms": latenz_ms}).encode())
+            self._ansage_proc = self._proc
 
     def ansage_daten(self, pcm: bytes):
         if not self.stumm:
@@ -219,13 +230,13 @@ class TvKanal:
 
     def ansage_ende(self):
         if self.stumm:
-            self.ansage_laeuft = False
+            self._ansage_an = False
         else:
             self._sende(b"E")
 
     def ansage_abbruch(self):
         if self.stumm:
-            self.ansage_laeuft = False
+            self._ansage_an = False
         elif self.verbunden:
             self._sende(b"A")
 
