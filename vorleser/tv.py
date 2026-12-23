@@ -224,14 +224,22 @@ class TvKanal:
             self._sende(b"S", json.dumps({"id": self._ansage_id, "rate": rate, "latenz_ms": latenz_ms}).encode())
             self._ansage_proc = self._proc
 
+    def _ansage_kanal_pruefen(self):
+        """Riss der Kanal seit ansage_start ab, kennt der neue Helfer die Ansage nicht und verwirft den
+        Rest still. Der Sprecher muss das erfahren, sonst gilt sie als vorgelesen."""
+        if self._ansage_proc is not self._proc or not self.verbunden:
+            raise TvFehler("TV-Kanal waehrend der Ansage abgerissen")
+
     def ansage_daten(self, pcm: bytes):
         if not self.stumm:
+            self._ansage_kanal_pruefen()
             self._sende(b"D", pcm)
 
     def ansage_ende(self):
         if self.stumm:
             self._ansage_an = False
         else:
+            self._ansage_kanal_pruefen()
             self._sende(b"E")
 
     def ansage_abbruch(self):

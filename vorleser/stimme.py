@@ -102,6 +102,12 @@ class PocketStimme:
             self._unbekannt_gemeldet.add(stimme)
             log.warning("Stimme %r gibt es nicht, nehme %r", stimme, self.standard)
         zustand = self._zustaende.get(stimme or self.standard, self._zustaende[self.standard])
-        roh = (st.numpy() for st in self._modell.generate_audio_stream(zustand, self.sprechtext(text)))
-        for s in stille_vorn_kappen(roh, self.rate):
-            yield pcm16(s)
+        # Pocket rechnet in einem eigenen Faden und hoerte sonst nach einem Abbruch nicht auf, neben der
+        # naechsten Ansage im selben Modell ("NOT thread-safe", pocket-tts 4.0.1).
+        halt = threading.Event()
+        roh = (st.numpy() for st in self._modell.generate_audio_stream(zustand, self.sprechtext(text), stop=halt))
+        try:
+            for s in stille_vorn_kappen(roh, self.rate):
+                yield pcm16(s)
+        finally:
+            halt.set()
