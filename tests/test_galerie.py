@@ -172,10 +172,11 @@ class ZeldaOcr:
 @pytest.mark.parametrize("stabil,erwartet", [
     (2, [TEXTE["20261213-225240.jpg"], TEXTE["20261213-225305.jpg"]]),
     (1, [TEXTE["20261213-225239.jpg"], TEXTE["20261213-225240.jpg"],
-         TEXTE["20261213-225304.jpg"], TEXTE["20261213-225305.jpg"]]),
+         TEXTE["20261213-225305.jpg"]]),
 ])
 def test_getippter_text_wird_einmal_gelesen(stabil, erwartet):
-    """Mit stabil_bilder 2 liest der Vorleser erst den fertigen Text; mit 1 auch den halben."""
+    """Mit stabil_bilder 2 liest der Vorleser erst den fertigen Text; mit 1 den halben nur
+    noch einmal: Dann hat er gemerkt, dass getippt wird, und wartet (24.12.2026, vorher jedes Mal)."""
     profil = copy.deepcopy(Profilablage(REPO / "profile").lade("zelda-totk"))
     profil.bereiche[0].stabil_bilder = stabil
     g = Galerie(TESTDATEN)

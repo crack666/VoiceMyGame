@@ -179,7 +179,8 @@ also committen.
    - Die Oberfläche übernimmt die mittlere Farbe des Streifens.
    - Sie schlägt Toleranz und Mindestanteil vor.
 4. Prüfen:
-   - „Text erkennen“ zeigt, was im Textbereich gelesen wird.
+   - „Text erkennen“ zeigt, was im Textbereich gelesen wird. Schneidet der Bereich Text ab, steht das
+     dabei, und „Bereich vergrößern“ behebt es.
    - „Probe vorlesen“ spricht es am TV.
    - Das Merkmal muss auf einem zweiten Screenshot ohne Box durchfallen.
 5. Galerie anlegen: ein paar Bilder mit Box, dazu Menüs, Karte und offene Welt ohne Box.
@@ -187,7 +188,7 @@ also committen.
    Menü hat.
 6. Speichern. Ein Tipp auf das Profil schaltet das Vorlesen damit ein.
 
-**Wenn später eine Box stumm bleibt:** `python -m vorleser.diagnose` (README § „Wenn eine Box
+**Wenn später eine Box stumm bleibt:** „Warum liest er nicht?“ in der Web-Oberfläche, genauer `python -m vorleser.diagnose` (README § „Wenn eine Box
 stumm bleibt“). Es zeigt, welches Merkmal durchfällt und wo die Farbe stattdessen liegt, und
 schlägt ein neues Rechteck vor. Danach das Bild als Testfall aufnehmen.
 

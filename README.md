@@ -29,6 +29,11 @@ shows on its HDMI input.
   names to voices.
 - **Speaks into the TV.** The speech goes into the TV's own audio, so there's no extra speaker
   in the living room.
+- **Pause, tempo, volume.** Pause in the middle of a sentence and continue there, hear a line again,
+  slow the voice down or make it louder. The sound can also go to the phone or PC that has the web
+  page open, for headphones.
+- **Tells you why it is silent.** "Warum liest er nicht?" checks everything from the TV connection to
+  the dialogue box and answers in plain words.
 - **Keeps a log you can replay.** For a week, everything it read is kept with the screenshot,
   the text and the sound. In the web page you can listen again, try the same line with another
   voice, or run the text recognition again. Nothing plays on the TV, and the log stays on your

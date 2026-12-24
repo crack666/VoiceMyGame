@@ -17,12 +17,14 @@ from starlette.concurrency import run_in_threadpool
 
 from .ablauf import Sprecher, Vorleser, jpeg_zu_rgb
 from .galerie import Galerie, galerie_pruefen
+from .klang import LAUTSTAERKE, TEMPO
 from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, kante_vorschlag,
                      merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, name_vorn, namensform, slug,
-                     stimme_mit_grund)
+                     stimme_fuer, stimme_mit_grund)
 from .protokoll import Protokoll
 from .stimmablage import MAX_BYTES, Stimmablage, StimmFehler, als_wav
 from .tv import TvFehler
+from .warum import text_geht_weiter, warum_still
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).with_name("static")
@@ -77,6 +79,10 @@ class Dienst:
                                  eingang_praefix=eingang_praefix)
         self.vorleser.figur_gehoert = ablage.merke_figur  # wiederkehrende Figuren zaehlen (#33)
         self.protokoll = self.vorleser.protokoll = protokoll  # Text, Bild und Ton je Ansage (#42)
+        if hasattr(tv, "melder"):
+            tv.melder = self.vorleser.tv_meldung  # Abriss und Wiederaufbau in den Verlauf (#21)
+        klang = ablage.einstellungen()
+        self.sprecher.tempo, self.sprecher.lautstaerke = klang["tempo"], klang["lautstaerke"]
         self.bild: tuple[bytes, np.ndarray, float] | None = None
         self._bild_lock = threading.Lock()
 
@@ -148,6 +154,23 @@ def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
     def seite():
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
+    def klang_stand() -> dict:
+        s = dienst.sprecher
+        return {"tempo": s.tempo, "lautstaerke": s.lautstaerke,
+                "ausgabe": "geraet" if s.ausgabe is s.geraet else "tv", "hoert_jemand": s.geraet.hoert_jemand,
+                **s.geraet.stand()}
+
+    def weg_seit() -> int | None:
+        seit = getattr(dienst.tv, "weg_seit", None)
+        return None if seit is None else round(time.monotonic() - seit)
+
+    def letzte_ansage() -> dict | None:
+        v = dienst.vorleser
+        if v.letzte is None or v.profil is None:
+            return None
+        return {**v.letzte, "stimme": stimme_fuer(v.profil, v.letzte["sprecher"])
+                or getattr(dienst.stimme, "standard", None)}
+
     @app.get("/api/zustand")
     def zustand():
         v = dienst.vorleser
@@ -157,9 +180,13 @@ def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
                                    for b in v.profil.bereiche]} if v.profil else None,
             "status": v.status,
             "takt_ms": v.letzte_takt_ms,
-            "spricht": bool(dienst.tv.ansage_laeuft),
+            "pause": v.pause,
+            "letzte": letzte_ansage(),
+            "klang": klang_stand(),
+            "spricht": bool(dienst.sprecher.ausgabe.ansage_laeuft),
             "tv": {"verbunden": bool(dienst.tv.verbunden), "fehler": dienst.tv.letzter_fehler,
-                   "stumm": bool(dienst.tv.stumm)},
+                   "stumm": bool(dienst.tv.stumm),
+                   "weg_grund": getattr(dienst.tv, "weg_grund", None), "weg_seit_s": weg_seit()},
             "modelle": {"ocr": dienst.ocr is not None, "stimme": dienst.stimme is not None,
                         "fehler": dienst.ladefehler},
             "stimmfehler": dienst.sprecher.letzter_fehler,
@@ -235,7 +262,15 @@ def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
             bereiche.append({"name": b.name, "merkmale": merkmale_pruefen(rgb, b, profil),
                              **bild_lesen(dienst.ocr, rgb, b, profil),
                              "ocr_ms": round((time.perf_counter() - t0) * 1000)})
+            if b.auswahl is None:
+                bereiche[-1]["geht_weiter"] = text_geht_weiter(dienst.ocr, rgb, b, profil, bereiche[-1]["text"])
         return {"bereiche": bereiche}
+
+    @app.post("/api/warum")
+    def warum():
+        """Warum ist gerade nichts zu hoeren? Holt ein frisches Bild und prueft der Reihe nach alles,
+        was das Vorlesen aufhaelt. Spricht nichts."""
+        return warum_still(dienst)
 
     # --- Galerie je Spiel (Issue #23) ---
 
@@ -330,6 +365,61 @@ def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
     @app.post("/api/still")
     def still():
         return {"abgebrochen": dienst.sprecher.abbrechen()}
+
+    @app.post("/api/pause")
+    def pause(daten: dict = Body(...)):
+        dienst.vorleser.pausieren(bool(daten.get("an")))
+        return {"pause": dienst.vorleser.pause}
+
+    @app.post("/api/nochmal")
+    def nochmal():
+        if not dienst.vorleser.nochmal():
+            raise HTTPException(409, "Es wurde noch nichts vorgelesen")
+        return {"ok": True}
+
+    @app.post("/api/klang")
+    def klang(daten: dict = Body(...)):
+        """{"tempo": 0.7-1.5, "lautstaerke": 0.3-2.0} bleiben ueber Neustarts und gelten ab der naechsten
+        Ansage. {"ausgabe": "tv" | "geraet"} gilt sofort und bis zum Neustart: Danach spricht wieder der
+        Fernseher, sonst bliebe es nach einem Stromausfall ohne erkennbaren Grund still."""
+        werte = {}
+        for name, (von, bis) in (("tempo", TEMPO), ("lautstaerke", LAUTSTAERKE)):
+            if name in daten:
+                wert = daten[name]
+                if isinstance(wert, bool) or not isinstance(wert, (int, float)) or not von <= wert <= bis:
+                    raise HTTPException(422, f"{name} zwischen {von} und {bis}")
+                werte[name] = round(float(wert), 2)
+        if "ausgabe" in daten and daten["ausgabe"] not in ("tv", "geraet"):
+            raise HTTPException(422, "ausgabe ist tv oder geraet")
+        if werte:
+            dienst.ablage.merke_einstellungen(werte)
+            for name, wert in werte.items():
+                setattr(dienst.sprecher, name, wert)
+        if "ausgabe" in daten:
+            dienst.sprecher.waehle_ausgabe(daten["ausgabe"])
+        return klang_stand()
+
+    @app.get("/api/mithoeren")
+    def mithoeren(nr: int = 0, gilt: bool = False):
+        """Lange Abfrage der Seite, die statt des Fernsehers spricht: kommt bei einer neuen oder
+        abgebrochenen Ansage zurueck, sonst nach 5 s."""
+        return dienst.sprecher.geraet.warte(nr, gilt)
+
+    @app.get("/api/mithoeren/{nr}.wav")
+    def mithoeren_ton(nr: int):
+        ton = dienst.sprecher.geraet.ton(nr)
+        if ton is None:
+            raise HTTPException(404, "Diese Ansage ist schon vorbei")
+        return Response(als_wav(*ton), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/tv/pruefen")
+    def tv_pruefen():
+        """Verbindung zum Fernseher aufbauen und fragen, was vorne laeuft. Kein Ton, kein Bild."""
+        try:
+            app_id = dienst.tv.vordergrund()
+        except TvFehler as e:
+            return {"ok": False, "grund": str(e)}
+        return {"ok": True, "app": app_id, "eingang": app_id.startswith(dienst.vorleser.eingang_praefix)}
 
     @app.post("/api/an")
     def an(daten: dict = Body(...)):

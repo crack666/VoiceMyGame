@@ -22,6 +22,9 @@ protokoll/
 # Schalter je Bereich aus der Web-Oberflaeche: Zustand, kein Profil
 profile/schalter.json
 
+# Tempo und Lautstaerke aus der Web-Oberflaeche: Zustand
+profile/einstellungen.json
+
 # Stimmen aus der Web-Oberflaeche (#33): private Sprachproben kommen nie ins Repo (#19),
 # Zuordnung und gehoerte Namen sind Zustand, kein Profil
 eigene-stimmen/

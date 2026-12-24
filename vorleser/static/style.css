@@ -53,8 +53,22 @@ td input.name { width: 140px; }
 #meldung { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #333; color: #fff;
   padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
 #meldung.zeigen { opacity: 1; }
+#banner { margin-top: 8px; padding: 10px 14px; border-radius: 8px; background: #fdeee4; border: 1px solid var(--warn); }
+#banner button { margin-left: 8px; min-height: 36px; padding: 4px 12px; }
+[hidden] { display: none !important; }
+#erste-schritte ol { margin: 0; padding-left: 22px; }
+#erste-schritte li { margin: 10px 0; }
+.letzte { border-left: 5px solid var(--haupt); background: var(--grund); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.letzte p { margin: 0 0 6px; }
+.letzte select { max-width: 220px; }
+.regler { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; margin-top: 10px;
+  padding-top: 10px; border-top: 1px solid var(--linie); }
+.regler label { display: flex; align-items: center; gap: 8px; }
+.regler input[type=range] { width: 150px; padding: 0; }
+.regler output { min-width: 3.2em; }
 h3 { margin: 16px 0 4px; font-size: 16px; }
 .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.galerie:not(:has(figure)) { display: block; }
 .galerie figure { margin: 0; border: 3px solid var(--linie); border-radius: 8px; overflow: hidden; background: var(--grund); }
 .galerie figure.richtig { border-color: var(--gut); }
 .galerie figure.falsch { border-color: var(--warn); }

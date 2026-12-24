@@ -14,17 +14,46 @@
     <div class="kachel" id="k-tv"><span>Fernseher</span><b id="z-tv">…</b></div>
     <div class="kachel" id="k-modelle"><span>Erkennung/Stimme</span><b id="z-modelle">…</b></div>
   </div>
+  <div id="banner" role="alert" hidden></div>
 </header>
 
 <main>
+  <section id="erste-schritte" hidden>
+    <h2>Erste Schritte</h2>
+    <ol>
+      <li>Fernseher und Konsole einschalten, dann
+        <button id="tv-pruefen">Verbindung prüfen</button> <span id="tv-pruefen-ergebnis"></span></li>
+      <li>Hören, ob es klappt: <button id="schritt-probe">Probesatz am Fernseher sprechen</button></li>
+      <li>Im Spiel eine Figur ansprechen, bis ihr Text dasteht. Dann das Spiel einrichten:
+        <button id="schritt-spiel" class="haupt">Spiel einrichten</button></li>
+    </ol>
+  </section>
+
   <section>
     <h2>Vorlesen</h2>
-    <p class="hinweis">Tippe auf ein Spiel, um das Vorlesen damit einzuschalten.</p>
+    <p class="hinweis" id="vorlesen-hinweis">Tippe auf ein Spiel, um das Vorlesen damit einzuschalten.</p>
     <div id="profilknoepfe" class="knopfreihe"></div>
     <div id="bereichschalter" class="werkzeuge"></div>
     <div class="knopfreihe">
+      <button id="pause" class="haupt" title="Mitten im Satz anhalten, später dort weiterlesen">⏸ Pause</button>
+      <button id="nochmal" title="Den letzten Text noch einmal von vorn">↻ Nochmal vorlesen</button>
+      <button id="still" title="Diesen Satz abbrechen; die nächste Box wird wieder vorgelesen">Diesen Satz abbrechen</button>
+      <button id="warum" title="Holt ein Bild und prüft, was das Vorlesen aufhält">Warum liest er nicht?</button>
       <button id="aus" class="warn">Aus</button>
-      <button id="still">Stimme stoppen</button>
+    </div>
+    <div id="letzte" class="letzte" hidden>
+      <p id="letzte-text"></p>
+      <label class="feld"><span id="letzte-wer"></span> <select id="letzte-stimme"></select></label>
+    </div>
+    <div id="warum-ergebnis" class="ergebnis" hidden></div>
+    <div class="regler">
+      <label>Tempo <input type="range" id="tempo" min="0.7" max="1.5" step="0.05" value="1"> <output id="tempo-wert"></output></label>
+      <label>Lautstärke <input type="range" id="lautstaerke" min="0.3" max="2" step="0.1" value="1"> <output id="lautstaerke-wert"></output></label>
+      <label>Ton <select id="ausgabe">
+        <option value="tv">am Fernseher</option>
+        <option value="geraet">auf diesem Gerät (Kopfhörer)</option>
+      </select></label>
+      <button id="klang-probe">Probesatz sprechen</button>
     </div>
   </section>
 
