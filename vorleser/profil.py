@@ -15,6 +15,8 @@ import numpy as np
 import yaml
 from PIL import Image
 
+from .klang import LAUTSTAERKE, TEMPO
+
 log = logging.getLogger(__name__)
 
 # Mittlere Abweichung (Grauwerte 0-255) zweier Fingerabdruecke, ab der eine Box als neu gilt.
@@ -252,6 +254,7 @@ def mit_zuordnung(profil: Profil, zuordnung: dict | None) -> Profil:
 SCHALTERDATEI = "schalter.json"
 STIMMDATEI = "stimmen.json"
 FIGURENDATEI = "figuren.json"
+KLANGDATEI = "einstellungen.json"  # Tempo und Lautstaerke der Stimme, fuer alle Spiele
 _JSON_LOCK = threading.Lock()  # Vorleser-Faden und Web-Anfragen schreiben dieselben Dateien
 
 
@@ -407,6 +410,20 @@ class Profilablage:
                 if not z:
                     daten.pop(pid)
             self._json_schreiben(STIMMDATEI, daten)
+
+    def einstellungen(self) -> dict:
+        """{"tempo", "lautstaerke"}; was fehlt oder unbrauchbar ist, ist 1.0."""
+        roh = self._json(KLANGDATEI)
+        werte = {}
+        for name, (von, bis) in (("tempo", TEMPO), ("lautstaerke", LAUTSTAERKE)):
+            w = roh.get(name)
+            gut = isinstance(w, (int, float)) and not isinstance(w, bool) and von <= w <= bis
+            werte[name] = float(w) if gut else 1.0
+        return werte
+
+    def merke_einstellungen(self, werte: dict):
+        with _JSON_LOCK:
+            self._json_schreiben(KLANGDATEI, {**self._json(KLANGDATEI, aendern=True), **werte})
 
     def lade_zum_lesen(self, pid: str) -> Profil:
         """Das Profil, wie der Vorleser es braucht: YAML plus Zuordnung aus der Web-Oberflaeche."""

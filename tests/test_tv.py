@@ -132,7 +132,7 @@ def test_abriss_beendet_die_ansage(tmp_path, caplog):
     kanal = falscher_kanal(tmp_path, "abriss")
     sprecher = Sprecher(kanal, lambda: None)
     kanal.ansage_start(24000)
-    sprecher.aktiv = {"nr": 1, "text": "Hallo", "bereich": "Dialog", "erzeugt": True}
+    sprecher.aktiv = {"nr": 1, "text": "Hallo", "bereich": "Dialog", "erzeugt": True, "pausiert": False}
     warte_auf(caplog, "TV-Kanal beendet")
     assert not kanal.ansage_laeuft
     assert not sprecher.beschaeftigt(ausser="Antworten")
