@@ -41,14 +41,20 @@ Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
    Gesprächen, Meldungen und Kampftext, lässt sich jeder per Haken unter den Spielknöpfen
    einzeln abschalten.
 
+Darunter steuert man die Stimme (seit 24.12.2026): Pause mitten im Satz, „Nochmal vorlesen“, Tempo,
+Lautstärke und ob der Ton am Fernseher oder auf dem Gerät mit der Web-Seite kommt (Kopfhörer). Spricht
+eine Figur mit der falschen Stimme, lässt sie sich direkt an der letzten Ansage ändern.
+
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
-eingehängt: Nach einer Änderung genügt `docker compose restart`. Ändert sich
+eingehängt: Nach einer Änderung genügt `docker compose restart`, aber sofort nach dem `git pull`: Die
+Web-Seite kommt schon aus dem neuen Stand und passt bis zum Neustart nicht zum Dienst. Ändert sich
 `docker-compose.yml` (zuletzt #42 und #21: `protokoll/` eingehängt), braucht es `docker compose up -d`.
 
 Reißt der TV-Kanal ab, steht der Grund in `protokoll/tv.log` (rotierend, 1 MB × 5, gitignored)
 und im Container-Log: jede Zeile, die ssh oder der Helfer auf stderr schreiben (`TV-Helfer: …`),
 dann `TV-Kanal beendet (ssh rc=…)`. `rc=255` heißt, ssh selbst hat aufgegeben (Netz,
-Zeitüberschreitung); jeder andere Wert kommt vom Helfer, der dann vorher sagt, warum er endete.
+Zeitüberschreitung); jeder andere Wert kommt vom Helfer, der dann vorher sagt, warum er endete. Der Dienst verbindet von selbst neu und liest die
+Box noch einmal, falls sie noch steht; die Web-Oberfläche zeigt so lange einen Hinweis.
 
 ## Ein neues Spiel einrichten
 
@@ -87,7 +93,9 @@ Browser, der TV bleibt still. Mehr, auch der Vergleich mit anderen Engines: `doc
 
 ## Wenn eine Box stumm bleibt
 
-Steht die Box am TV, wird aber nicht vorgelesen:
+Steht die Box am TV, wird aber nicht vorgelesen, zuerst „Warum liest er nicht?“ in der
+Web-Oberfläche. Es nennt den Grund und legt das Bild in den Editor. Genauer, mit Vorschlag für ein
+neues Rechteck:
 
 ```powershell
 .venv\Scripts\python.exe -m vorleser.diagnose
@@ -115,7 +123,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 | `protokoll/` | Screenshot, Text und Ton jeder Ansage, 7 Tage und höchstens 2 GB (`.env`). Nur lokal, gitignored |
 | `tests/` | pytest mit Attrappen für TV und Stimme |
 | `stimmen/` | Stimmvorlagen für Pocket-TTS, je Datei eine Stimme. `mann.wav` ist mit Piper `de_DE-thorsten-high` gerendert (Thorsten-Voice, CC0). `frau`, `kind` und `alt` sind mit OmniVoice entworfen (`experimente/stimmen_entwerfen.py`). Welche Figur welche Stimme bekommt, steht im Profil |
-| `experimente/` | Spikes der Spec-Phase |
+| `experimente/` | Spikes der Spec-Phase; `spielprobe.py` startet die App mit gezeichneten Dialogbildern, ohne TV, Modelle und Ton, zum Durchspielen |
 | `docs/` | Spec und Messungen |
 
 ## Bausteine aus Nachbarprojekten

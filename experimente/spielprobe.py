@@ -200,8 +200,9 @@ def szene(daten: dict = Body(...)):
 @app.post("/probe/kanal")
 def kanal(daten: dict = Body(...)):
     tv.weg = bool(daten["weg"])
+    tv.weg_seit, tv.weg_grund = (time.monotonic(), "antwortete nicht mehr (Netz oder WLAN)") if tv.weg else (None, None)
     if hasattr(tv, "melder") and tv.melder:
-        tv.melder("tv_weg" if tv.weg else "tv_da", **({"grund": "antwortete nicht mehr (Netz oder WLAN)"} if tv.weg else {"nach_s": 7}))
+        tv.melder("tv_weg" if tv.weg else "tv_da", **({"grund": tv.weg_grund} if tv.weg else {"nach_s": 7}))
     return {"weg": tv.weg}
 
 

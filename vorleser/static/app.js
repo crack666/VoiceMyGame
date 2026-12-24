@@ -76,8 +76,9 @@ async function zustand() {
     const z = await api("/api/zustand");
     if (z.aktiv) kachel("vorlesen", `${z.aktiv.name}: ${z.status}`, z.status === "liest mit" ? "gut" : "warn");
     else kachel("vorlesen", "aus", "");
-    const tv = z.tv.verbunden ? (z.tv.stumm ? "verbunden, Ton aus" : "verbunden") : (z.tv.fehler || "nicht verbunden");
-    kachel("tv", z.spricht ? tv + ", spricht" : tv, z.tv.verbunden ? "gut" : (z.tv.fehler ? "warn" : ""));
+    const wo = z.klang.ausgabe === "geraet" ? "verbunden, Ton auf anderem Gerät" : z.tv.stumm ? "verbunden, Ton aus" : "verbunden";
+    const tv = z.tv.verbunden ? wo : (z.tv.fehler || "nicht verbunden");
+    kachel("tv", z.spricht && z.klang.ausgabe === "tv" ? tv + ", spricht" : tv, z.tv.verbunden ? "gut" : (z.tv.fehler ? "warn" : ""));
     const f = z.modelle.fehler || {};
     const teile = [z.modelle.ocr ? "Erkennung bereit" : (f.ocr ? "Erkennung kaputt" : "Erkennung lädt"),
                    z.modelle.stimme ? "Stimme bereit" : (f.stimme ? "Stimme kaputt" : "Stimme lädt")];
@@ -155,7 +156,9 @@ function zeichneLetzte(z) {
   const e = z.letzte, sel = $("#letzte-stimme");
   $("#letzte").hidden = !e;
   if (!e) return;
-  $("#letzte-text").textContent = `Zuletzt: „${e.text}“`;
+  const text = `Zuletzt: „${e.text}“`;
+  if ($("#letzte-text").textContent !== text) $("#warum-ergebnis").hidden = true;  // es liest ja wieder
+  $("#letzte-text").textContent = text;
   $("#letzte-wer").textContent = e.sprecher ? `${e.sprecher} spricht mit` : "Texte ohne Namen spricht";
   const stand = JSON.stringify([e.sprecher, e.stimme, z.stimmen]);
   if (sel.dataset.stand === stand || document.activeElement === sel) return;
@@ -204,22 +207,21 @@ const mithoerer = new Audio();
 async function tonHierher() {
   hoereZu = true;
   mithoerer.play().catch(() => {});  // im Klick anspielen, sonst sperrt der Browser spaeter den Ton
-  await klangSetzen({ ausgabe: "geraet" });
-  hoerschleife(++hoerLauf);
+  const { nr, gilt } = await api("/api/klang", { ausgabe: "geraet" });
+  hoerschleife(++hoerLauf, nr, gilt);  // ab hier: Was vorher lief, wird nicht nachgeholt
+  await zustand();
 }
 
-async function hoerschleife(lauf) {
-  let nr = 0, gilt = false, erste = true;
+async function hoerschleife(lauf, nr, gilt) {
   while (hoereZu && lauf === hoerLauf) {
     try {
       const r = await api(`/api/mithoeren?nr=${nr}&gilt=${gilt}`);
       if (!hoereZu || lauf !== hoerLauf) break;
-      if (r.gilt && r.nr !== nr && !(erste && r.nr > 1)) {
+      if (r.gilt && r.nr !== nr) {
         mithoerer.src = `/api/mithoeren/${r.nr}.wav`;
         mithoerer.play().catch((e) => { if (e.name === "NotAllowedError") melde("Der Browser sperrt den Ton. Einmal auf die Seite tippen."); });
       } else if (!r.gilt) mithoerer.pause();
       ({ nr, gilt } = r);
-      erste = false;
     } catch (e) { await new Promise((ok) => setTimeout(ok, 2000)); }
   }
   if (lauf === hoerLauf) mithoerer.pause();

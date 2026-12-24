@@ -68,6 +68,7 @@ td input.name { width: 140px; }
 .regler output { min-width: 3.2em; }
 h3 { margin: 16px 0 4px; font-size: 16px; }
 .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.galerie:not(:has(figure)) { display: block; }
 .galerie figure { margin: 0; border: 3px solid var(--linie); border-radius: 8px; overflow: hidden; background: var(--grund); }
 .galerie figure.richtig { border-color: var(--gut); }
 .galerie figure.falsch { border-color: var(--warn); }

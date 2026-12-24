@@ -157,7 +157,8 @@ def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
     def klang_stand() -> dict:
         s = dienst.sprecher
         return {"tempo": s.tempo, "lautstaerke": s.lautstaerke,
-                "ausgabe": "geraet" if s.ausgabe is s.geraet else "tv", "hoert_jemand": s.geraet.hoert_jemand}
+                "ausgabe": "geraet" if s.ausgabe is s.geraet else "tv", "hoert_jemand": s.geraet.hoert_jemand,
+                **s.geraet.stand()}
 
     def weg_seit() -> int | None:
         seit = getattr(dienst.tv, "weg_seit", None)
