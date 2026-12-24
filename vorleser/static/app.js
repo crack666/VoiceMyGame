@@ -76,9 +76,10 @@ async function zustand() {
     const z = await api("/api/zustand");
     if (z.aktiv) kachel("vorlesen", `${z.aktiv.name}: ${z.status}`, z.status === "liest mit" ? "gut" : "warn");
     else kachel("vorlesen", "aus", "");
-    const wo = z.klang.ausgabe === "geraet" ? "verbunden, Ton auf anderem Gerät" : z.tv.stumm ? "verbunden, Ton aus" : "verbunden";
+    const amGeraet = !!z.klang && z.klang.ausgabe === "geraet";
+    const wo = amGeraet ? "verbunden, Ton auf anderem Gerät" : z.tv.stumm ? "verbunden, Ton aus" : "verbunden";
     const tv = z.tv.verbunden ? wo : (z.tv.fehler || "nicht verbunden");
-    kachel("tv", z.spricht && z.klang.ausgabe === "tv" ? tv + ", spricht" : tv, z.tv.verbunden ? "gut" : (z.tv.fehler ? "warn" : ""));
+    kachel("tv", z.spricht && !amGeraet ? tv + ", spricht" : tv, z.tv.verbunden ? "gut" : (z.tv.fehler ? "warn" : ""));
     const f = z.modelle.fehler || {};
     const teile = [z.modelle.ocr ? "Erkennung bereit" : (f.ocr ? "Erkennung kaputt" : "Erkennung lädt"),
                    z.modelle.stimme ? "Stimme bereit" : (f.stimme ? "Stimme kaputt" : "Stimme lädt")];
@@ -109,6 +110,13 @@ let letzterZustand = null;
 
 function zeichneSteuerung(z) {
   letzterZustand = z;
+  if (!z.klang) {
+    // Nach einem git pull kommt die Seite schon aus dem neuen Stand, der Dienst laeuft noch mit dem alten
+    $("#banner").hidden = false;
+    $("#banner").textContent = "Neue Version: Pause, Tempo und Ton gehen erst, wenn der Dienst neu gestartet ist (docker compose restart). Vorgelesen wird weiter.";
+    for (const id of ["#pause", "#nochmal", "#warum", "#tempo", "#lautstaerke", "#ausgabe"]) $(id).disabled = true;
+    return;
+  }
   $("#vorlesen-hinweis").hidden = !!z.aktiv;
   $("#pause").disabled = !z.aktiv;
   $("#pause").textContent = z.pause ? "▶ Weiter" : "⏸ Pause";

@@ -46,8 +46,8 @@ Lautstärke und ob der Ton am Fernseher oder auf dem Gerät mit der Web-Seite ko
 eine Figur mit der falschen Stimme, lässt sie sich direkt an der letzten Ansage ändern.
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
-eingehängt: Nach einer Änderung genügt `docker compose restart`, aber sofort nach dem `git pull`: Die
-Web-Seite kommt schon aus dem neuen Stand und passt bis zum Neustart nicht zum Dienst. Ändert sich
+eingehängt: Nach einer Änderung genügt `docker compose restart`, am besten sofort nach dem
+`git pull`: Die Web-Seite kommt schon aus dem neuen Stand und sagt bis dahin, dass der Neustart fehlt. Ändert sich
 `docker-compose.yml` (zuletzt #42 und #21: `protokoll/` eingehängt), braucht es `docker compose up -d`.
 
 Reißt der TV-Kanal ab, steht der Grund in `protokoll/tv.log` (rotierend, 1 MB × 5, gitignored)
