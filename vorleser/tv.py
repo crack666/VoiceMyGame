@@ -13,6 +13,7 @@ import subprocess
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,13 @@ SSH_OPTIONEN = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "LogLevel
 # Fuer den stehenden Kanal LogLevel=INFO: ssh meldet "Timeout, server ... not responding" nur
 # auf INFO, mit ERROR riss der Kanal ohne Grund ab (Issue #21).
 KANAL_LOGLEVEL = "LogLevel=INFO"
+# Bleibt eine Antwort aus, fragt der Dienst den Helfer selbst (Befehl P, ohne Umweg ueber den TV).
+# Antwortet auch der nicht, ist die Verbindung tot und wird sofort neu aufgebaut. ssh merkt es sonst
+# erst nach 30-45 s (ServerAlive 15 s x 2), so lange blieb jede Box stumm (#21).
+PING_S = 3.0
+ANTWORTEN = ("bild", "vordergrund", "fehler", "pong")
+SENDE_S = 5.0        # so lange darf ein anderer Befehl die Leitung belegen
+ZEILE_MAX = 300      # Zeichen je Zeile der Fehlerausgabe im Log
 
 
 class TvFehler(RuntimeError):
@@ -57,6 +65,19 @@ def verbindungsgrund(e: Exception) -> str:
     return f"nicht erreichbar ({ursache})"
 
 
+def abrissgrund(rc: int | None, zeilen: list[str]) -> str:
+    """Warum der stehende Kanal endete, in Alltagssprache fuer die Web-Oberflaeche. rc und zeilen wie
+    im Log: 255 ist ssh selbst, alles andere der Helfer."""
+    text = "\n".join(zeilen[-5:])
+    if "not responding" in text or "Connection timed out" in text:
+        return "antwortete nicht mehr (Netz oder WLAN)"
+    if "Connection reset" in text or "closed by remote" in text or "Broken pipe" in text:
+        return "hat die Verbindung getrennt (ausgeschaltet oder im Standby?)"
+    if rc is not None and rc >= 0 and rc != 255:
+        return "hat das Hilfsprogramm beendet"
+    return "Verbindung abgerissen"
+
+
 class TvKanal:
     """Thread-sicher. Baut den Kanal bei Bedarf neu auf (hoechstens alle 5 s ein Versuch).
 
@@ -69,6 +90,7 @@ class TvKanal:
         self.stumm = stumm
         self._proc: subprocess.Popen | None = None
         self._sende_lock = threading.Lock()
+        self._sende_lock_kurz = threading.Lock()  # nur fuer den Wechsel von _proc beim Abriss
         self._aufbau_lock = threading.Lock()
         self._warten: dict[int, dict] = {}
         self._ids = itertools.count(1)
@@ -78,6 +100,12 @@ class TvKanal:
         self._ansage_id = None
         self._ansage_proc: subprocess.Popen | None = None  # der Kanal, ueber den die Ansage laeuft
         self.letzte_fehlerausgabe: deque[str] = deque(maxlen=20)  # stderr von ssh und Helfer (#21)
+        self._zeile_n = 0  # so oft kam die letzte Zeile hintereinander
+        self.abrisse = 0
+        self.weg_seit: float | None = None  # seit wann ein Kanal fehlt, der schon einmal stand
+        self.weg_grund: str | None = None
+        # melder("tv_weg", grund=...) nach einem Abriss, melder("tv_da", nach_s=...) nach dem Wiederaufbau
+        self.melder: Callable[..., None] | None = None
 
     # --- Kanal ---
 
@@ -107,7 +135,10 @@ class TvKanal:
                 self._verbinde()
                 self.letzter_fehler = None
             except Exception as e:
-                self.letzter_fehler = verbindungsgrund(e)
+                grund = verbindungsgrund(e)
+                if grund != self.letzter_fehler:  # nicht alle 5 s dieselbe Zeile, solange der TV aus ist
+                    log.warning("TV-Kanal kommt nicht zustande: %s", grund)
+                self.letzter_fehler = grund
                 self._beende()
                 raise TvFehler(self.letzter_fehler) from e
 
@@ -124,64 +155,132 @@ class TvKanal:
         threading.Thread(target=self._lies, args=(self._proc, bereit, fehler_gelesen), daemon=True).start()
         if not bereit.wait(10):
             raise TvFehler("TV-Helfer meldet sich nicht")
-        log.info("TV-Kanal steht")
+        weg_seit, self.weg_seit, self.weg_grund = self.weg_seit, None, None
+        if weg_seit is None:
+            log.info("TV-Kanal steht")
+        else:
+            dauer = time.monotonic() - weg_seit
+            log.info("TV-Kanal steht wieder nach %.1f s", dauer)
+            self._melde("tv_da", nach_s=round(dauer))
+
+    def _melde(self, art: str, **kw):
+        if self.melder is not None:
+            try:
+                self.melder(art, **kw)
+            except Exception:  # noqa: BLE001 - eine Meldung darf den Kanal nicht stoeren
+                log.exception("Meldung zum TV-Kanal nicht zugestellt")
+
+    def _abriss(self, proc: subprocess.Popen, grund: str):
+        """Ein stehender Kanal ist ungewollt weg. Der naechste Zugriff baut ihn neu auf; laeuft das
+        Vorlesen, ist das der naechste Takt."""
+        with self._sende_lock_kurz:
+            if self._proc is not proc:
+                return  # schon behandelt oder von uns beendet
+            self._proc = None
+            self.abrisse += 1
+            self.weg_seit, self.weg_grund = time.monotonic(), grund
+            self._letzter_versuch = float("-inf")  # der erste Versuch danach sofort
+        if proc.poll() is None:
+            proc.kill()
+        self._melde("tv_weg", grund=grund)
 
     def _lies_fehler(self, proc: subprocess.Popen, fertig: threading.Event):
         """Jede Zeile auf stderr (ssh selbst und der Helfer) ins Log, sonst ist ein Abriss nicht zu deuten (#21)."""
         try:
-            for roh in iter(proc.stderr.readline, b""):
-                zeile = roh.decode("utf-8", "replace").rstrip()
+            for roh in iter(lambda: proc.stderr.readline(4096), b""):
+                zeile = roh.decode("utf-8", "replace").rstrip()[:ZEILE_MAX]
                 if zeile:
-                    self.letzte_fehlerausgabe.append(zeile)
-                    log.warning("TV-Helfer: %s", zeile)
+                    self._merke_zeile(zeile)
         except (OSError, ValueError) as e:
             log.warning("TV-Helfer: stderr nicht lesbar: %s", e)
         finally:
             fertig.set()
 
+    def _merke_zeile(self, zeile: str):
+        """Dieselbe Zeile in jedem Takt (Screenshot ohne Bild) fuellte sonst das Log und verdraengte den
+        Grund des letzten Abrisses: nach der ersten nur noch jede zehnte, hundertste, ..."""
+        gleich = bool(self.letzte_fehlerausgabe) and self.letzte_fehlerausgabe[-1] == zeile
+        self._zeile_n = self._zeile_n + 1 if gleich else 1
+        if not gleich:
+            self.letzte_fehlerausgabe.append(zeile)
+        if self._zeile_n == 1:
+            log.warning("TV-Helfer: %s", zeile)
+        elif str(self._zeile_n).strip("0") == "1":
+            log.warning("TV-Helfer: %s (%d-mal hintereinander)", zeile, self._zeile_n)
+
     def _lies(self, proc: subprocess.Popen, bereit: threading.Event,
               fehler_gelesen: threading.Event | None = None):
-        strom = proc.stdout
+        kaputt = False
+        try:
+            self._lies_ereignisse(proc.stdout, bereit)
+        except Exception as e:  # noqa: BLE001 - Muell statt eines Kopfes, etwa eine Meldung der Shell am TV
+            # Endete der Faden still, bliebe der Kanal scheinbar stehen und jede Anfrage liefe ins Leere.
+            log.warning("TV-Kanal unlesbar: %s", type(e).__name__)
+            kaputt = True
+            proc.kill()
+        ende = _ende_grund(proc, fehler_gelesen)
+        log.warning("TV-Kanal beendet (%s)", ende)
+        if bereit.is_set():
+            self._abriss(proc, "schickte Unlesbares" if kaputt
+                         else abrissgrund(proc.poll(), list(self.letzte_fehlerausgabe)))
+        for w in list(self._warten.values()):
+            if w["proc"] is proc:
+                w["fertig"].set()
+
+    def _lies_ereignisse(self, strom, bereit: threading.Event):
         while True:
             kopf = _lies_genau(strom, 8)
             if kopf is None:
-                break
+                return
             lk, ld = struct.unpack(">II", kopf)
+            if lk > 65536 or ld > 64 * 1024 * 1024:
+                raise ValueError("Rahmen zu gross")
             k = _lies_genau(strom, lk)
             d = _lies_genau(strom, ld) if ld else b""
             if k is None or d is None:
-                break
+                return
             ereignis = json.loads(k)
             ev = ereignis.get("ev")
             if ev == "bereit":
                 bereit.set()
             elif ev == "ansage_ende" and ereignis.get("id") == self._ansage_id:
                 self._ansage_an = False
-            warter = self._warten.get(ereignis.get("id")) if ev in ("bild", "vordergrund", "fehler") else None
+            warter = self._warten.get(ereignis.get("id")) if ev in ANTWORTEN else None
             if warter is not None:
                 warter["antwort"] = (ereignis, d)
                 warter["fertig"].set()
-        log.warning("TV-Kanal beendet (%s)", _ende_grund(proc, fehler_gelesen))
-        for w in list(self._warten.values()):
-            w["fertig"].set()
 
-    def _sende(self, art: bytes, last: bytes = b""):
+    def _sende(self, art: bytes, last: bytes = b"") -> subprocess.Popen:
+        """Liefert den Kanal, ueber den der Befehl ging."""
         self._sicher()
-        with self._sende_lock:
-            try:
-                self._proc.stdin.write(art + struct.pack(">I", len(last)) + last)
-                self._proc.stdin.flush()
-            except (BrokenPipeError, OSError, AttributeError) as e:
-                self._beende()
-                raise TvFehler(f"TV-Kanal abgerissen: {e}") from e
+        proc = self._proc
+        if proc is None:
+            raise TvFehler("TV-Kanal abgerissen")
+        if not self._sende_lock.acquire(timeout=SENDE_S):
+            # Ein anderer Befehl haengt im vollen Rohr: Die Gegenseite nimmt nichts mehr ab.
+            self._abriss(proc, "nahm nichts mehr an (Netz oder WLAN)")
+            raise TvFehler("TV-Kanal haengt")
+        try:
+            proc.stdin.write(art + struct.pack(">I", len(last)) + last)
+            proc.stdin.flush()
+        except (OSError, ValueError) as e:  # BrokenPipe ist ein OSError; ValueError: schon geschlossen
+            self._abriss(proc, abrissgrund(None, list(self.letzte_fehlerausgabe)))
+            raise TvFehler(f"TV-Kanal abgerissen: {e}") from e
+        finally:
+            self._sende_lock.release()
+        return proc
 
     def _anfrage(self, art: bytes, timeout: float) -> tuple[dict, bytes]:
         aid = next(self._ids)
-        warter = {"fertig": threading.Event(), "antwort": None}
+        # proc sofort: Reisst der Kanal, bevor _sende zurueckkommt, muss der Leser den Wartenden wecken
+        self._sicher()
+        warter = {"fertig": threading.Event(), "antwort": None, "proc": self._proc}
         self._warten[aid] = warter
         try:
-            self._sende(art, json.dumps({"id": aid}).encode())
-            if not warter["fertig"].wait(timeout) or warter["antwort"] is None:
+            warter["proc"] = proc = self._sende(art, json.dumps({"id": aid, "frist_s": timeout}).encode())
+            if not warter["fertig"].wait(timeout) and art != b"P":
+                self._nachfragen(proc)
+            if warter["antwort"] is None:
                 raise TvFehler("TV antwortet nicht")
             ereignis, daten = warter["antwort"]
             if ereignis.get("ev") == "fehler":
@@ -189,6 +288,19 @@ class TvKanal:
             return ereignis, daten
         finally:
             self._warten.pop(aid, None)
+
+    def _nachfragen(self, proc: subprocess.Popen):
+        """Eine Antwort blieb aus. Lebt der Helfer, haengt nur die Bildaufnahme des TVs, dann bleibt der
+        Kanal (und eine laufende Ansage) stehen. Sonst neu verbinden. Wirft immer TvFehler."""
+        if self._proc is not proc:
+            raise TvFehler("TV-Kanal abgerissen")
+        try:
+            self._anfrage(b"P", PING_S)
+        except TvFehler:
+            log.warning("TV-Kanal: auch der Helfer antwortet nicht, verbinde neu")
+            self._abriss(proc, "antwortete nicht mehr (Netz oder WLAN)")
+            raise TvFehler("Verbindung zum Fernseher verloren") from None
+        raise TvFehler("liefert gerade kein Bild (kein Signal am Eingang?)")
 
     def _beende(self):
         p, self._proc = self._proc, None
@@ -245,8 +357,8 @@ class TvKanal:
     def ansage_abbruch(self):
         if self.stumm:
             self._ansage_an = False
-        elif self.verbunden:
-            self._sende(b"A")
+        elif self._ansage_proc is self._proc and self.verbunden:
+            self._sende(b"A")  # riss der Kanal inzwischen, ist die Ansage mit ihm verstummt
 
 
 def _ende_grund(proc: subprocess.Popen, fehler_gelesen: threading.Event | None) -> str:
@@ -284,6 +396,7 @@ class TvAttrappe:
         self.verbunden = True
         self.stumm = True
         self.letzter_fehler = None
+        self.weg_seit = self.weg_grund = self.melder = None
         self.ansage_laeuft = False
         self.ansagen: list[dict] = []
         self.screenshots = 0
