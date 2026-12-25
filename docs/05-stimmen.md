@@ -16,6 +16,10 @@ hier nennt ihr Datum und ihren Abschnitt dort.
   `docs/03-spielprofil.md`). In der Web-Oberfläche lässt sich das je Figur überschreiben.
   In Dragon Ball klappte die Zuordnung über den mitgelesenen Namen laut dem Menschen
   „schon recht gut“ (15.12.2026).
+- **Dragon Ball mit Stimmen aus der Synchro** (#19): Seit dem 21.12.2026 sprechen Son-Goku,
+  Vegeta, Piccolo, Son-Gohan, Kuririn/Krillin und Freezer mit eigenen Stimmen aus Proben der
+  deutschen Synchro (Zuordnung in `profile/stimmen.json`, nicht im YAML). Wie sie entstanden:
+  § „Stimmproben automatisch aus Folgen der Synchro“.
 
 ## Engines im Vergleich
 
@@ -98,6 +102,8 @@ Messen mit denselben Werkzeugen wie am 13.12.2026:
   `--protokoll <Tag> --suche <Ausdruck>` spricht jede Engine Sätze, die im Spiel wirklich
   vorkamen (§ „Protokoll“).
 - `experimente/stimmen_pruefen.py`: Whisper liest die Hörproben zurück.
+- `experimente/stimmproben_aus_folgen.py`: Stimmproben von Figuren aus Folgen ziehen und prüfen
+  (§ „Stimmproben automatisch aus Folgen der Synchro“).
 - `experimente/tonweg_messen.py`: Tonweg in den TV, nur nach Bescheid im Chat.
 
 ## Sprachproben: was Pocket braucht
@@ -153,6 +159,39 @@ Gemessen am 15.12.2026 am Container:
 - Eine Browser-Probe von 1,6 s Ton dauerte 0,35 s.
 - Whisper large-v3-turbo las einen Satz mit der hochgeladenen Stimme wortgenau zurück. Nur
   „Capsule Corporation“ wurde zu „Capsule-Korporation“.
+
+## Stimmproben automatisch aus Folgen der Synchro (#19)
+
+Statt Proben von Hand aufzunehmen, zieht `experimente/stimmproben_aus_folgen.py` sie aus
+Folgen mit deutscher Tonspur. Der Mensch hat am 21.12.2026 die deutsche Anime-Synchro als
+Quelle gewählt. Die Proben bleiben lokal, in einem Arbeitsordner außerhalb des Repos.
+
+1. **Ton holen:** Je Folge die deutsche Tonspur (`-map 0:a:m:language:ger`) und die deutschen
+   Untertitel mit ffmpeg herausziehen.
+2. **Musik weg:** `dialogue-extract` (UVR-RoFormer, aus `tools/audio-tools`) trennt Dialog und
+   Restspur. Die Restspur zeigt, wie viel Musik unter einer Stelle lag.
+3. **Text:** Whisper über LiteLLM, Pool `whisper`, mit Wortzeiten. Ist das GPU-Tor zu, nimmt
+   das Skript die Untertitel. Die Synchro liegt auf den Lippen, die Zeiten passen darum
+   ungefähr. Der Text ist aber die Übersetzung des Originals, nicht der Wortlaut der Synchro.
+   Für die Zuordnung der Figuren reicht er.
+4. **Sprecher:** je Äußerung ein TitaNet-Embedding (WSL, Jarvis-venv, CPU), dann Clustern über
+   alle Folgen (Cosinus, Abstand 0,6). Je Cluster zeigt `cluster` Beispielsätze, Tonlage und
+   die Namen, mit denen Nachbarzeilen ihn anreden. Welcher Cluster welche Figur ist,
+   entscheidet ein Agent oder der Mensch beim Lesen dieser Sätze.
+5. **Schneiden:** `schneiden goku=4 vegeta=0 …` sucht je Figur durchgehende Läufe eigener
+   Äußerungen ohne fremde dazwischen, 8–15 s lang. Es bewertet die Musik darunter, Schreien
+   (Pegel und Tonlage über dem Üblichen der Figur) und wie nah jede Äußerung an der Mitte der
+   Figur liegt. Die Ränder legt es in die nächste Stille, damit Wortenden dranbleiben. Die
+   Datei ist WAV 24 kHz mono 16 bit auf −20 dBFS RMS, Spitze höchstens 0,9, wie beim Upload.
+6. **Prüfen:** `pruefen` hält jede Probe in 1,5-s-Fenstern gegen alle Sprecher-Mitten. Das geht
+   auch mit einem Satz, den Pocket mit der geklonten Stimme spricht.
+7. **Einbauen:** über die Web-Oberfläche oder ihre Schnittstelle (`POST /api/stimmen/<name>`,
+   dann `POST /api/zuordnung/<profil>`), ohne Neustart.
+
+Was am 21.12.2026 herauskam, steht in `docs/messungen.md`. Kurz: Sechs Figuren aus sechs Folgen,
+jede Probe in allen Fenstern ihrer Figur. Mit der Probe sprach Pocket den Testsatz so
+verständlich wie mit `mann` oder besser. Pocket würfelt allerdings: Derselbe Satz mit derselben
+Stimme bricht mal ab und kommt mal ganz.
 
 ## Protokoll: Ansagen nachhören und nachspielen
 
