@@ -1,29 +1,62 @@
 """Web-Oberflaeche und Schnittstelle (Muss 9). Tabelle der Pfade: docs/04-architektur.md."""
 from __future__ import annotations
 
+import ipaddress
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from .ablauf import Sprecher, Vorleser, jpeg_zu_rgb
 from .galerie import Galerie, galerie_pruefen
+from .klang import LAUTSTAERKE, TEMPO
 from .profil import (Profil, Profilablage, auswahl_finden, ausschnitt, box_da, kante_vorschlag,
                      merkmal_vorschlag, merkmale_pruefen, mit_zuordnung, name_vorn, namensform, slug,
-                     stimme_mit_grund)
+                     stimme_fuer, stimme_mit_grund)
 from .protokoll import Protokoll
-from .stimmablage import Stimmablage, StimmFehler, als_wav
+from .stimmablage import MAX_BYTES, Stimmablage, StimmFehler, als_wav
 from .tv import TvFehler
+from .warum import text_geht_weiter, warum_still
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).with_name("static")
+# Endungen, die es nur in Heimnetzen gibt; niemand kann darunter eine Webseite anmelden
+HEIMNETZ = (".local", ".lan", ".home", ".internal", ".localhost", ".home.arpa", ".fritz.box")
+
+
+def host_erlaubt(host: str, weitere: Iterable[str] = ()) -> bool:
+    """Adresse, einfacher Rechnername oder Name aus dem Heimnetz, sonst nur, was in weitere steht. Eine
+    fremde Seite kann ihren eigenen Namen auf die Adresse im Heimnetz zeigen lassen (DNS-Rebinding)."""
+    try:
+        name = (urlsplit(f"//{host}").hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    if not name:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return "." not in name or name.endswith(HEIMNETZ) or name in weitere
+
+
+def herkunft_erlaubt(origin: str | None, host: str, weitere: Iterable[str] = ()) -> bool:
+    """Schreibende Anfragen eines Browsers nur von der eigenen Seite. Ohne Origin ist es kein Browser."""
+    if origin is None:
+        return True
+    try:
+        teile = urlsplit(origin)
+        return bool(teile.netloc) and (teile.netloc.lower() == host.lower() or teile.hostname in weitere)
+    except ValueError:
+        return False
 
 
 class Dienst:
@@ -46,6 +79,10 @@ class Dienst:
                                  eingang_praefix=eingang_praefix)
         self.vorleser.figur_gehoert = ablage.merke_figur  # wiederkehrende Figuren zaehlen (#33)
         self.protokoll = self.vorleser.protokoll = protokoll  # Text, Bild und Ton je Ansage (#42)
+        if hasattr(tv, "melder"):
+            tv.melder = self.vorleser.tv_meldung  # Abriss und Wiederaufbau in den Verlauf (#21)
+        klang = ablage.einstellungen()
+        self.sprecher.tempo, self.sprecher.lautstaerke = klang["tempo"], klang["lautstaerke"]
         self.bild: tuple[bytes, np.ndarray, float] | None = None
         self._bild_lock = threading.Lock()
 
@@ -86,15 +123,23 @@ def _profil_aus(daten: dict, pid: str = "entwurf") -> Profil:
         raise HTTPException(422, f"Profil ungueltig: {e}") from e
 
 
-def erzeuge_app(dienst: Dienst) -> FastAPI:
+def erzeuge_app(dienst: Dienst, hosts: Iterable[str] = ()) -> FastAPI:
+    """hosts: weitere Namen, unter denen die Oberflaeche erreichbar ist (VORLESER_HOSTS)."""
+    hosts = {h.strip().lower() for h in hosts if h.strip()}
     app = FastAPI(title="spiel-vorleser", docs_url=None, redoc_url=None)
     app.state.dienst = dienst
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.middleware("http")
-    async def frisch_halten(request: Request, call_next):
+    async def zugang_und_cache(request: Request, call_next):
         # Ohne Cache-Control haelt der Browser app.js nach einem Update fest, und die Seite passt
         # nicht mehr zum Dienst (15.12.2026, #33). no-cache fragt per ETag nach, meist nur 304.
+        host = request.headers.get("host", "")
+        if not host_erlaubt(host, hosts):
+            return JSONResponse({"detail": f"Unbekannter Name {host!r}. Die IP-Adresse nehmen oder den Namen "
+                                           "in VORLESER_HOSTS eintragen"}, 403)
+        if request.method not in ("GET", "HEAD") and not herkunft_erlaubt(request.headers.get("origin"), host, hosts):
+            return JSONResponse({"detail": "Anfrage von einer fremden Webseite"}, 403)
         antwort = await call_next(request)
         if request.url.path.startswith("/static/"):
             antwort.headers["Cache-Control"] = "no-cache"
@@ -109,6 +154,23 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     def seite():
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
+    def klang_stand() -> dict:
+        s = dienst.sprecher
+        return {"tempo": s.tempo, "lautstaerke": s.lautstaerke,
+                "ausgabe": "geraet" if s.ausgabe is s.geraet else "tv", "hoert_jemand": s.geraet.hoert_jemand,
+                **s.geraet.stand()}
+
+    def weg_seit() -> int | None:
+        seit = getattr(dienst.tv, "weg_seit", None)
+        return None if seit is None else round(time.monotonic() - seit)
+
+    def letzte_ansage() -> dict | None:
+        v = dienst.vorleser
+        if v.letzte is None or v.profil is None:
+            return None
+        return {**v.letzte, "stimme": stimme_fuer(v.profil, v.letzte["sprecher"])
+                or getattr(dienst.stimme, "standard", None)}
+
     @app.get("/api/zustand")
     def zustand():
         v = dienst.vorleser
@@ -118,9 +180,13 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
                                    for b in v.profil.bereiche]} if v.profil else None,
             "status": v.status,
             "takt_ms": v.letzte_takt_ms,
-            "spricht": bool(dienst.tv.ansage_laeuft),
+            "pause": v.pause,
+            "letzte": letzte_ansage(),
+            "klang": klang_stand(),
+            "spricht": bool(dienst.sprecher.ausgabe.ansage_laeuft),
             "tv": {"verbunden": bool(dienst.tv.verbunden), "fehler": dienst.tv.letzter_fehler,
-                   "stumm": bool(dienst.tv.stumm)},
+                   "stumm": bool(dienst.tv.stumm),
+                   "weg_grund": getattr(dienst.tv, "weg_grund", None), "weg_seit_s": weg_seit()},
             "modelle": {"ocr": dienst.ocr is not None, "stimme": dienst.stimme is not None,
                         "fehler": dienst.ladefehler},
             "stimmfehler": dienst.sprecher.letzter_fehler,
@@ -160,6 +226,9 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     def profil_speichern(pid: str, daten: dict = Body(...)):
         if pid == "neu":
             pid = slug(daten.get("name") or "")
+            if pid == "neu" or dienst.ablage.gibt_es(pid):
+                raise HTTPException(409, f"Ein Profil {pid!r} gibt es schon. Bitte einen anderen Namen, "
+                                         "oder das vorhandene oben auswählen und ändern")
         p = _profil_aus(daten, pid)
         try:
             dienst.ablage.speichere(p)
@@ -193,7 +262,15 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
             bereiche.append({"name": b.name, "merkmale": merkmale_pruefen(rgb, b, profil),
                              **bild_lesen(dienst.ocr, rgb, b, profil),
                              "ocr_ms": round((time.perf_counter() - t0) * 1000)})
+            if b.auswahl is None:
+                bereiche[-1]["geht_weiter"] = text_geht_weiter(dienst.ocr, rgb, b, profil, bereiche[-1]["text"])
         return {"bereiche": bereiche}
+
+    @app.post("/api/warum")
+    def warum():
+        """Warum ist gerade nichts zu hoeren? Holt ein frisches Bild und prueft der Reihe nach alles,
+        was das Vorlesen aufhaelt. Spricht nichts."""
+        return warum_still(dienst)
 
     # --- Galerie je Spiel (Issue #23) ---
 
@@ -289,6 +366,61 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
     def still():
         return {"abgebrochen": dienst.sprecher.abbrechen()}
 
+    @app.post("/api/pause")
+    def pause(daten: dict = Body(...)):
+        dienst.vorleser.pausieren(bool(daten.get("an")))
+        return {"pause": dienst.vorleser.pause}
+
+    @app.post("/api/nochmal")
+    def nochmal():
+        if not dienst.vorleser.nochmal():
+            raise HTTPException(409, "Es wurde noch nichts vorgelesen")
+        return {"ok": True}
+
+    @app.post("/api/klang")
+    def klang(daten: dict = Body(...)):
+        """{"tempo": 0.7-1.5, "lautstaerke": 0.3-2.0} bleiben ueber Neustarts und gelten ab der naechsten
+        Ansage. {"ausgabe": "tv" | "geraet"} gilt sofort und bis zum Neustart: Danach spricht wieder der
+        Fernseher, sonst bliebe es nach einem Stromausfall ohne erkennbaren Grund still."""
+        werte = {}
+        for name, (von, bis) in (("tempo", TEMPO), ("lautstaerke", LAUTSTAERKE)):
+            if name in daten:
+                wert = daten[name]
+                if isinstance(wert, bool) or not isinstance(wert, (int, float)) or not von <= wert <= bis:
+                    raise HTTPException(422, f"{name} zwischen {von} und {bis}")
+                werte[name] = round(float(wert), 2)
+        if "ausgabe" in daten and daten["ausgabe"] not in ("tv", "geraet"):
+            raise HTTPException(422, "ausgabe ist tv oder geraet")
+        if werte:
+            dienst.ablage.merke_einstellungen(werte)
+            for name, wert in werte.items():
+                setattr(dienst.sprecher, name, wert)
+        if "ausgabe" in daten:
+            dienst.sprecher.waehle_ausgabe(daten["ausgabe"])
+        return klang_stand()
+
+    @app.get("/api/mithoeren")
+    def mithoeren(nr: int = 0, gilt: bool = False):
+        """Lange Abfrage der Seite, die statt des Fernsehers spricht: kommt bei einer neuen oder
+        abgebrochenen Ansage zurueck, sonst nach 5 s."""
+        return dienst.sprecher.geraet.warte(nr, gilt)
+
+    @app.get("/api/mithoeren/{nr}.wav")
+    def mithoeren_ton(nr: int):
+        ton = dienst.sprecher.geraet.ton(nr)
+        if ton is None:
+            raise HTTPException(404, "Diese Ansage ist schon vorbei")
+        return Response(als_wav(*ton), media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/tv/pruefen")
+    def tv_pruefen():
+        """Verbindung zum Fernseher aufbauen und fragen, was vorne laeuft. Kein Ton, kein Bild."""
+        try:
+            app_id = dienst.tv.vordergrund()
+        except TvFehler as e:
+            return {"ok": False, "grund": str(e)}
+        return {"ok": True, "app": app_id, "eingang": app_id.startswith(dienst.vorleser.eingang_praefix)}
+
     @app.post("/api/an")
     def an(daten: dict = Body(...)):
         try:
@@ -358,10 +490,14 @@ def erzeuge_app(dienst: Dienst) -> FastAPI:
         """Eigene Stimme hochladen oder ersetzen. Rumpf: WAV 16 bit (der Browser wandelt um)."""
         ablage = brauche_stimmablage()
         stimme = brauche_stimme()
-        daten = await request.body()
+        daten = bytearray()
+        async for stueck in request.stream():  # nicht erst alles in den Speicher und dann messen
+            daten += stueck
+            if len(daten) > MAX_BYTES:
+                raise HTTPException(413, f"Datei zu gross (hoechstens {MAX_BYTES // 1024} KB)")
         laden = (lambda pfad: stimme.lade(name, pfad)) if hasattr(stimme, "lade") else None
         try:
-            info = await run_in_threadpool(ablage.speichere, name, daten, laden)
+            info = await run_in_threadpool(ablage.speichere, name, bytes(daten), laden)
         except StimmFehler as e:
             raise HTTPException(422, str(e)) from e
         laufendes_profil_auffrischen()

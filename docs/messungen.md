@@ -716,6 +716,45 @@ der CPU, und Whisper über LiteLLM fiel aus.
   nur „Son-Gohan“ und „Son-Goten“. Zugeordnet sind darum auch „Goku“, „Gohan“, „Krillin“ und
   „Kuririn“.
 
+## 24.12.2026 — Abrisse des TV-Kanals (Issue #21) und Durchspielen
+
+**Suche in den vorhandenen Protokollen:**
+- `protokoll/tv.log` ist seit dem 21.12.2026, 00:46, leer (0 Byte): kein Abriss, aber auch keine Ansage,
+  der Kanal wurde nicht benutzt.
+- Die drei Mitschnitte über den Dienst (15. und 20.12., 498, 888 und 1.633 Bilder, zusammen rund 55 min
+  Spiel) haben keine Lücke über 3 s, also keinen Abriss. Sieben Fehler am 20.12. um 12:02:59 und 12:09:54
+  betreffen die HTTP-Verbindung zum Dienst, nicht die zum TV.
+- Der Code vom 13.12. (95f7573) beendete den Kanal bei einer ausbleibenden Antwort nicht selbst. Es war
+  also ssh oder der Helfer. Das Muster „erst keine Antwort, dann Ende, nach 1 s wieder da“ passt zu ssh,
+  das nach 30–45 s Schweigen aufgibt. Belegen lässt sich das nicht mehr, die Ausgabe von damals fehlt.
+
+**Folge:** Ein Aussetzer im Netz lässt sich hier nicht verhindern, nur schnell überstehen. Erkannt wird er
+jetzt nach höchstens 6 + 3 s statt nach 30–45 s (Tests mit nachgestellter toter Leitung, am TV noch nicht
+gemessen). Dabei fiel ein echter Fehler auf: Ein unlesbarer Rahmen beendete den Lesefaden still, der
+Kanal galt weiter als verbunden, und bis zum Neustart blieb jede Box stumm.
+
+**Durchspielen** mit `experimente/spielprobe.py` (gezeichnete Dialogbilder, Attrappen, kein Ton), Schwere
+1 = Vorlesen fällt aus, 2 = stört bei jeder Box, 3 = kostet beim Einrichten Zeit:
+
+| Schwere | Reibung | Stand |
+|---|---|---|
+| 1 | Box bleibt stumm, die Seite sagt nur „liest mit“ | „Warum liest er nicht?“ |
+| 1 | Zu schmaler Textbereich gilt als „Box erkannt: wird vorgelesen“, das Satzende fehlt | Warnung und „Bereich vergrößern“ |
+| 2 | Getippter Text fängt ohne den Haken bei jedem Stück von vorn an | merkt es selbst |
+| 2 | „Stimme stoppen“ verliert den Satz, keine Pause | Pause, Weiter, Nochmal |
+| 2 | Kein Tempo | 70–150 % |
+| 2 | Keine Lautstärke der Stimme | 30–200 % |
+| 2 | Falsche Stimme: Figur weit unten suchen, dort steht womöglich ein anderes Spiel | Auswahl an der letzten Ansage |
+| 2 | Ton nur am Fernseher | auf dem Gerät mit der Web-Seite |
+| 3 | Beim ersten Start keine Anleitung, keine Prüfung der Verbindung | „Erste Schritte“ |
+| 3 | Wechsel des Spiels verwirft ungespeicherte Bereiche ohne Rückfrage | Rückfrage |
+| 3 | Fehlt die Box ein einzelnes Bild lang (Lichtblitz), wird sie von vorn gelesen | offen |
+| 3 | Die Oberfläche bearbeitet nur den ersten Bereich eines Profils | offen, steht in `03-spielprofil.md` |
+| 3 | Fachwörter wie „Merkmal“, „Toleranz“, „Mindestanteil“ | offen |
+
+Tempo und Lautstärke kosten 3 ms Rechenzeit je Sekunde Ton (Ryzen 9 7950X3D). Wie Pocket mit 80 %
+oder 130 % klingt, hat noch niemand gehört.
+
 ## Übernommen aus Nachbarprojekten (nicht hier gemessen)
 
 | Was | Wert | Quelle, Datum |

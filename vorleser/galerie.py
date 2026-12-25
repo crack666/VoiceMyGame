@@ -22,7 +22,7 @@ import numpy as np
 import yaml
 from PIL import Image
 
-from .profil import Profil, box_da, merkmale_pruefen
+from .profil import Profil, box_da, merkmale_pruefen, schreibe_ganz
 
 BILDNAME = re.compile(r"[0-9]{8}-[0-9]{6}(-[0-9]+)?\.jpg")
 PROFIL_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -59,7 +59,7 @@ class Galerie:
         ordner = self._ordner(pid)
         ordner.mkdir(parents=True, exist_ok=True)
         text = yaml.safe_dump(eintraege, allow_unicode=True, sort_keys=False)
-        (ordner / "galerie.yaml").write_text(KOPF + text, encoding="utf-8")
+        schreibe_ganz(ordner / "galerie.yaml", KOPF + text)
 
     def speichere(self, pid: str, jpeg: bytes, erwartet: str | list[str] | None, notiz: str = "") -> dict:
         with self._lock:

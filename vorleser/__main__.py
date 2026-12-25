@@ -6,19 +6,21 @@ Einstellungen per Umgebung (Standard in Klammern):
     VORLESER_TV           SSH-Ziel des Fernsehers, etwa root@192.168.0.50 (Pflicht; sonst aus .env)
     VORLESER_TON          an | aus; aus = Ansagen nur zaehlen, nichts am TV abspielen (an)
     VORLESER_PORT         Port der Web-Oberflaeche (8770)
+    VORLESER_HOSTS        weitere Namen der Web-Oberflaeche, mit Komma getrennt; IP-Adressen, einfache
+                          Rechnernamen und Heimnetz-Namen (.local, .fritz.box, ...) gehen immer (leer)
     VORLESER_PROFILE      Ordner der Spielprofile (<repo>/profile)
     VORLESER_GALERIE      Ordner der Galerien je Spiel, testdaten/<profil>/ (<repo>/testdaten)
     VORLESER_STIMMEN      Ordner der Stimmvorlagen, je Datei <name>.wav eine Stimme (<repo>/stimmen)
     VORLESER_STANDARDSTIMME  Stimme, wenn das Profil keine festlegt (mann)
     VORLESER_EIGENE_STIMMEN  Ordner fuer Stimmen aus der Web-Oberflaeche, gitignored (<repo>/eigene-stimmen)
-    VORLESER_PROTOKOLL    Ordner fuer Text, Bild und Ton jeder Ansage, gitignored (<repo>/protokoll)
+    VORLESER_PROTOKOLL    Ordner fuer Text, Bild und Ton jeder Ansage, dazu tv.log (TV-Kanal und
+                          Fehlerausgabe des Helfers, rotierend 1 MB x 5), gitignored; leer = beides aus
+                          (<repo>/protokoll)
     VORLESER_PROTOKOLL_TAGE  so viele Tage vor heute bleiben stehen; 0 = kein Protokoll (7)
     VORLESER_PROTOKOLL_MB    darueber gehen die aeltesten Tage zuerst (2000)
     VORLESER_TAKT         Sekunden je Screenshot (1.0)
     VORLESER_EINGANG      Vorlesen nur, wenn die Vordergrund-App so beginnt; leer = immer
                           (com.webos.app.hdmi)
-    VORLESER_PROTOKOLL    Ordner fuer tv.log: TV-Kanal und Fehlerausgabe des Helfers, rotierend
-                          1 MB x 5; leer = keine Datei (<repo>/protokoll)
 """
 from __future__ import annotations
 
@@ -75,6 +77,16 @@ def aus_env_datei(name: str, datei: Path = REPO / ".env") -> str | None:
     return None
 
 
+def protokoll_aus_umgebung() -> Protokoll | None:
+    """None, wenn abgeschaltet: VORLESER_PROTOKOLL leer oder VORLESER_PROTOKOLL_TAGE=0. Ein leerer Pfad
+    waere der Arbeitsordner, und dort loeschte das Aufraeumen Ordner mit Datum als Name."""
+    ordner = os.environ.get("VORLESER_PROTOKOLL", str(REPO / "protokoll"))
+    tage = int(os.environ.get("VORLESER_PROTOKOLL_TAGE") or 7)
+    if not ordner or tage <= 0:
+        return None
+    return Protokoll(Path(ordner), tage, int(os.environ.get("VORLESER_PROTOKOLL_MB") or 2000))
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format=FORMAT)
     ordner = os.environ.get("VORLESER_PROTOKOLL", str(REPO / "protokoll"))
@@ -96,9 +108,7 @@ def main():
         sys.exit("VORLESER_TV fehlt: .env aus .env.example anlegen und das SSH-Ziel des TVs eintragen")
     tv = TvKanal(tv_ziel,
                  stumm=os.environ.get("VORLESER_TON", "an").lower() in ("aus", "0", "nein"))
-    protokoll_tage = int(os.environ.get("VORLESER_PROTOKOLL_TAGE") or 7)
-    protokoll = Protokoll(Path(os.environ.get("VORLESER_PROTOKOLL", REPO / "protokoll")), protokoll_tage,
-                          int(os.environ.get("VORLESER_PROTOKOLL_MB") or 2000)) if protokoll_tage > 0 else None
+    protokoll = protokoll_aus_umgebung()
     dienst = Dienst(tv, Profilablage(Path(os.environ.get("VORLESER_PROFILE", REPO / "profile"))),
                     ocr_fabrik, stimme_fabrik, takt=float(os.environ.get("VORLESER_TAKT", "1.0")),
                     eingang_praefix=os.environ.get("VORLESER_EINGANG", "com.webos.app.hdmi"),
@@ -106,8 +116,8 @@ def main():
                     stimmablage=Stimmablage(stimmen, eigene_stimmen), protokoll=protokoll)
     dienst.lade_modelle()
     try:
-        uvicorn.run(erzeuge_app(dienst), host="0.0.0.0", port=int(os.environ.get("VORLESER_PORT", "8770")),
-                    log_level="warning")
+        app = erzeuge_app(dienst, os.environ.get("VORLESER_HOSTS", "").split(","))
+        uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("VORLESER_PORT", "8770")), log_level="warning")
     finally:
         dienst.vorleser.aus()
         tv.schliessen()

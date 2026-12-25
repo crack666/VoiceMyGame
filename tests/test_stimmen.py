@@ -48,7 +48,9 @@ def test_eigene_stimme_ablegen_und_loeschen(ablage):
     ("goku", wav(8, breite=1), "16 bit"),
     ("goku", wav(1.0), "1.0 s"),
     ("goku", wav(31), "31.0 s"),
-])
+    # Feste IDs: pytest vor 9.2 baut sie sonst aus den WAV-Bytes, und PYTEST_CURRENT_TEST sprengt
+    # unter Windows die Laenge einer Umgebungsvariablen (32.767 Zeichen).
+], ids=["name", "grundstimme", "mp3", "8-bit", "zu-kurz", "zu-lang"])
 def test_ungueltige_proben(ablage, name, daten, fehler):
     with pytest.raises(StimmFehler, match=fehler):
         ablage.speichere(name, daten)

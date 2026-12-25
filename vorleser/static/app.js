@@ -58,6 +58,12 @@ const VERLAUF_TEXT = {
   an: (e) => `Vorlesen an: ${e.profil}`,
   aus: (e) => `Vorlesen aus (${e.profil})`,
   pausiert: (e) => `pausiert: ${e.grund}`,
+  pause: (e) => e.an ? "Pause" : "weiter",
+  nochmal: (e) => `nochmal: „${e.text}“`,
+  getippt: (e) => `${e.bereich}: Der Text wird getippt. Ab jetzt lese ich erst, wenn er stillsteht `
+    + "(dauerhaft: Haken „Buchstabe für Buchstabe“ im Profil)",
+  tv_weg: (e) => `Fernseher weg: ${e.grund}. Verbinde neu …`,
+  tv_da: (e) => `Fernseher wieder da, nach ${e.nach_s} s`,
   leer: () => "Box ohne erkennbaren Text",
   bereich: (e) => `${e.bereich} ${e.an ? "wird wieder" : "wird nicht mehr"} vorgelesen (${e.profil})`,
   stimme: (e) => e.neu ? `Stimme ${e.name} hochgeladen (${e.sekunden} s)` : `Stimme ${e.name} gelöscht`,
@@ -70,8 +76,10 @@ async function zustand() {
     const z = await api("/api/zustand");
     if (z.aktiv) kachel("vorlesen", `${z.aktiv.name}: ${z.status}`, z.status === "liest mit" ? "gut" : "warn");
     else kachel("vorlesen", "aus", "");
-    const tv = z.tv.verbunden ? (z.tv.stumm ? "verbunden, Ton aus" : "verbunden") : (z.tv.fehler || "nicht verbunden");
-    kachel("tv", z.spricht ? tv + ", spricht" : tv, z.tv.verbunden ? "gut" : (z.tv.fehler ? "warn" : ""));
+    const amGeraet = !!z.klang && z.klang.ausgabe === "geraet";
+    const wo = amGeraet ? "verbunden, Ton auf anderem Gerät" : z.tv.stumm ? "verbunden, Ton aus" : "verbunden";
+    const tv = z.tv.verbunden ? wo : (z.tv.fehler || "nicht verbunden");
+    kachel("tv", z.spricht && !amGeraet ? tv + ", spricht" : tv, z.tv.verbunden ? "gut" : (z.tv.fehler ? "warn" : ""));
     const f = z.modelle.fehler || {};
     const teile = [z.modelle.ocr ? "Erkennung bereit" : (f.ocr ? "Erkennung kaputt" : "Erkennung lädt"),
                    z.modelle.stimme ? "Stimme bereit" : (f.stimme ? "Stimme kaputt" : "Stimme lädt")];
@@ -89,10 +97,158 @@ async function zustand() {
     document.querySelectorAll("#profilknoepfe button").forEach((b) =>
       b.classList.toggle("aktiv", !!z.aktiv && z.aktiv.id === b.dataset.id));
     zeichneBereichschalter(z.aktiv);
+    zeichneSteuerung(z);
     stimmenNachVerlauf(z);
   } catch (e) {
     kachel("vorlesen", "Dienst nicht erreichbar", "warn");
   }
+}
+
+// --- Pause, letzte Ansage, Klang, Meldungen ---
+
+let letzterZustand = null;
+
+function zeichneSteuerung(z) {
+  letzterZustand = z;
+  if (!z.klang) {
+    // Nach einem git pull kommt die Seite schon aus dem neuen Stand, der Dienst laeuft noch mit dem alten
+    $("#banner").hidden = false;
+    $("#banner").textContent = "Neue Version: Pause, Tempo und Ton gehen erst, wenn der Dienst neu gestartet ist (docker compose restart). Vorgelesen wird weiter.";
+    for (const id of ["#pause", "#nochmal", "#warum", "#tempo", "#lautstaerke", "#ausgabe"]) $(id).disabled = true;
+    return;
+  }
+  $("#vorlesen-hinweis").hidden = !!z.aktiv;
+  $("#pause").disabled = !z.aktiv;
+  $("#pause").textContent = z.pause ? "▶ Weiter" : "⏸ Pause";
+  $("#nochmal").disabled = !z.letzte;
+  $("#aus").disabled = !z.aktiv;
+  zeichneLetzte(z);
+  const k = z.klang;
+  for (const name of ["tempo", "lautstaerke"]) {
+    const regler = $("#" + name);
+    if (document.activeElement !== regler) regler.value = k[name];
+    $(`#${name}-wert`).textContent = Math.round(regler.value * 100) + " %";
+  }
+  if (document.activeElement !== $("#ausgabe")) $("#ausgabe").value = k.ausgabe;
+  if (k.ausgabe === "tv") hoereZu = false;
+  zeichneBanner(z);
+}
+
+function zeichneBanner(z) {
+  const b = $("#banner"), k = z.klang;
+  let text = "", knopf = null;
+  if (z.tv.weg_seit_s !== null && !z.tv.verbunden) {
+    text = `Die Verbindung zum Fernseher ist seit ${z.tv.weg_seit_s} s weg: ${z.tv.weg_grund}. `
+      + (z.aktiv ? "Ich verbinde von selbst neu. Steht die Box dann noch, lese ich sie noch einmal."
+                 : "Beim nächsten Vorlesen verbinde ich neu.");
+  } else if (z.aktiv && !z.tv.verbunden && z.tv.fehler) {
+    text = `Der Fernseher ist nicht erreichbar: ${z.tv.fehler}. Ich versuche es alle paar Sekunden wieder.`;
+  } else if (k.ausgabe === "geraet" && !hoereZu) {
+    text = k.hoert_jemand ? "Der Ton geht gerade an ein anderes Gerät." : "Der Fernseher ist stumm, weil der Ton an ein anderes Gerät gehen soll. Dort ist die Seite nicht offen.";
+    knopf = ["Hier hören", () => tonHierher()];
+  }
+  if (b.dataset.stand === text) return;
+  b.dataset.stand = text;
+  b.hidden = !text;
+  b.textContent = text;
+  if (knopf) {
+    const el = document.createElement("button");
+    el.textContent = knopf[0];
+    el.onclick = () => mitMeldung(el, knopf[1]);
+    b.append(el);
+  }
+}
+
+// Die letzte Ansage mit der Stimme der Figur, damit eine falsche Stimme dort zu aendern ist, wo sie auffaellt.
+function zeichneLetzte(z) {
+  const e = z.letzte, sel = $("#letzte-stimme");
+  $("#letzte").hidden = !e;
+  if (!e) return;
+  const text = `Zuletzt: „${e.text}“`;
+  if ($("#letzte-text").textContent !== text) $("#warum-ergebnis").hidden = true;  // es liest ja wieder
+  $("#letzte-text").textContent = text;
+  $("#letzte-wer").textContent = e.sprecher ? `${e.sprecher} spricht mit` : "Texte ohne Namen spricht";
+  const stand = JSON.stringify([e.sprecher, e.stimme, z.stimmen]);
+  if (sel.dataset.stand === stand || document.activeElement === sel) return;
+  sel.dataset.stand = stand;
+  sel.replaceChildren(...z.stimmen.map((s) => new Option(s, s)));
+  sel.value = e.stimme || "";
+  sel.onchange = () => mitMeldung(sel, async () => {
+    const wahl = sel.value;
+    await api("/api/zuordnung/" + z.aktiv.id, e.sprecher ? { figur: e.sprecher, stimme: wahl } : { standard: true, stimme: wahl });
+    await api("/api/nochmal", {});
+    melde(`${e.sprecher || "Texte ohne Namen"}: jetzt ${wahl}`);
+    sel.blur();
+    if ($("#stimmprofil").value === z.aktiv.id) await zuordnungLaden();
+    await zustand();
+  });
+}
+
+async function pauseSchalten() {
+  await api("/api/pause", { an: !(letzterZustand && letzterZustand.pause) });
+  await zustand();
+}
+
+async function warumStill() {
+  const feld = $("#warum-ergebnis");
+  feld.hidden = false;
+  feld.textContent = "Ich schaue nach …";
+  let r;
+  try { r = await api("/api/warum", {}); } catch (e) { feld.hidden = true; throw e; }
+  feld.textContent = [r.kurz, r.rat, ...(r.details.length > 1 ? r.details.map((d) => "· " + d) : [])].filter(Boolean).join("\n");
+  if (!r.bild) return;
+  // Das Bild gleich in den Editor, dort laesst sich das Merkmal daran neu aufziehen
+  if (entwurf.id !== r.profil && !ungesichert()) { $("#profilwahl").value = r.profil; await profilWaehlen(r.profil); }
+  await bildAnzeigen();
+}
+
+async function klangSetzen(daten) {
+  await api("/api/klang", daten);
+  await zustand();
+}
+
+// Ton auf diesem Geraet: Die Seite fragt nach neuen Ansagen und spielt sie selbst.
+let hoereZu = false;
+let hoerLauf = 0;
+const mithoerer = new Audio();
+
+async function tonHierher() {
+  hoereZu = true;
+  mithoerer.play().catch(() => {});  // im Klick anspielen, sonst sperrt der Browser spaeter den Ton
+  const { nr, gilt } = await api("/api/klang", { ausgabe: "geraet" });
+  hoerschleife(++hoerLauf, nr, gilt);  // ab hier: Was vorher lief, wird nicht nachgeholt
+  await zustand();
+}
+
+async function hoerschleife(lauf, nr, gilt) {
+  while (hoereZu && lauf === hoerLauf) {
+    try {
+      const r = await api(`/api/mithoeren?nr=${nr}&gilt=${gilt}`);
+      if (!hoereZu || lauf !== hoerLauf) break;
+      if (r.gilt && r.nr !== nr) {
+        mithoerer.src = `/api/mithoeren/${r.nr}.wav`;
+        mithoerer.play().catch((e) => { if (e.name === "NotAllowedError") melde("Der Browser sperrt den Ton. Einmal auf die Seite tippen."); });
+      } else if (!r.gilt) mithoerer.pause();
+      ({ nr, gilt } = r);
+    } catch (e) { await new Promise((ok) => setTimeout(ok, 2000)); }
+  }
+  if (lauf === hoerLauf) mithoerer.pause();
+}
+
+async function probesatz() {
+  await api("/api/probe", { text: $("#probesatz").value.trim() || "Hallo! Wollen wir zusammen weiterspielen?" });
+  melde(hoereZu ? "Probesatz läuft hier" : "Probesatz läuft am Fernseher");
+}
+
+async function tvPruefen() {
+  const feld = $("#tv-pruefen-ergebnis");
+  feld.className = "leise";
+  feld.textContent = "verbinde …";
+  const r = await api("/api/tv/pruefen", {});
+  feld.className = r.ok && r.eingang ? "ok" : "nein";
+  feld.textContent = !r.ok ? `Klappt nicht: ${r.grund}`
+    : r.eingang ? "Verbunden, die Konsole ist vorne." : "Verbunden. Jetzt am Fernseher auf den Eingang der Konsole schalten.";
+  await zustand();
 }
 
 // Schalter je Bereich des aktiven Profils (#25), etwa die Antworten bei Zelda. Nur bei mehr als
@@ -136,11 +292,12 @@ async function profileLaden(waehle) {
     b.textContent = p.name;
     b.dataset.id = p.id;
     b.classList.toggle("aktiv", p.aktiv);
-    b.onclick = () => mitMeldung(b, async () => { await api("/api/an", { id: p.id }); melde(`Vorlesen mit ${p.name} an`); zustand(); });
+    b.onclick = () => mitMeldung(b, async () => { await api("/api/an", { id: p.id }); $("#warum-ergebnis").hidden = true; stimmprofilFolgt(p.id); melde(`Vorlesen mit ${p.name} an`); zustand(); });
     knoepfe.append(b);
     wahl.append(new Option(p.name, p.id));
   }
-  if (!liste.length) knoepfe.textContent = "Noch kein Profil gespeichert.";
+  if (!liste.length) knoepfe.textContent = "Noch kein Spiel eingerichtet.";
+  $("#erste-schritte").hidden = liste.length > 0;
   wahl.append(new Option("+ Neues Profil", "neu"));
   wahl.value = waehle || (liste[0] ? liste[0].id : "neu");
   const sp = $("#stimmprofil"), vorher = sp.value;
@@ -152,12 +309,24 @@ async function profileLaden(waehle) {
   await stimmenLaden().catch((e) => melde(e.message));
 }
 
+// Die Stimmen zeigen immer das Spiel, das gerade laeuft; sonst aendert man sie im falschen.
+function stimmprofilFolgt(id) {
+  if ($("#stimmprofil").value === id) return;
+  $("#stimmprofil").value = id;
+  zuordnungLaden().catch((x) => melde(x.message));
+}
+
+let gesichert = "";  // Stand des Profils beim Laden oder Speichern
+const standJetzt = () => JSON.stringify([$("#profilname").value.trim(), entwurf.bereiche]);
+const ungesichert = () => gesichert !== "" && standJetzt() !== gesichert;
+
 async function profilWaehlen(id) {
   entwurf = id === "neu" ? neuesProfil() : await api("/api/profile/" + id);
   if (!entwurf.bereiche.length) entwurf.bereiche = neuesProfil().bereiche;
   $("#profilname").value = entwurf.name || "";
   $("#getippt").checked = (bereich().stabil_bilder || 1) >= 2;
   $("#name-vorn").checked = !!bereich().sprecher_im_text;
+  gesichert = standJetzt();
   letztePruefung = null;
   letzterText = "";
   $("#ergebnis").textContent = "";
@@ -245,6 +414,12 @@ function leinwandEinrichten() {
   });
 }
 
+// Auch mit Komma („0,5“). Number() macht daraus NaN, und das kommt beim Dienst als null an.
+function zahl(text) {
+  const t = text.trim().replace(",", ".");
+  return t !== "" && Number.isFinite(Number(t)) ? Number(t) : null;
+}
+
 function zeichneMerkmale() {
   const tbody = $("#merkmale tbody");
   tbody.innerHTML = "";
@@ -254,9 +429,14 @@ function zeichneMerkmale() {
     const feld = (wert, klasse, setze) => {
       const inp = document.createElement("input");
       inp.value = wert; if (klasse) inp.className = klasse;
-      inp.onchange = () => { setze(inp.value); zeichne(); };
+      inp.onchange = () => { inp.value = setze(inp.value); zeichne(); };
       const td = document.createElement("td"); td.append(inp); return td;
     };
+    const zahlfeld = (k) => feld(m[k], "", (v) => {
+      const z = zahl(v);
+      if (z === null) melde(`„${v}“ ist keine Zahl`); else m[k] = z;
+      return m[k];
+    });
     const muster = document.createElement("td");
     if (m.art === "kante") muster.textContent = `Kante, ${m.dunkel} dunkler`;
     else muster.innerHTML = `<span class="muster" style="background: rgb(${m.farbe.join(",")})"></span>`;
@@ -276,9 +456,7 @@ function zeichneMerkmale() {
     knopf.onclick = () => { bereich().merkmale.splice(i, 1); letztePruefung = null; zeichneMerkmale(); zeichne(); };
     weg.append(knopf);
     tr.append(feld(m.name, "name", (v) => (m.name = v)), muster,
-              m.art === "kante" ? feld(m.faktor, "", (v) => (m.faktor = Number(v)))
-                                : feld(m.toleranz, "", (v) => (m.toleranz = Number(v))),
-              feld(m.mindestanteil, "", (v) => (m.mindestanteil = Number(v))), aus, jetzt, weg);
+              zahlfeld(m.art === "kante" ? "faktor" : "toleranz"), zahlfeld("mindestanteil"), aus, jetzt, weg);
     tbody.append(tr);
   });
 }
@@ -318,6 +496,18 @@ async function pruefen() {
       : `${welcher}Box NICHT erkannt, würde nicht vorgelesen: ${warumNicht(b.merkmale)}.\n`)
     + (b.sprecher ? `Name (wird nicht vorgelesen): ${b.sprecher}\n` : "")
     + `Text (${b.ocr_ms} ms): ${b.text || "(nichts erkannt)"}`;
+  // Nur fuer den ersten Bereich: Nur den bearbeitet diese Seite
+  if (b.geht_weiter && b === alle[0]) {
+    const warnung = document.createElement("div");
+    warnung.className = "nein";
+    warnung.textContent = `Der Textbereich schneidet Text ab. Mit mehr Platz steht da: „${b.geht_weiter.text}“ `;
+    const knopf = document.createElement("button");
+    knopf.id = "bereich-groesser";
+    knopf.textContent = "Bereich vergrößern";
+    knopf.onclick = () => mitMeldung(knopf, async () => { bereich().text = b.geht_weiter.rechteck; zeichne(); await pruefen(); });
+    warnung.append(knopf);
+    $("#ergebnis").append(warnung);
+  }
   zeichneMerkmale();
 }
 
@@ -432,7 +622,7 @@ async function speichern() {
   if (!$("#profilname").value.trim()) throw new Error("Bitte einen Namen eingeben");
   if (!bereich().text || !bereich().merkmale.length) throw new Error("Textbereich und mindestens ein Merkmal fehlen");
   const p = await api("/api/profile/" + entwurf.id, daten, "PUT");
-  melde(`Gespeichert: ${p.name}`);
+  melde(`Gespeichert: ${p.name}. Oben auf das Spiel tippen, dann wird vorgelesen.`);
   await profileLaden(p.id);
 }
 
@@ -789,7 +979,40 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#profilname").onchange = () => { if (entwurf.id === "neu") galerieLaden().catch((x) => melde(x.message)); };
   $("#aus").onclick = (e) => mitMeldung(e.target, async () => { await api("/api/aus", {}); zustand(); });
   $("#still").onclick = (e) => mitMeldung(e.target, () => api("/api/still", {}));
-  $("#profilwahl").onchange = (e) => profilWaehlen(e.target.value).catch((x) => melde(x.message));
+  $("#profilwahl").onchange = (e) => {
+    if (ungesichert() && !confirm("Die Änderungen an diesem Spiel sind nicht gespeichert. Verwerfen?")) {
+      e.target.value = entwurf.id;
+      return;
+    }
+    profilWaehlen(e.target.value).catch((x) => melde(x.message));
+  };
+  window.addEventListener("beforeunload", (e) => { if (ungesichert()) e.preventDefault(); });
+  $("#pause").onclick = (e) => mitMeldung(e.target, pauseSchalten);
+  $("#nochmal").onclick = (e) => mitMeldung(e.target, () => api("/api/nochmal", {}));
+  $("#warum").onclick = (e) => mitMeldung(e.target, warumStill);
+  for (const name of ["tempo", "lautstaerke"]) {
+    $("#" + name).oninput = (e) => { $(`#${name}-wert`).textContent = Math.round(e.target.value * 100) + " %"; };
+    $("#" + name).onchange = (e) => mitMeldung(e.target, async () => {
+      e.target.blur();
+      await klangSetzen({ [name]: Number(e.target.value) });
+      melde("Gilt ab dem nächsten Satz");
+    });
+  }
+  $("#ausgabe").onchange = (e) => mitMeldung(e.target, async () => {
+    e.target.blur();
+    if (e.target.value === "geraet") return tonHierher();
+    hoereZu = false;
+    mithoerer.pause();
+    await klangSetzen({ ausgabe: "tv" });
+  });
+  $("#klang-probe").onclick = (e) => mitMeldung(e.target, probesatz);
+  $("#schritt-probe").onclick = (e) => mitMeldung(e.target, probesatz);
+  $("#tv-pruefen").onclick = (e) => mitMeldung(e.target, tvPruefen);
+  $("#schritt-spiel").onclick = (e) => mitMeldung(e.target, async () => {
+    await screenshotHolen();
+    $("#profilname").focus();
+    $("#profilname").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $("#stimmprofil").onchange = () => zuordnungLaden().catch((x) => melde(x.message));
   $("#figur-dazu").onclick = (e) => mitMeldung(e.target, figurHinzufuegen);
   $("#stimmdatei").onchange = () => stimmdateiGewaehlt().catch((x) => { $("#stimm-info").textContent = ""; melde(x.message); });

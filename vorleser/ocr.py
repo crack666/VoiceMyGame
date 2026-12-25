@@ -37,6 +37,16 @@ def vergleichstext(text: str | None) -> str:
     return re.sub(r"[^0-9a-zäöüß]+", "", (text or "").lower())
 
 
+# Zeichen, die die Erkennung von Bild zu Bild verwechselt: Punkte ueber Umlauten, l/I/1, O/0
+VERWECHSELT = str.maketrans({"ä": "a", "ö": "o", "ü": "u", "ß": "b", "i": "l", "1": "l", "0": "o"})
+
+
+def derselbe_text(a: str | None, b: str | None) -> bool:
+    """Steht in der Box noch dasselbe, auch wenn die Erkennung ein Zeichen anders liest? Sonst faengt die
+    Ansage mitten im Satz von vorn an. Echte Unterschiede, auch eine andere Zahl, bleiben verschieden."""
+    return vergleichstext(a).translate(VERWECHSELT) == vergleichstext(b).translate(VERWECHSELT)
+
+
 class Texterkennung:
     def __init__(self):
         from rapidocr import ModelType, OCRVersion, RapidOCR

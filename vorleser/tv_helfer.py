@@ -2,8 +2,9 @@
 jedem Verbindungsaufbau nach /tmp kopiert und ueber einen stehenden SSH-Kanal gestartet.
 
 Befehle auf stdin: 1 Byte Art, 4 Byte Laenge (big endian), Nutzlast.
-    B  Screenshot          JSON {"id": n}            -> ev "bild" + JPEG
-    V  Vordergrund-App     JSON {"id": n}            -> ev "vordergrund"
+    B  Screenshot          JSON {"id": n, "frist_s": 6}  -> ev "bild" + JPEG
+    V  Vordergrund-App     JSON {"id": n, "frist_s": 6}  -> ev "vordergrund"
+    P  Lebst du noch?      JSON {"id": n}            -> ev "pong", sofort, auch wenn B haengt
     S  Ansage beginnen     JSON {"id": n, "rate": 24000, "latenz_ms": 200}
     D  PCM s16le mono fuer die laufende Ansage
     E  Ansage zu Ende geben (spielt aus)              -> ev "ansage_ende"
@@ -67,9 +68,12 @@ def luna_arbeiter(auftraege):
     """Ein Faden fuer alle luna-Aufrufe: ein Screenshot dauert ~0,5 s und darf den Ton nicht aufhalten."""
     arg = json.dumps({"path": BILD, "method": "DISPLAY", "format": "JPEG", "width": 1920, "height": 1080})
     while True:
-        art, auftrag = auftraege.get()
+        art, auftrag, um = auftraege.get()
         if art is None:
             return
+        # Hing die Aufnahme, wartet dahinter fuer jeden Takt ein Auftrag, den niemand mehr braucht
+        if time.monotonic() - um > auftrag.get("frist_s", 60):
+            continue
         try:
             if art == b"B":
                 t0 = time.time()
@@ -171,7 +175,9 @@ def main():
             grund = "stdin zu mitten in %s" % art.decode("ascii", "replace")
             break
         if art in (b"B", b"V"):
-            auftraege.put((art, json.loads(last or b"{}")))
+            auftraege.put((art, json.loads(last or b"{}"), time.monotonic()))
+        elif art == b"P":
+            melde({"ev": "pong", "id": json.loads(last or b"{}").get("id")})
         elif art == b"S":
             a = json.loads(last or b"{}")
             if ansage is not None:
@@ -191,7 +197,7 @@ def main():
         notiere("Helfer %d endet: %s" % (os.getpid(), grund))
     if ansage is not None:
         ansage.abbrechen()
-    auftraege.put((None, None))
+    auftraege.put((None, None, 0))
 
 
 if __name__ == "__main__":
