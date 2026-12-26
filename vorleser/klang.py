@@ -146,6 +146,11 @@ class GeraetAusgabe:
         return self._offen or time.monotonic() < self._beginn + dauer + self.PUFFER_S
 
     @property
+    def gespielt_s(self) -> float:
+        """Seit wann das Geraet den Ton abspielt; 0, solange die Ansage noch erzeugt wird."""
+        return time.monotonic() - self._beginn if self._gilt and not self._offen else 0.0
+
+    @property
     def hoert_jemand(self) -> bool:
         return time.monotonic() - self._zuletzt_geholt < 15
 
