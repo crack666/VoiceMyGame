@@ -383,6 +383,11 @@ class Vorleser:
             self.sprecher.verloren()
         self.notiere(art, **kw)
 
+    def gelesen(self, bereich: str) -> str | None:
+        """Der Text, der in diesem Bereich zuletzt vorgelesen wurde, solange seine Box noch steht."""
+        z = self._zustaende.get(bereich)
+        return z.gelesen_text if z is not None else None
+
     def notiere(self, art: str, **kw):
         self.verlauf.appendleft({"zeit": time.strftime("%H:%M:%S"), "art": art, **kw})
 
