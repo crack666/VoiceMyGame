@@ -448,6 +448,8 @@ class Vorleser:
                 continue
             if b.sprecher and not b.sprecher_im_text and not leer and not bekannt:
                 name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip()
+            if self.pause:
+                return  # waehrend der Erkennung gedrueckt: Die Box kommt nach „Weiter“ dran
             z.gelesen_fp, z.kandidat_fp, z.kandidat_n = fp, None, 0
             if leer:
                 self.notiere("leer", bereich=b.name, ocr_ms=round((time.perf_counter() - t0) * 1000))

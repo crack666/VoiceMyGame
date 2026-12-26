@@ -319,6 +319,24 @@ def test_abschalten_waehrend_der_erkennung(dragonball, bilder, ocr_attrappe, tat
     assert stimme.texte == []
 
 
+def test_pause_waehrend_der_erkennung(dragonball, bilder, ocr_attrappe):
+    """Wer Pause drückt, während gerade erkannt wird, hört die Box erst nach „Weiter“."""
+    class Langsam:
+        def lies(self, rgb):
+            if not v.pause and not gedrueckt:
+                gedrueckt.append(True)
+                v.pausieren(True)
+            return ocr_attrappe.lies(rgb)
+
+    gedrueckt = []
+    _, stimme, _, v = baue(Langsam())
+    schritte(v, dragonball, bilder, [A, A])
+    assert stimme.texte == []
+    v.pausieren(False)
+    schritte(v, dragonball, bilder, [A])
+    assert stimme.texte == [soll(A)]
+
+
 def test_zweimal_an_gibt_eine_schleife(dragonball, ocr_attrappe):
     """Zwei Geräte tippen zugleich auf „an“: Die erste Schleife lief sonst ewig weiter."""
     tv = TvAttrappe([jpeg(LEER)])
