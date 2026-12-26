@@ -110,7 +110,9 @@ class Sprecher:
         """Bis zu welchem Byte die laufende Ansage schon zu hoeren war."""
         if a["beginn"] is None:
             return a["versatz"]
-        gespielt = int((time.monotonic() - a["beginn"]) * a["rate"]) * 2
+        # Das Geraet spielt erst, wenn die Ansage ganz erzeugt ist, der Fernseher ab dem ersten Stueck
+        sekunden = (self.geraet.gespielt_s if self.ausgabe is self.geraet else time.monotonic() - a["beginn"])
+        gespielt = int(sekunden * a["rate"]) * 2
         return min(a["versatz"] + gespielt, sum(map(len, a["ton"])))
 
     def pausiere(self) -> bool:
@@ -178,13 +180,14 @@ class Sprecher:
         a, self.aktiv = self.aktiv, None
         if a is None or not (a["pausiert"] or self._hoerbar(a)):
             return False
+        stelle = self._stelle(a)  # vor dem Abbruch, danach weiss das Geraet es nicht mehr
         if not a["pausiert"]:
             try:
                 self.ausgabe.ansage_abbruch()
             except TvFehler as e:
                 log.warning("Abbruch nicht zugestellt: %s", e)
         if a["mitschnitt"] is not None:
-            a["mitschnitt"].abgebrochen(self._stelle(a) / 2 / a["rate"])
+            a["mitschnitt"].abgebrochen(stelle / 2 / a["rate"])
         return True
 
     def _gilt(self, nr: int) -> bool:
@@ -380,6 +383,11 @@ class Vorleser:
             self.sprecher.verloren()
         self.notiere(art, **kw)
 
+    def gelesen(self, bereich: str) -> str | None:
+        """Der Text, der in diesem Bereich zuletzt vorgelesen wurde, solange seine Box noch steht."""
+        z = self._zustaende.get(bereich)
+        return z.gelesen_text if z is not None else None
+
     def notiere(self, art: str, **kw):
         self.verlauf.appendleft({"zeit": time.strftime("%H:%M:%S"), "art": art, **kw})
 
@@ -448,6 +456,8 @@ class Vorleser:
                 continue
             if b.sprecher and not b.sprecher_im_text and not leer and not bekannt:
                 name = ocr.lies(ausschnitt(rgb, b.sprecher, profil)).strip()
+            if self.pause:
+                return  # waehrend der Erkennung gedrueckt: Die Box kommt nach „Weiter“ dran
             z.gelesen_fp, z.kandidat_fp, z.kandidat_n = fp, None, 0
             if leer:
                 self.notiere("leer", bereich=b.name, ocr_ms=round((time.perf_counter() - t0) * 1000))
