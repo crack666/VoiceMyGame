@@ -23,7 +23,7 @@ LG C2 (root)                              crackdesk, Docker-Container „spiel-v
 
 | Frage | Entscheidung | Warum |
 |---|---|---|
-| Wo läuft der Dienst? | **Docker-Container auf crackdesk**, `docker compose` aus dem Repo, Neustart `unless-stopped` | Docker Desktop veröffentlicht Ports an den LAN-Schnittstellen vorbei an der Windows-Firewall (TheVault `Patterns/Ollama-Context-Budget.md`, gemessen 31.08.2026). Ein Prozess in WSL wäre ohne `netsh portproxy` plus Firewall-Regel (beides Admin) vom Handy aus nicht erreichbar, und ein nativer Windows-Prozess bräuchte die Firewall-Regel. |
+| Wo läuft der Dienst? | **Docker-Container auf crackdesk**, `docker compose` aus dem Repo, nur bei Bedarf gestartet (`restart: "no"`, seit 29.12.2026; bis dahin stand hier „Neustart `unless-stopped`“). Start `docker compose up -d`, Ende `docker compose stop` | Docker Desktop veröffentlicht Ports an den LAN-Schnittstellen vorbei an der Windows-Firewall (TheVault `Patterns/Ollama-Context-Budget.md`, gemessen 31.08.2026). Ein Prozess in WSL wäre ohne `netsh portproxy` plus Firewall-Regel (beides Admin) vom Handy aus nicht erreichbar, und ein nativer Windows-Prozess bräuchte die Firewall-Regel. |
 | GPU? | **Nein**, alles CPU | Weg A. Kein GPU-Tor, das Vorlesen fällt nie aus, weil am PC gespielt wird. |
 | Texterkennung | **PP-OCRv6 small** über RapidOCR, `Det.limit_type: max` | 0/157 Wortfehler, 0,15 s (#3). Windows-OCR fällt im Linux-Container weg. Die Modelle werden beim Bau ins Image geladen. |
 | Stimme | **Pocket-TTS `german` int8**, Stimmvorlage Thorsten (Piper) | Entscheidung des Menschen. Das gesperrte HF-Modell kommt schreibgeschützt aus dem HF-Cache in WSL, im Container gilt `HF_HUB_OFFLINE=1`. Der Container braucht keinen Token. |
