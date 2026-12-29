@@ -280,10 +280,11 @@ def test_warum_bei_frage_und_antworten(tmp_path):
     with TestClient(erzeuge_app(dienst)) as client:
         client.post("/api/an", json={"id": "zelda-totk"})
         try:
-            assert warte(lambda: len(stimme.texte) == 1)
+            assert warte(lambda: len(stimme.texte) == 1 and tv.ansage_laeuft and tv.ansagen[-1]["eingabe_zu"])
             tv.ausgespielt()
             assert warte(lambda: stimme.texte == ["Willst du das kaufen?", "Ja, gerne"])
             assert "schon vorgelesen" in frage(client)
+            dienst.sprecher.faden.join(5)  # eine gelungene Ansage löscht den Fehler am Ende
             dienst.sprecher.letzter_fehler = "RuntimeError: kaputt"
             assert "gescheitert" in frage(client)
         finally:
