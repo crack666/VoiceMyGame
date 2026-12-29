@@ -9,7 +9,8 @@ services:
     build: .
     image: spiel-vorleser:latest
     container_name: spiel-vorleser
-    restart: unless-stopped
+    # Laeuft nur bei Bedarf: startet nicht mit Docker oder Windows mit (bis 29.12.2026: unless-stopped)
+    restart: "no"
     # Docker begrenzt das Container-Log von sich aus nicht; ein Fehler je Takt schriebe ueber 100 MB am Tag
     logging:
       driver: json-file
