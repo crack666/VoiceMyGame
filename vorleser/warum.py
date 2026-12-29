@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from .ocr import derselbe_text, vergleichstext
-from .profil import Bereich, Profil, ausschnitt, box_da, merkmale_pruefen, name_vorn
+from .profil import Bereich, Profil, auswahl_finden, ausschnitt, box_da, merkmale_pruefen, name_vorn
 from .tv import TvFehler
 
 
@@ -105,18 +105,19 @@ def warum_still(dienst) -> dict:
                        "unten auf dem Bild Textbereich und Merkmal neu aufziehen.", details, True)
     if stumm:
         return antwort(stumm[0], stumm[1], details, True)
-    b = da[0]
-    if b.auswahl is None:
-        text = dienst.ocr.lies(ausschnitt(rgb, b.text, profil))
-        if not vergleichstext(text):
+    if s.letzter_fehler:
+        return antwort(f"Die letzte Ansage ist gescheitert: {s.letzter_fehler}",
+                       "„Nochmal vorlesen“ antippen; hilft das nicht, den Dienst neu starten.", details, True)
+    offen = False
+    for b in da:  # Frage und Antworten stehen oft zugleich da
+        text = dienst.ocr.lies(ausschnitt(rgb, auswahl_finden(rgb, b, profil) if b.auswahl else b.text, profil))
+        if b.auswahl is None and not vergleichstext(text):
             weiter = text_geht_weiter(dienst.ocr, rgb, b, profil, text)
             return antwort("Die Box ist da, aber im Textbereich steht kein lesbarer Text.",
                            "Unten den Textbereich neu aufziehen." if weiter else "Vielleicht ist die Box noch leer.",
                            details, True)
-        letzte = v.letzte
-        if letzte and derselbe_text(letzte["text"], name_vorn(text)[1] if b.sprecher_im_text else text):
-            return antwort("Diese Box wurde schon vorgelesen.", "„Nochmal vorlesen“ antippen.", details, True)
-    if s.letzter_fehler:
-        return antwort(f"Die letzte Ansage ist gescheitert: {s.letzter_fehler}",
-                       "„Nochmal vorlesen“ antippen; hilft das nicht, den Dienst neu starten.", details, True)
+        if not derselbe_text(v.gelesen(b.name), name_vorn(text)[1] if b.sprecher_im_text else text):
+            offen = True
+    if not offen:
+        return antwort("Diese Box wurde schon vorgelesen.", "„Nochmal vorlesen“ antippen.", details, True)
     return antwort("Die Box ist erkannt und kommt gleich dran.", "Ein, zwei Sekunden warten.", details, True)

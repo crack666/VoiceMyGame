@@ -260,3 +260,31 @@ def test_tv_pruefen_ohne_ton(umgebung):
     client, dienst, tv, *_ = umgebung
     assert client.post("/api/tv/pruefen", json={}).json() == {"ok": True, "app": "com.webos.app.hdmi4", "eingang": True}
     assert tv.ansagen == [] and tv.screenshots == 0
+
+
+def test_warum_bei_frage_und_antworten(tmp_path):
+    """Zelda zeigt Frage und Antworten zugleich. Sind beide gelesen, kommt nichts mehr „gleich dran“."""
+    shutil.copy(REPO / "profile" / "zelda-totk.yaml", tmp_path / "zelda-totk.yaml")
+    stimme = StimmeAttrappe()
+
+    class Ocr:
+        def lies(self, rgb):
+            return "Willst du das kaufen?" if rgb.shape[1] == frage_breite else "Ja, gerne"
+
+    profil = Profilablage(tmp_path).lade("zelda-totk")
+    frage_breite = next(b for b in profil.bereiche if b.auswahl is None).text[2]
+    tv = TvAttrappe([jpeg("zelda-totk/20261213-231103.jpg")])
+    dienst = Dienst(tv, Profilablage(tmp_path), Ocr, lambda: stimme, takt=0.01)
+    dienst.lade_modelle(warten=True)
+    tv.stumm = False
+    with TestClient(erzeuge_app(dienst)) as client:
+        client.post("/api/an", json={"id": "zelda-totk"})
+        try:
+            assert warte(lambda: len(stimme.texte) == 1)
+            tv.ausgespielt()
+            assert warte(lambda: stimme.texte == ["Willst du das kaufen?", "Ja, gerne"])
+            assert "schon vorgelesen" in frage(client)
+            dienst.sprecher.letzter_fehler = "RuntimeError: kaputt"
+            assert "gescheitert" in frage(client)
+        finally:
+            dienst.vorleser.aus()

@@ -180,3 +180,20 @@ def test_lange_abfrage_kommt_ohne_neues_zurueck():
     t0 = time.monotonic()
     assert g.warte(0, False, 0.2) == {"nr": 0, "gilt": False}
     assert 0.15 < time.monotonic() - t0 < 2 and g.hoert_jemand
+
+
+def test_pause_auf_dem_geraet_setzt_dort_fort_wo_es_dort_war():
+    """Das Geraet spielt erst, wenn die Ansage ganz erzeugt ist. Die Rechenzeit galt sonst als gehoert,
+    und nach der Pause fehlte dem Kind ein Stueck."""
+    tor = threading.Event()
+    s = Sprecher(TvAttrappe(), lambda: Lang(tor))
+    s.waehle_ausgabe("geraet")
+    faden = s.sprich("Langer Satz", bereich="Dialogbox")
+    while not s.aktiv["ton"]:
+        time.sleep(0.01)
+    s.aktiv["beginn"] -= 1.9  # so lange rechnet die Stimme schon
+    tor.set()
+    faden.join(5)
+    assert s.pausiere() and s.weiter()
+    pcm, _ = s.geraet.ton(s.geraet.nr)
+    assert len(pcm) == 96000  # nichts davon war schon zu hoeren

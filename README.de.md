@@ -117,7 +117,7 @@ Offene Arbeit steht in den GitHub-Issues, die Phasen sind Milestones.
 
 | Pfad | Was |
 |---|---|
-| `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Dazu je Spiel die Galerie aus der Web-Oberfläche, `testdaten/<profil>/galerie.yaml`. Spielbilder nur für private Tests. |
+| `testdaten/` | Screenshots vom TV plus `faelle.yaml`: was je Bild vorgelesen werden soll. Dazu je Spiel die Galerie aus der Web-Oberfläche, `testdaten/<profil>/galerie.yaml`. Die Spielbilder gehören ihren Verlagen und liegen nur als Testdaten und zur Illustration hier (wie in der englischen README; bis 26.12.2026 stand hier „nur für private Tests“, das Repo ist seit 14.12.2026 öffentlich). |
 | `profile/` | Spielprofile: wo ein Spiel Dialogtext zeigt und woran man die Box erkennt. Format in `docs/03-spielprofil.md` |
 | `vorleser/` | der Dienst: TV-Kanal und TV-Helfer, Schleife, Texterkennung, Stimme, Web-Oberfläche; `diagnose.py` gleicht ein Bild mit dem Profil ab |
 | `protokoll/` | Screenshot, Text und Ton jeder Ansage, 7 Tage und höchstens 2 GB (`.env`). Nur lokal, gitignored |
