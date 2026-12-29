@@ -366,7 +366,7 @@ Mensch hatte das Einschalten im Chat verlangt, weil gerade Dragon Ball lief.
   Stimmvorlage.
 - Ein Takt dauert 0,51–0,63 s: Screenshot, Merkmal und gelegentlich die Erkennung.
 - Die erste Box nach dem Einschalten war „J-Jawohl, Meister Kaio!“, Erkennung 215 ms.
-- Von einem anderen Gerät ist `http://192.168.178.196:8770/` ohne Firewall-Regel
+- Von einem anderen Gerät ist `http://<crackdesk>:8770/` ohne Firewall-Regel
   erreichbar; geprüft mit `curl` von crackdesk selbst über die LAN-Adresse.
 
 **Mitschnitt als Probe:** Die 300 Bilder aus `aufnahmen/20261213-163154` liefen mit der

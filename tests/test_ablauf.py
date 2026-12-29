@@ -365,7 +365,7 @@ def test_pause_mitten_in_der_ansage(dragonball, ocr_attrappe):
         tv.app = "com.webos.app.home"
         assert warte(lambda: v.status.startswith("pausiert"))
         tv.app = "com.webos.app.hdmi4"
-        assert warte(lambda: len(stimme.texte) == 2)
+        assert warte(lambda: len(stimme.texte) == 2 and tv.ansage_laeuft and tv.ansagen[-1]["eingabe_zu"])
         tv.ausgespielt()  # zu Ende gehört: Nach der nächsten Pause bleibt es still
         tv.app = "com.webos.app.home"
         assert warte(lambda: v.status.startswith("pausiert"))
