@@ -32,7 +32,10 @@ cp .env.example .env                      # einmalig: SSH-Ziel des TVs eintragen
 docker compose up -d --build              # Web-Oberfläche: http://<crackdesk>:8770/
 VORLESER_TON=aus docker compose up -d     # ohne Ton am TV, etwa zum Einrichten
 docker compose logs -f
+docker compose stop                       # nach dem Spielen wieder aus
 ```
+
+Der Container läuft nur bei Bedarf und startet nicht mit Docker oder Windows mit (seit 29.12.2026).
 
 Nach dem Start ist das Vorlesen **aus**. In der Web-Oberfläche:
 1. Spiel antippen, damit das Vorlesen einschaltet.
@@ -46,9 +49,9 @@ Lautstärke und ob der Ton am Fernseher oder auf dem Gerät mit der Web-Seite ko
 eine Figur mit der falschen Stimme, lässt sie sich direkt an der letzten Ansage ändern.
 
 Gelesen wird nur, solange vorne ein HDMI-Eingang läuft. Der Code ist in den Container
-eingehängt: Nach einer Änderung genügt `docker compose restart`, am besten sofort nach dem
+eingehängt: Läuft der Container gerade, genügt nach einer Änderung `docker compose restart`, am besten sofort nach dem
 `git pull`: Die Web-Seite kommt schon aus dem neuen Stand und sagt bis dahin, dass der Neustart fehlt. Ändert sich
-`docker-compose.yml` (zuletzt #42 und #21: `protokoll/` eingehängt), braucht es `docker compose up -d`.
+`docker-compose.yml` (zuletzt die Frist zum Beenden, 30.12.2026), braucht es `docker compose up -d`.
 
 Reißt der TV-Kanal ab, steht der Grund in `protokoll/tv.log` (rotierend, 1 MB × 5, gitignored)
 und im Container-Log: jede Zeile, die ssh oder der Helfer auf stderr schreiben (`TV-Helfer: …`),

@@ -11,6 +11,9 @@ services:
     container_name: spiel-vorleser
     # Laeuft nur bei Bedarf: startet nicht mit Docker oder Windows mit (bis 29.12.2026: unless-stopped)
     restart: "no"
+    # Das Beenden kann rund 10 s dauern (offene Seite mit „Hier hoeren“ 5 s, haengender TV 5 s). Nach Dockers
+    # Vorgabe von 10 s waere der Dienst dann abgewuergt, womoeglich vor der letzten Zeile im Protokoll.
+    stop_grace_period: 30s
     # Docker begrenzt das Container-Log von sich aus nicht; ein Fehler je Takt schriebe ueber 100 MB am Tag
     logging:
       driver: json-file

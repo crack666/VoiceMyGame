@@ -2,9 +2,10 @@
 
 - **Spec-Lock steht** (`docs/04-architektur.md`, 13.12.2026). Was davon abweicht, erst
   dort ändern, dann bauen. (Bis 13.12.2026 stand hier „Spec-Phase. Kein Anwendungscode …“.)
-- Der Dienst läuft als Container (`docker compose` **aus WSL**, siehe README). Der Code ist
-  eingehängt: Nach einer Änderung genügt `docker compose restart`, ein Neubau ist nur bei
-  `requirements.txt` oder `Dockerfile` nötig.
+- Der Dienst läuft als Container (`docker compose` **aus WSL**, siehe README), seit 29.12.2026 **nur bei
+  Bedarf**: aus ist der Normalzustand, nicht von dir aus starten. Der Code ist eingehängt: Eine Änderung
+  gilt ab dem nächsten Start; nur wenn er gerade läuft, `docker compose restart` (das startet auch einen
+  gestoppten Container). Ein Neubau ist nur bei `requirements.txt` oder `Dockerfile` nötig.
 - **Tests nie gegen den echten Tonausgang:** `TvAttrappe` nehmen. Am echten TV ohne Ton
   prüfen: `VORLESER_TON=aus`.
 - **Der TV ist echt.** Screenshots sind unsichtbar, aber ein Ton auf `ptts` senkt im
