@@ -180,7 +180,7 @@ class GeraetAusgabe:
 
     def warte(self, nr: int, gilt: bool, sekunden: float = 5.0) -> dict:
         """Kommt zurueck, sobald sich gegenueber (nr, gilt) etwas aendert, sonst nach sekunden.
-        Kuerzer als die 10 s, nach denen docker stop den Dienst abwuergt."""
+        Kurz, weil das Beenden des Dienstes darauf wartet (stop_grace_period in docker-compose.yml)."""
         self._zuletzt_geholt = time.monotonic()
         with self._neu:
             self._neu.wait_for(lambda: (self.nr, self._gilt) != (nr, gilt), sekunden)
