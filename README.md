@@ -101,7 +101,8 @@ cp .env.example .env          # set VORLESER_TV=root@<ip of your TV>
 docker compose up -d --build
 ```
 
-Open `http://<host>:8770/` and tap a game to start reading. `VORLESER_TON=aus` in `.env` mutes
+Open `http://<host>:8770/` and tap a game to start reading. The container does not start on its own
+after a reboot; `docker compose stop` ends it, `docker compose up -d` brings it back. `VORLESER_TON=aus` in `.env` mutes
 the TV output, which helps while setting up a profile.
 
 ## Adding a game
